@@ -22,15 +22,23 @@ const TRACKED_SECTIONS: SectionId[] = [
 export function initSmoothScroll(): () => void {
   ScrollTrigger.config({ ignoreMobileResize: true });
 
-  const lenis = new Lenis({
-    lerp: 0.06,
-    wheelMultiplier: 0.8,
-    smoothWheel: true,
-    touchMultiplier: 1.15,
-  });
+  // On touch / iOS devices, use pure native momentum scrolling (0 Lenis RAF overhead, zero iOS rubber-band jank)
+  const isTouchDevice =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(pointer: coarse)').matches ||
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''));
+
+  const lenis = isTouchDevice
+    ? null
+    : new Lenis({
+        lerp: 0.06,
+        wheelMultiplier: 0.8,
+        smoothWheel: true,
+        touchMultiplier: 1.15,
+      });
 
   activeLenis = lenis;
-  if (pendingLocked) {
+  if (pendingLocked && lenis) {
     lenis.stop();
   }
 
@@ -42,17 +50,19 @@ export function initSmoothScroll(): () => void {
     useLabStore.getState().setScrollState(y / maxScroll, velocity);
   };
 
-  lenis.on('scroll', (event: Lenis) => {
-    lenisEventSeq += 1;
-    ScrollTrigger.update();
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    useLabStore.getState().setScrollState(event.scroll / maxScroll, event.velocity);
-  });
+  if (lenis) {
+    lenis.on('scroll', (event: Lenis) => {
+      lenisEventSeq += 1;
+      ScrollTrigger.update();
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      useLabStore.getState().setScrollState(event.scroll / maxScroll, event.velocity);
+    });
+  }
 
   let lastNativeSeq = -1;
   const onNativeScroll = () => {
     // Avoid double ScrollTrigger.update() on frames already driven by Lenis
-    if (lastNativeSeq !== lenisEventSeq) {
+    if (lenis && lastNativeSeq !== lenisEventSeq) {
       lastNativeSeq = lenisEventSeq;
       return;
     }
@@ -63,11 +73,13 @@ export function initSmoothScroll(): () => void {
   window.addEventListener('scroll', onNativeScroll, { passive: true });
 
   const tickerCallback = (time: number) => {
-    lenis.raf(time * 1000);
+    lenis?.raf(time * 1000);
   };
 
-  gsap.ticker.add(tickerCallback);
-  gsap.ticker.lagSmoothing(0);
+  if (lenis) {
+    gsap.ticker.add(tickerCallback);
+    gsap.ticker.lagSmoothing(0);
+  }
 
   // Track active section and converge PrismaticSwarm into Zero-G Orbital Vortex at Section 05 (#studio)
   const sectionTriggers: ScrollTrigger[] = [];
@@ -106,10 +118,12 @@ export function initSmoothScroll(): () => void {
     sectionTriggers.forEach((st) => st.kill());
     destroyChoreography();
     window.removeEventListener('scroll', onNativeScroll);
-    gsap.ticker.remove(tickerCallback);
-    lenis.destroy();
-    if (activeLenis === lenis) {
-      activeLenis = null;
+    if (lenis) {
+      gsap.ticker.remove(tickerCallback);
+      lenis.destroy();
+      if (activeLenis === lenis) {
+        activeLenis = null;
+      }
     }
   };
 }

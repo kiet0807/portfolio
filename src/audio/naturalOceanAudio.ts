@@ -32,6 +32,21 @@ const MUSIC_DUCK_GAIN = 0.72; // Gentle -10% breathing room when whales softly s
 const WATER_BASE_GAIN = 0.1;
 const WHALE_BASE_GAIN = 0.18;
 
+/**
+ * Mobile / iOS Safari uses streaming `<audio>` (`< 2 MB` RAM, deferred until first user gesture)
+ * instead of decoding 212s stereo MP3s into ~230 MB of uncompressed Float32 PCM buffers on mount,
+ * preventing iOS WebKit Jetsam ("A problem repeatedly occurred") tab crashes on iPhone/iPad.
+ */
+function shouldUseStreamingMobileAudio(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  return isIOS || isAndroid || window.innerWidth < 768;
+}
+
 interface NaturalAudioDiagnostics {
   musicStatus: number | null;
   underwaterStatus: number | null;
@@ -59,6 +74,10 @@ class NaturalOceanAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private oceanGain: GainNode | null = null;
+
+  // Lightweight streaming audio element used on iOS / Mobile (< 2 MB RAM vs ~230 MB PCM decode)
+  private mobileStreamingMode = false;
+  private streamAudioEl: HTMLAudioElement | null = null;
 
   // Decoded real recordings
   private musicBuffer: AudioBuffer | null = null;
@@ -307,7 +326,7 @@ class NaturalOceanAudioEngine {
 
       if (!res.ok) return null;
       const arrayBuf = await res.arrayBuffer();
-      return await ctx.decodeAudioData(arrayBuf.slice(0));
+      return await ctx.decodeAudioData(arrayBuf);
     } catch {
       return null;
     }
@@ -685,7 +704,16 @@ class NaturalOceanAudioEngine {
     this.stopTimeout = window.setTimeout(() => {
       this.stopTimeout = null;
       if (!this.enabled) {
-        this.teardownAudioGraph();
+        if (this.streamAudioEl) {
+      try {
+        this.streamAudioEl.pause();
+        this.streamAudioEl.src = '';
+      } catch {
+        // ignore cleanup errors
+      }
+      this.streamAudioEl = null;
+    }
+    this.teardownAudioGraph();
       }
     }, Math.round(fadeSeconds * 1000) + 90);
   }
@@ -731,8 +759,58 @@ class NaturalOceanAudioEngine {
     window.removeEventListener('click', this.handleFirstUserGesture, { capture: true });
   }
 
+  private ensureStreamAudio(): HTMLAudioElement | null {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+    if (!this.streamAudioEl) {
+      const el = new Audio(MUSIC_URL);
+      el.loop = true;
+      el.preload = 'none';
+      el.volume = Math.max(0, Math.min(1, this.volume * 0.72));
+      this.streamAudioEl = el;
+    }
+    return this.streamAudioEl;
+  }
+
+  private playStreamAudio(): void {
+    const el = this.ensureStreamAudio();
+    if (!el || !this.enabled) return;
+    el.volume = Math.max(0, Math.min(1, this.volume * 0.72));
+    void el
+      .play()
+      .then(() => {
+        if (!this.enabled) {
+          el.pause();
+          return;
+        }
+        this.detachUnlockListeners();
+        this.setStatus('playing');
+      })
+      .catch(() => {
+        if (this.enabled) {
+          this.setStatus('awaiting-gesture');
+          this.attachUnlockListeners();
+        }
+      });
+  }
+
   private handleVisibilityChange = (): void => {
     if (typeof document === 'undefined') return;
+
+    if (this.mobileStreamingMode) {
+      const el = this.streamAudioEl;
+      if (!el) return;
+      if (document.hidden) {
+        if (this.enabled && !el.paused) {
+          this.pausedByVisibility = true;
+          el.pause();
+        }
+      } else if (this.pausedByVisibility && this.enabled) {
+        this.pausedByVisibility = false;
+        this.playStreamAudio();
+      }
+      return;
+    }
+
     const ctx = this.ctx;
     if (!ctx) return;
 
@@ -796,11 +874,19 @@ class NaturalOceanAudioEngine {
   public init(defaultEnabled = true, initialVolume = 0.78): void {
     this.enabled = defaultEnabled;
     this.volume = Math.max(0, Math.min(1, initialVolume));
+    this.mobileStreamingMode = shouldUseStreamingMobileAudio();
     this.attachVisibilityListener();
 
     if (!defaultEnabled) {
       this.detachUnlockListeners();
       this.setStatus('muted');
+      return;
+    }
+
+    if (this.mobileStreamingMode) {
+      // Zero RAM allocation on mount for iOS Safari: defer streaming until first user gesture!
+      this.setStatus('awaiting-gesture');
+      this.attachUnlockListeners();
       return;
     }
 
@@ -845,6 +931,10 @@ class NaturalOceanAudioEngine {
 
   public unlockAndPlay(fadeSeconds = FADE_IN_SECONDS): void {
     if (!this.enabled) return;
+    if (this.mobileStreamingMode) {
+      this.playStreamAudio();
+      return;
+    }
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -882,6 +972,16 @@ class NaturalOceanAudioEngine {
 
   public setEnabled(next: boolean): void {
     this.enabled = next;
+    if (this.mobileStreamingMode) {
+      if (next) {
+        this.playStreamAudio();
+      } else {
+        this.detachUnlockListeners();
+        this.streamAudioEl?.pause();
+        this.setStatus('muted');
+      }
+      return;
+    }
     if (next) {
       const ctx = this.ensureContext();
       if (!ctx) return;
@@ -918,6 +1018,15 @@ class NaturalOceanAudioEngine {
 
   public setVolume(nextVolume: number): void {
     this.volume = Math.max(0, Math.min(1, nextVolume));
+    if (this.mobileStreamingMode) {
+      if (this.streamAudioEl) {
+        this.streamAudioEl.volume = Math.max(0, Math.min(1, this.volume * 0.72));
+      }
+      if (this.enabled && this.streamAudioEl?.paused) {
+        this.playStreamAudio();
+      }
+      return;
+    }
     if (!this.enabled) return;
 
     const ctx = this.ctx;
@@ -1071,6 +1180,15 @@ class NaturalOceanAudioEngine {
     if (this.stopTimeout !== null) {
       window.clearTimeout(this.stopTimeout);
       this.stopTimeout = null;
+    }
+    if (this.streamAudioEl) {
+      try {
+        this.streamAudioEl.pause();
+        this.streamAudioEl.src = '';
+      } catch {
+        // ignore cleanup errors
+      }
+      this.streamAudioEl = null;
     }
     this.teardownAudioGraph();
   }

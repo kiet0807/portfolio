@@ -16,27 +16,31 @@ function drawCenteredKineticBand(
   text: string,
   fontPx: number,
   fontWeight: number,
-  maxAnisotropy: number
+  maxAnisotropy: number,
+  isMobile: boolean
 ): THREE.CanvasTexture {
+  const width = isMobile ? 1024 : TEX_WIDTH;
+  const height = isMobile ? 256 : TEX_HEIGHT;
+  const scaleFactor = width / TEX_WIDTH;
   const canvas = document.createElement('canvas');
-  canvas.width = TEX_WIDTH;
-  canvas.height = TEX_HEIGHT;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    ctx.clearRect(0, 0, TEX_WIDTH, TEX_HEIGHT);
+    ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `${fontWeight} ${fontPx}px "Unbounded", "Space Grotesk", "Be Vietnam Pro", sans-serif`;
+    ctx.font = `${fontWeight} ${Math.round(fontPx * scaleFactor)}px "Unbounded", "Space Grotesk", "Be Vietnam Pro", sans-serif`;
 
     // Fit safely inside texture width with generous left/right margin so zero letters clip on screen
     const measured = ctx.measureText(text).width;
-    const maxAllowed = TEX_WIDTH - 220;
+    const maxAllowed = width - Math.round(220 * scaleFactor);
     const scale = measured > maxAllowed ? maxAllowed / measured : 1;
 
     ctx.save();
-    ctx.translate(TEX_WIDTH * 0.5, TEX_HEIGHT * 0.52);
+    ctx.translate(width * 0.5, height * 0.52);
     if (scale < 1) {
       ctx.scale(scale, scale);
     }
@@ -46,7 +50,7 @@ function drawCenteredKineticBand(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(16, maxAnisotropy);
+  tex.anisotropy = Math.min(isMobile ? 2 : 16, maxAnisotropy);
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
@@ -178,10 +182,10 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
     if (!fontsLoaded || typeof document === 'undefined') return null;
     const copy = getBandCopy(lang);
     return {
-      primaryTex: drawCenteredKineticBand(copy.primary, 332, 800, maxAnisotropy),
-      secondaryTex: drawCenteredKineticBand(copy.secondary, 152, 700, maxAnisotropy),
+      primaryTex: drawCenteredKineticBand(copy.primary, 332, 800, maxAnisotropy, isMobile),
+      secondaryTex: drawCenteredKineticBand(copy.secondary, 152, 700, maxAnisotropy, isMobile),
     };
-  }, [fontsLoaded, lang, maxAnisotropy]);
+  }, [fontsLoaded, lang, maxAnisotropy, isMobile]);
 
   const upperMat = useMemo(
     () =>

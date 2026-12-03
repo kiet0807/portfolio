@@ -44,7 +44,7 @@ function ThemeAtmosphereController() {
   return <fog attach="fog" args={['#050814', 11, 30]} />;
 }
 
-function SceneWarmupSignal() {
+function SceneWarmupSignal({ isMobile }: { isMobile: boolean }) {
   const { gl, scene, camera } = useThree();
   const framesRef = useRef(0);
   const compiledRef = useRef(false);
@@ -53,9 +53,9 @@ function SceneWarmupSignal() {
   useFrame(() => {
     if (signaledRef.current) return;
     framesRef.current += 1;
-    // Precompile all mounted WebGL shaders once during CinematicIntro (while shutters cover viewport)
-    // so zero shader-compile frame hitches occur when whales, text, or refraction meshes first appear!
-    if (!compiledRef.current && framesRef.current >= 2) {
+    // Precompile mounted WebGL shaders once on Desktop during CinematicIntro;
+    // skip synchronous full-scene gl.compile on iOS/mobile to avoid WebKit GPU watchdog spikes!
+    if (!isMobile && !compiledRef.current && framesRef.current >= 2) {
       compiledRef.current = true;
       try {
         gl.compile(scene, camera);
@@ -63,7 +63,7 @@ function SceneWarmupSignal() {
         // Fallback safely if driver rejects ahead-of-time compile
       }
     }
-    if (framesRef.current >= 4) {
+    if (framesRef.current >= (isMobile ? 2 : 4)) {
       signaledRef.current = true;
       useLabStore.getState().setSceneReady(true);
     }
@@ -120,6 +120,16 @@ class WebGLErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 }
 
+function detectMobileDevice(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  return isIOS || isAndroid || window.innerWidth < 768;
+}
+
 function detectWebGLSupport(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return true;
   try {
@@ -128,6 +138,9 @@ function detectWebGLSupport(): boolean {
       canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ||
       canvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) ||
       canvas.getContext('experimental-webgl');
+    if (gl && 'getExtension' in gl) {
+      (gl as WebGLRenderingContext).getExtension('WEBGL_lose_context')?.loseContext();
+    }
     return Boolean(gl);
   } catch {
     return false;
@@ -135,14 +148,14 @@ function detectWebGLSupport(): boolean {
 }
 
 export function Scene() {
-  const [isMobile, setIsMobile] = useState(false);
+  // Detect mobile/iOS synchronously on first render so iPhone NEVER mounts Desktop FBOs then double-allocates!
+  const [isMobile, setIsMobile] = useState(() => detectMobileDevice());
   const [webglSupported] = useState(() => detectWebGLSupport());
   const [contextLost, setContextLost] = useState(false);
   const cleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    const updateViewport = () => setIsMobile(window.innerWidth < 768);
-    updateViewport();
+    const updateViewport = () => setIsMobile(detectMobileDevice());
     window.addEventListener('resize', updateViewport);
     return () => {
       window.removeEventListener('resize', updateViewport);
@@ -166,8 +179,8 @@ export function Scene() {
         aria-hidden="true"
       >
         <Canvas
-          dpr={[1, 1.5]}
-          performance={{ min: 0.75 }}
+          dpr={isMobile ? [1, 1.25] : [1, 1.5]}
+          performance={{ min: isMobile ? 0.65 : 0.75 }}
           camera={{ position: [1.32, 0.82, 1.5], fov: 68, near: 0.1, far: 60 }}
           onCreated={({ gl }) => {
             const canvas = gl.domElement;
@@ -186,10 +199,11 @@ export function Scene() {
             };
           }}
           gl={{
-            antialias: false,
-            powerPreference: 'high-performance',
+            antialias: isMobile,
+            powerPreference: isMobile ? 'default' : 'high-performance',
             alpha: false,
-            toneMapping: THREE.NoToneMapping,
+            toneMapping: isMobile ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping,
+            toneMappingExposure: isMobile ? 1.05 : 1.0,
           }}
         >
           <color attach="background" args={['#050814']} />
@@ -202,8 +216,8 @@ export function Scene() {
             <Kinetic3DText isMobile={isMobile} />
             <MarineSchool isMobile={isMobile} />
             <HeroModel isMobile={isMobile} />
-            <PostEffects isMobile={isMobile} />
-            <SceneWarmupSignal />
+            {!isMobile && <PostEffects isMobile={false} />}
+            <SceneWarmupSignal isMobile={isMobile} />
           </Suspense>
         </Canvas>
       </div>

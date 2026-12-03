@@ -94,12 +94,12 @@ function smoothstepJS(edge0: number, edge1: number, x: number): number {
  * - G channel: delicate crystalline rim aura band + fine glass fluting
  * - Paired bumpMap for silky refractive lens ripples — ZERO dark smudges or spots!
  */
-function createBioluminescentVeinAtlas(): {
+function createBioluminescentVeinAtlas(isMobile: boolean): {
   veinTex: THREE.CanvasTexture;
   bumpTex: THREE.CanvasTexture;
   dispose: () => void;
 } {
-  const size = 1024;
+  const size = isMobile ? 512 : 1024;
   const half = size * 0.5;
   const maxR = half * 0.95;
 
@@ -174,7 +174,7 @@ function createBioluminescentVeinAtlas(): {
   const veinTex = new THREE.CanvasTexture(vCanvas);
   veinTex.wrapS = THREE.ClampToEdgeWrapping;
   veinTex.wrapT = THREE.ClampToEdgeWrapping;
-  veinTex.anisotropy = 8;
+  veinTex.anisotropy = isMobile ? 2 : 8;
   veinTex.needsUpdate = true;
 
   bCtx.putImageData(bImg, 0, 0);
@@ -1575,7 +1575,7 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
   const manubriumMeshRef = useRef<THREE.Mesh>(null);
 
   const elastica = useMemo(() => createElasticaState(), []);
-  const veinAtlas = useMemo(() => createBioluminescentVeinAtlas(), []);
+  const veinAtlas = useMemo(() => createBioluminescentVeinAtlas(isMobile), [isMobile]);
   const manubriumGeo = useMemo(() => createManubriumGeometry(), []);
 
   const crystalUniforms = useMemo(
@@ -2062,12 +2062,21 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     );
 
     if (canopyMatRef.current) {
-      canopyMatRef.current.ior = smoothIor.current;
-      canopyMatRef.current.chromaticAberration = smoothDispersion.current;
-      canopyMatRef.current.distortion = smoothDistortion.current;
-      canopyMatRef.current.roughness = smoothRoughness.current;
-      canopyMatRef.current.temporalDistortion = 0.12 + hold * 0.25 + jet * 0.16;
-      canopyMatRef.current.attenuationColor.lerp(cAttenuation.current, colorAlpha);
+      const mat = canopyMatRef.current;
+      mat.ior = smoothIor.current;
+      mat.roughness = smoothRoughness.current;
+      if ('chromaticAberration' in mat) {
+        mat.chromaticAberration = smoothDispersion.current;
+      }
+      if ('distortion' in mat) {
+        mat.distortion = smoothDistortion.current;
+      }
+      if ('temporalDistortion' in mat) {
+        mat.temporalDistortion = 0.12 + hold * 0.25 + jet * 0.16;
+      }
+      if (mat.attenuationColor) {
+        mat.attenuationColor.lerp(cAttenuation.current, colorAlpha);
+      }
     }
 
     crystalUniforms.uColorA.value.lerp(cPrimary.current, colorAlpha);
@@ -2189,41 +2198,66 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
           renderOrder={5}
         />
 
-        {/* Pure Prismatic Crystal Bell — Bioluminescent Veins + Rainbow Dispersion */}
+        {/* Pure Prismatic Crystal Bell — Desktop MeshTransmissionMaterial; Mobile Zero-FBO Bioluminescent Physical Glass (prevents iOS Safari WebKit FBO OOM!) */}
         <mesh geometry={canopyData.geometry} frustumCulled={false} renderOrder={6}>
-          <MeshTransmissionMaterial
-            ref={(instance) => {
-              canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
-            }}
-            onBeforeCompile={handleCanopyBeforeCompile}
-            customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v4-bio'}
-            bumpMap={veinAtlas.bumpTex}
-            bumpScale={0.012}
-            transmission={1}
-            thickness={1.08}
-            backside={true}
-            backsideThickness={isMobile ? 0.32 : 0.48}
-            backsideEnvMapIntensity={0.45}
-            samples={4}
-            resolution={isMobile ? 256 : 512}
-            backsideResolution={isMobile ? 128 : 256}
-            ior={1.38}
-            chromaticAberration={0.32}
-            anisotropy={0.22}
-            distortion={0.34}
-            distortionScale={0.42}
-            temporalDistortion={0.12}
-            roughness={0.04}
-            clearcoat={0.75}
-            clearcoatRoughness={0.06}
-            iridescence={1}
-            iridescenceIOR={1.4}
-            iridescenceThicknessRange={[160, 560]}
-            attenuationDistance={1.6}
-            attenuationColor="#BAE6FD"
-            color="#FFFFFF"
-            envMapIntensity={0.58}
-          />
+          {isMobile ? (
+            <meshPhysicalMaterial
+              ref={(instance) => {
+                canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
+              }}
+              onBeforeCompile={handleCanopyBeforeCompile}
+              customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v4-bio-mobile'}
+              bumpMap={veinAtlas.bumpTex}
+              bumpScale={0.012}
+              transparent
+              opacity={0.62}
+              depthWrite={false}
+              ior={1.38}
+              roughness={0.05}
+              metalness={0.04}
+              clearcoat={0.85}
+              clearcoatRoughness={0.06}
+              iridescence={1}
+              iridescenceIOR={1.4}
+              iridescenceThicknessRange={[160, 560]}
+              color="#BAE6FD"
+              envMapIntensity={0.72}
+            />
+          ) : (
+            <MeshTransmissionMaterial
+              ref={(instance) => {
+                canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
+              }}
+              onBeforeCompile={handleCanopyBeforeCompile}
+              customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v4-bio'}
+              bumpMap={veinAtlas.bumpTex}
+              bumpScale={0.012}
+              transmission={1}
+              thickness={1.08}
+              backside={true}
+              backsideThickness={0.48}
+              backsideEnvMapIntensity={0.45}
+              samples={4}
+              resolution={512}
+              backsideResolution={256}
+              ior={1.38}
+              chromaticAberration={0.32}
+              anisotropy={0.22}
+              distortion={0.34}
+              distortionScale={0.42}
+              temporalDistortion={0.12}
+              roughness={0.04}
+              clearcoat={0.75}
+              clearcoatRoughness={0.06}
+              iridescence={1}
+              iridescenceIOR={1.4}
+              iridescenceThicknessRange={[160, 560]}
+              attenuationDistance={1.6}
+              attenuationColor="#BAE6FD"
+              color="#FFFFFF"
+              envMapIntensity={0.58}
+            />
+          )}
         </mesh>
       </group>
 

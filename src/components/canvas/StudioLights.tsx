@@ -154,7 +154,7 @@ export function StudioLights({ isMobile }: StudioLightsProps) {
         color="#E879F9"
       />
 
-      <Environment resolution={isMobile ? 128 : 256} frames={1}>
+      <Environment resolution={isMobile ? 64 : 256} frames={1}>
         <mesh scale={40} material={domeMaterial}>
           <sphereGeometry args={[1, 48, 32]} />
         </mesh>

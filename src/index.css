@@ -680,3 +680,41 @@ html[data-theme='light'] .optics-swatch-btn.is-active {
 .prose-table-wrap tbody tr:last-child td {
   border-bottom: none;
 }
+
+/* =========================================================================
+   iOS Safari / Mobile GPU Compositor Optimization (prevents WebKit Jetsam OOM)
+   ========================================================================= */
+@media (max-width: 767px), (hover: none) {
+  main > section,
+  .gsap-reveal-slot {
+    perspective: none;
+  }
+
+  .gsap-reveal-wrapper,
+  .hero-stat-enter {
+    will-change: auto;
+  }
+
+  .vision-glass {
+    backdrop-filter: blur(8px) saturate(130%);
+    -webkit-backdrop-filter: blur(8px) saturate(130%);
+  }
+
+  html[data-theme='dark'] .vision-glass {
+    background: linear-gradient(135deg, rgba(13, 20, 38, 0.82) 0%, rgba(8, 12, 24, 0.72) 100%);
+  }
+
+  html[data-theme='light'] .vision-glass {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 250, 255, 0.78) 100%);
+  }
+
+  .vision-spotlight::before,
+  .vision-spotlight::after {
+    display: none;
+  }
+
+  .vision-tilt-card {
+    transform: none;
+    transform-style: flat;
+  }
+}
