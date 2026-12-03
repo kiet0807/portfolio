@@ -1,7 +1,5 @@
 /**
- * Lower-case and strip diacritics, so that "du an" finds "Dự án" and "lien he"
- * finds "Liên hệ". "đ" is a letter of its own (not a combining mark), hence the
- * explicit replacement.
+ * Lower-case and strip diacritics so that "du an" finds "Dự án" and "bai viet" finds "Bài viết".
  */
 export function normalizeText(text: string): string {
   return text
@@ -12,7 +10,7 @@ export function normalizeText(text: string): string {
     .trim();
 }
 
-/** True when every word of `query` occurs somewhere in `haystack`. An empty query matches. */
+/** True when every word in `query` appears somewhere in `haystack`. Empty query matches everything. */
 export function matchesQuery(query: string, haystack: string): boolean {
   const target = normalizeText(haystack);
   return normalizeText(query)

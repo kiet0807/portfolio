@@ -1,21 +1,149 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!--csp-->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050814" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#081122" />
-    <!--theme-script-->
+    <meta name="author" content="Kiet Nguyen (Kai)" />
+    <meta name="robots" content="index, follow" />
+
+    <title>Kiet Nguyen (Kai) — Frontend &amp; AI-Native Developer</title>
+    <meta
+      name="description"
+      content="Kiet Nguyen (Kai) — Frontend &amp; AI-Native Developer with 6+ years of experience in Ho Chi Minh City specializing in E-commerce, Order Management Systems (OMS), and large-scale React &amp; TypeScript architecture."
+    />
+    <link rel="canonical" href="__SITE_URL__/" />
+
+    <!-- Multi-Platform Icons & Web App Manifest -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <!--app-head-->
+
+    <!-- OpenGraph Metadata (Zalo, Messenger, LinkedIn, Facebook) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kai — Kiet Nguyen" />
+    <meta property="og:title" content="Kiet Nguyen (Kai) — Frontend &amp; AI-Native Developer" />
+    <meta
+      property="og:description"
+      content="6+ Years · -50% Release Cycle · 1.6k Strict TS Files · 800+ Test Files — Frontend &amp; AI-Native Developer in Ho Chi Minh City building E-commerce &amp; OMS platforms."
+    />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.jpg" />
+    <meta property="og:image:secure_url" content="__SITE_URL__/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Kiet Nguyen (Kai) — Frontend &amp; AI-Native Developer Portfolio"
+    />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="vi_VN" />
+
+    <!-- Twitter / X Large Image Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kiet Nguyen (Kai) — Frontend &amp; AI-Native Developer" />
+    <meta
+      name="twitter:description"
+      content="6+ Years · -50% Release Cycle · 1.6k Strict TS Files · 800+ Test Files — Frontend &amp; AI-Native Developer in Ho Chi Minh City."
+    />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Kiet Nguyen (Kai) — Frontend &amp; AI-Native Developer Portfolio"
+    />
+
+    <!-- Structured Data JSON-LD (@graph: ProfilePage, WebSite, Person) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "__SITE_URL__/#website",
+            "url": "__SITE_URL__/",
+            "name": "Kai — Kiet Nguyen",
+            "description": "Interactive 3D Portfolio of Kiet Nguyen (Kai), Frontend & AI-Native Developer in Ho Chi Minh City.",
+            "inLanguage": ["en", "vi"]
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "__SITE_URL__/#profilepage",
+            "url": "__SITE_URL__/",
+            "name": "Kiet Nguyen (Kai) — Frontend & AI-Native Developer",
+            "isPartOf": { "@id": "__SITE_URL__/#website" },
+            "mainEntity": { "@id": "__SITE_URL__/#person" },
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "__SITE_URL__/og-image.jpg",
+              "width": 1200,
+              "height": 630
+            }
+          },
+          {
+            "@type": "Person",
+            "@id": "__SITE_URL__/#person",
+            "name": "Kiet Nguyen",
+            "alternateName": ["Kiệt Nguyễn", "Nguyễn Kiệt", "Kai"],
+            "jobTitle": "Frontend & AI-Native Developer",
+            "description": "Frontend & AI-Native Developer with 6+ years of experience building E-commerce, Order Management Systems (OMS), and large-scale React & TypeScript platforms.",
+            "url": "__SITE_URL__/",
+            "image": "__SITE_URL__/og-image.jpg",
+            "email": "mailto:dev.kietnv@gmail.com",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Ho Chi Minh City",
+              "addressCountry": "VN"
+            },
+            "knowsAbout": [
+              "React",
+              "TypeScript",
+              "Frontend Architecture",
+              "Order Management Systems",
+              "E-commerce",
+              "AI-Native Development",
+              "Three.js",
+              "WebGL"
+            ],
+            "sameAs": [
+              "https://github.com/kiet0807",
+              "https://www.linkedin.com/in/kiet-nguyen-dev"
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=Unbounded:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
   </head>
-  <body>
-    <div id="root"><!--app-html--></div>
-    <!--app-body-->
-    <script type="module" src="/src/entry-client.tsx"></script>
+  <body class="bg-pearl-bg text-pearl-ink antialiased">
+    <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:48px auto;padding:24px;font-family:system-ui,sans-serif;color:#f8fafc;background:#050814;line-height:1.6">
+        <h1>Kiet Nguyen (Kai) — Frontend &amp; AI-Native Developer</h1>
+        <p>Frontend &amp; AI-Native Developer based in Ho Chi Minh City, Vietnam with 6+ years building production E-commerce platforms, Order Management Systems (OMS), and large-scale React &amp; TypeScript applications.</p>
+        <ul>
+          <li>6+ years building production frontends</li>
+          <li>-50% shorter release cycle on Onflow frontends</li>
+          <li>1.6k files migrated to strict TypeScript</li>
+          <li>800+ test files guarding production codebases</li>
+        </ul>
+        <p>
+          Email: <a href="mailto:dev.kietnv@gmail.com" style="color:#38bdf8">dev.kietnv@gmail.com</a> ·
+          <a href="https://github.com/kiet0807" style="color:#38bdf8">GitHub</a> ·
+          <a href="https://www.linkedin.com/in/kiet-nguyen-dev" style="color:#38bdf8">LinkedIn</a>
+        </p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

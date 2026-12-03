@@ -1,44 +1,182 @@
-import { fileURLToPath, URL } from 'node:url';
-import tailwindcss from '@tailwindcss/vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
-import { themeInlineScript } from './src/theme/theme-script.ts';
+
+interface MinimalFs {
+  existsSync(filePath: string): boolean;
+  readFileSync(filePath: string, encoding: 'utf8'): string;
+  writeFileSync(filePath: string, data: string, encoding: 'utf8'): void;
+}
+
+interface MinimalReq {
+  url?: string;
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  on(event: string, listener: (chunk?: unknown) => void): void;
+}
+
+interface MinimalRes {
+  statusCode: number;
+  setHeader(name: string, value: string): void;
+  end(body?: string): void;
+}
+
+interface WebResponseLike {
+  status: number;
+  headers: {
+    forEach(cb: (value: string, key: string) => void): void;
+  };
+  text(): Promise<string>;
+}
+
+interface ChatModule {
+  handle(request: unknown): Promise<WebResponseLike>;
+}
+
+interface GlobalFetchCtors {
+  Request: new (
+    input: string,
+    init?: { method?: string; headers?: Record<string, string>; body?: string }
+  ) => unknown;
+}
+
+const DEFAULT_PROD_SITE_URL = 'https://kietnguyen.io.vn';
+
+function normalizeSiteUrl(raw: string | undefined): string {
+  if (!raw) return '';
+  return raw.trim().replace(/\/+$/, '');
+}
+
+async function loadFs(): Promise<MinimalFs> {
+  const spec = 'node:fs';
+  return (await import(/* @vite-ignore */ spec)) as MinimalFs;
+}
+
+async function readBodyText(req: MinimalReq): Promise<string> {
+  return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += String(chunk ?? '');
+    });
+    req.on('end', () => resolve(body));
+  });
+}
+
+async function handleLocalChatApi(req: MinimalReq, res: MinimalRes): Promise<boolean> {
+  const pathOnly = (req.url ?? '').split('?')[0];
+  if (pathOnly !== '/api/chat') return false;
+
+  try {
+    const spec = './server/chat.js';
+    const mod = (await import(/* @vite-ignore */ spec)) as ChatModule;
+    const host = String(req.headers.host ?? 'localhost:4173');
+    const method = req.method ?? 'GET';
+    const headers: Record<string, string> = {};
+    for (const [key, val] of Object.entries(req.headers)) {
+      if (typeof val === 'string') headers[key] = val;
+      else if (Array.isArray(val)) headers[key] = val.join(', ');
+    }
+    const body = method === 'POST' ? await readBodyText(req) : undefined;
+    const { Request: RequestCtor } = globalThis as unknown as GlobalFetchCtors;
+    const webReq = new RequestCtor(`http://${host}${req.url ?? '/api/chat'}`, {
+      method,
+      headers,
+      body,
+    });
+    const webRes = await mod.handle(webReq);
+    res.statusCode = webRes.status;
+    webRes.headers.forEach((value, key) => res.setHeader(key, value));
+    res.end(await webRes.text());
+  } catch {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify({ ai: false }));
+  }
+  return true;
+}
 
 /**
- * Public site URL used for canonical / Open Graph / sitemap.
- * Precedence: SITE_URL → Vercel production domain → profile.siteUrl (see src/seo/siteUrl.ts).
+ * Injects `VITE_SITE_URL` (defaulting to `https://kietnguyen.io.vn` in production)
+ * into `index.html`, `robots.txt`, and `sitemap.xml`, and mounts `/api/chat` locally
+ * during `vite dev` and `vite preview`.
  */
-const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const siteUrl = process.env.SITE_URL ?? (vercelDomain ? `https://${vercelDomain}` : '');
+function siteAndChatPlugin(siteUrl: string): Plugin {
+  const replaceTokens = (source: string): string => source.replace(/__SITE_URL__/g, siteUrl);
 
-/** Injects the anti-FOUC theme script into <head> in both dev and build. */
-function themeScript(): Plugin {
   return {
-    name: 'portfolio:theme-script',
+    name: 'site-url-and-chat-api',
     transformIndexHtml(html) {
-      return html.replace('<!--theme-script-->', `<script>${themeInlineScript}</script>`);
+      return replaceTokens(html);
+    },
+    configureServer(server) {
+      server.middlewares.use(async (rawReq, rawRes, next) => {
+        const req = rawReq as unknown as MinimalReq;
+        const res = rawRes as unknown as MinimalRes;
+        if (await handleLocalChatApi(req, res)) return;
+        if (req.url === '/robots.txt' || req.url === '/sitemap.xml') {
+          const fs = await loadFs();
+          const publicFile = `public${req.url}`;
+          if (fs.existsSync(publicFile)) {
+            const content = replaceTokens(fs.readFileSync(publicFile, 'utf8'));
+            res.setHeader(
+              'Content-Type',
+              req.url.endsWith('.xml')
+                ? 'application/xml; charset=utf-8'
+                : 'text/plain; charset=utf-8'
+            );
+            res.end(content);
+            return;
+          }
+        }
+        next();
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(async (rawReq, rawRes, next) => {
+        const req = rawReq as unknown as MinimalReq;
+        const res = rawRes as unknown as MinimalRes;
+        if (await handleLocalChatApi(req, res)) return;
+        next();
+      });
+    },
+    async closeBundle() {
+      const fs = await loadFs();
+      for (const fileName of ['robots.txt', 'sitemap.xml']) {
+        const target = `dist/${fileName}`;
+        if (fs.existsSync(target)) {
+          const raw = fs.readFileSync(target, 'utf8');
+          fs.writeFileSync(target, replaceTokens(raw), 'utf8');
+        }
+      }
     },
   };
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), themeScript()],
-  resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-  },
-  define: {
-    'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl),
-    // Shown in the footer as the build stamp.
-    'import.meta.env.VITE_BUILD_DATE': JSON.stringify(
-      new Date().toISOString().slice(0, 10).replaceAll('-', '.'),
-    ),
-  },
-  build: {
-    target: 'es2022',
-    sourcemap: false,
-    reportCompressedSize: false,
-    // The only large chunk is the lazy 3D scene (three.js), which is never part of the
-    // initial load. The real budget is enforced by scripts/check-bundle.mjs.
-    chunkSizeWarningLimit: 1000,
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', 'VITE_');
+  const siteUrl =
+    normalizeSiteUrl(env.VITE_SITE_URL) ||
+    (mode === 'production' ? DEFAULT_PROD_SITE_URL : '');
+
+  return {
+    plugins: [react(), siteAndChatPlugin(siteUrl)],
+    build: {
+      target: 'es2020',
+      chunkSizeWarningLimit: 1200,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'react-vendor': ['react', 'react-dom', 'zustand'],
+            'three-vendor': [
+              'three',
+              '@react-three/fiber',
+              '@react-three/drei',
+              '@react-three/postprocessing',
+              'postprocessing',
+            ],
+            'gsap-vendor': ['gsap', 'lenis'],
+          },
+        },
+      },
+    },
+  };
 });

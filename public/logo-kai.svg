@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 480" fill="none">
+  <defs>
+    <radialGradient id="kai-orb-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.62" />
+      <stop offset="45%" stop-color="#0EA5E9" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="kai-orb-core" cx="46%" cy="52%" r="54%" fx="44%" fy="50%">
+      <stop offset="0%" stop-color="#9B8CFF" />
+      <stop offset="48%" stop-color="#6D83FF" />
+      <stop offset="84%" stop-color="#19D8FF" />
+      <stop offset="100%" stop-color="#5CEEFF" />
+    </radialGradient>
+  </defs>
+
+  <path d="M74 92H142V266L28 376L74 304V92Z" fill="#FFFFFF" />
+  <path d="M74 352L238 194H322L208 304L326 442H240L160 348L142 366V442H74V352Z" fill="#FFFFFF" />
+  <path fill-rule="evenodd" d="M524 194H592V442H524V410A118 128 0 1 1 524 226V194ZM458 254A62 64 0 1 0 458 382A62 64 0 1 0 458 254Z" fill="#FFFFFF" />
+  <path d="M650 194H718V442H650V194Z" fill="#FFFFFF" />
+
+  <circle cx="684" cy="118" r="88" fill="url(#kai-orb-halo)" />
+  <circle cx="684" cy="118" r="43" fill="url(#kai-orb-core)" stroke="#67F3FF" stroke-width="2.5" />
+</svg>

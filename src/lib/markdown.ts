@@ -1,13 +1,6 @@
 /**
- * A small Markdown reader for the articles in src/content/writing.
- *
- * It understands what the articles use and nothing more: `##` and `###` headings,
- * paragraphs, `-` and `1.` lists, `>` quotes, fenced code blocks, `| a | b |` tables, and inline **bold**,
- * *italic*, `code` and [links](https://…). Everything else stays plain text: the output is
- * data for React to render, never HTML, so an article cannot inject markup.
- *
- * Only `import type` this module from code on the initial bundle. The parser itself is
- * loaded on demand by src/content/articles.ts, together with the article text.
+ * Safe, zero-dependency Markdown AST parser for engineering articles in `src/content/writing`.
+ * Produces typed React-renderable AST nodes (never raw HTML) and validates link protocols.
  */
 
 export type Inline =
@@ -20,9 +13,7 @@ export type Block =
   | {
       readonly kind: 'heading';
       readonly level: 2 | 3;
-      /** Anchor for the table of contents, unique within the article. */
       readonly id: string;
-      /** The heading as plain text (for the table of contents). */
       readonly text: string;
       readonly content: readonly Inline[];
     }
@@ -54,7 +45,6 @@ function startsBlock(line: string): boolean {
   );
 }
 
-/** "| a | `b|c` |" → ["a", "`b|c`"]: splits on the pipes outside code spans. */
 function tableCells(line: string): string[] {
   const inner = line.trim().replace(/^\|/, '').replace(/\|$/, '');
   const cells: string[] = [];
@@ -79,7 +69,6 @@ function tableCells(line: string): string[] {
   return cells;
 }
 
-/** Index of the closing marker, skipping escaped characters and code spans; -1 when there is none. */
 function findClosing(source: string, marker: '**' | '*', from: number): number {
   for (let i = from; i < source.length; i++) {
     const ch = source[i];
@@ -101,7 +90,6 @@ function findClosing(source: string, marker: '**' | '*', from: number): number {
   return -1;
 }
 
-/** Only addresses that cannot run script: https, a path on this site, or an anchor. */
 const SAFE_HREF = /^(https:\/\/|\/(?!\/)|#)/;
 
 export function parseInline(source: string): Inline[] {
@@ -171,11 +159,10 @@ export function plainText(nodes: readonly Inline[]): string {
   return nodes.map((node) => ('children' in node ? plainText(node.children) : node.text)).join('');
 }
 
-/** "Vì sao không chuyển?" → "vi-sao-khong-chuyen". Vietnamese letters lose their marks. */
 export function slugify(text: string): string {
   const slug = text
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[đĐ]/g, 'd')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -233,7 +220,6 @@ export function parseMarkdown(source: string): Block[] {
       while (i < lines.length && marker.test(lines[i] ?? '')) {
         let item = (lines[i] ?? '').replace(marker, '');
         i++;
-        // An indented line continues the item above it.
         while (i < lines.length && /^\s{2,}\S/.test(lines[i] ?? '')) item += ` ${(lines[i++] ?? '').trim()}`;
         items.push(parseInline(item));
       }
@@ -241,7 +227,6 @@ export function parseMarkdown(source: string): Block[] {
       continue;
     }
 
-    // A table: a header row, a rule row of dashes, then body rows. Short rows are padded.
     if (TABLE_ROW.test(line) && TABLE_RULE.test(lines[i + 1] ?? '')) {
       const head = tableCells(line);
       i += 2;
@@ -262,7 +247,6 @@ export function parseMarkdown(source: string): Block[] {
       continue;
     }
 
-    // A paragraph runs until a blank line or the start of another block.
     const parts: string[] = [];
     while (
       i < lines.length &&
@@ -274,15 +258,4 @@ export function parseMarkdown(source: string): Block[] {
     blocks.push({ kind: 'paragraph', content: parseInline(parts.join(' ')) });
   }
   return blocks;
-}
-
-/** Words in the text, for reading time. Vietnamese counts syllables, which reads at about the same pace. */
-export function wordCount(source: string): number {
-  // Only tokens with a letter or digit count: table pipes, rules and list markers do not.
-  return source.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
-}
-
-/** Minutes to read at 230 words a minute, never less than one. */
-export function readingMinutes(source: string): number {
-  return Math.max(1, Math.round(wordCount(source) / 230));
 }

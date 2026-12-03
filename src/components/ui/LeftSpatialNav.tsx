@@ -1,0 +1,628 @@
+import { useEffect, useRef, useState } from 'react';
+import { Clock, Command, Layers, Moon, RotateCcw, Sun, Volume2, VolumeX } from 'lucide-react';
+import { oceanAmbience } from '../../audio/oceanAmbience';
+import { audioEngine } from '../../lib/audioEngine';
+import { scrollToSection, scrollToTop } from '../../lib/smoothScroll';
+import { useLabStore, type Language, type SectionId } from '../../store/useLabStore';
+import { KaiLogo } from './KaiLogo';
+import { LiveHcmClock } from './LiveHcmClock';
+
+interface SpatialNavSpec {
+  id: SectionId;
+  index: string;
+  en: string;
+  vi: string;
+}
+
+const SPATIAL_SECTIONS: SpatialNavSpec[] = [
+  { id: 'hero', index: '01', en: 'HERO', vi: 'MỞ ĐẦU' },
+  { id: 'about', index: '02', en: 'ABOUT', vi: 'HỒ SƠ' },
+  { id: 'ai', index: '03', en: 'AI FLOW', vi: 'QUY TRÌNH AI' },
+  { id: 'works', index: '04', en: 'WORKS', vi: 'DỰ ÁN' },
+  { id: 'studio', index: '05', en: 'OCEAN LAB', vi: 'LAB ĐẠI DƯƠNG' },
+  { id: 'career', index: '06', en: 'CAREER', vi: 'KINH NGHIỆM' },
+  { id: 'contact', index: '07', en: 'CONTACT', vi: 'LIÊN HỆ' },
+];
+
+const SCRAMBLE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/';
+
+function ScramblePillLabel({ text, active }: { text: string; active: boolean }) {
+  const [display, setDisplay] = useState(text);
+
+  useEffect(() => {
+    if (!active) {
+      setDisplay(text);
+      return;
+    }
+
+    let frame = 0;
+    const totalFrames = 9;
+    let rafId = 0;
+
+    const tick = () => {
+      frame += 1;
+      const revealCount = Math.floor((frame / totalFrames) * text.length);
+      let next = '';
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === ' ' || i < revealCount) {
+          next += ch;
+        } else {
+          next += SCRAMBLE_GLYPHS[(frame * 3 + i * 7) % SCRAMBLE_GLYPHS.length];
+        }
+      }
+      setDisplay(next);
+      if (frame < totalFrames) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setDisplay(text);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [active, text]);
+
+  return <span>{display}</span>;
+}
+
+/**
+ * LeftSpatialNav — Floating Vertical Spatial Glass Dock on Desktop (`>= 1024px`)
+ * + Ultra-slim Top-Right Telemetry Readout + Compact Mobile Floating Glass Bottom Bar (`< 1024px`).
+ */
+interface LeftSpatialNavProps {
+  onOpenPalette?: () => void;
+  onSwitchLang?: (next: Language) => void;
+}
+
+export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavProps) {
+  const lang = useLabStore((s) => s.lang);
+  const theme = useLabStore((s) => s.theme);
+  const activeSection = useLabStore((s) => s.activeSection);
+  const audioEnabled = useLabStore((s) => s.audioEnabled);
+  const audioStatus = useLabStore((s) => s.audioStatus);
+  const audioVolume = useLabStore((s) => s.audioVolume);
+  const introPhase = useLabStore((s) => s.introPhase);
+
+  const toggleLang = useLabStore((s) => s.toggleLang);
+  const toggleTheme = useLabStore((s) => s.toggleTheme);
+  const setAudioEnabled = useLabStore((s) => s.setAudioEnabled);
+  const setAudioVolume = useLabStore((s) => s.setAudioVolume);
+  const replayIntro = useLabStore((s) => s.replayIntro);
+
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [audioPopoverOpen, setAudioPopoverOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const holdTimerRef = useRef<number | null>(null);
+  const laserBeamRef = useRef<HTMLDivElement>(null);
+
+  // Zero-React-re-render GPU scaleY update for the vertical scroll progress laser beam
+  useEffect(() => {
+    const syncLaser = (progress: number) => {
+      if (laserBeamRef.current) {
+        const clamped = Math.max(0.06, Math.min(1, progress));
+        laserBeamRef.current.style.transform = `scaleY(${clamped.toFixed(4)})`;
+      }
+    };
+    syncLaser(useLabStore.getState().scrollProgress);
+    return useLabStore.subscribe((state, prev) => {
+      if (state.scrollProgress !== prev.scrollProgress) {
+        syncLaser(state.scrollProgress);
+      }
+    });
+  }, []);
+
+  const normalizedActive: SectionId = activeSection === 'lab' ? 'studio' : activeSection;
+  const activeIndex = Math.max(
+    0,
+    SPATIAL_SECTIONS.findIndex((s) => s.id === normalizedActive)
+  );
+  const navRevealed = introPhase === 'dolly' || introPhase === 'done';
+
+  const handleJump = (id: SectionId, idx: number) => {
+    audioEngine.playClickChime(587 + idx * 45);
+    setMobileMenuOpen(false);
+    scrollToSection(id);
+  };
+
+  const handleToggleTheme = () => {
+    audioEngine.playClickChime(theme === 'dark' ? 784 : 523.25);
+    toggleTheme();
+  };
+
+  const handleToggleLang = () => {
+    audioEngine.playClickChime(740);
+    if (onSwitchLang) {
+      onSwitchLang(lang === 'en' ? 'vi' : 'en');
+    } else {
+      toggleLang();
+    }
+  };
+
+  const handleToggleAudio = () => {
+    // If default-ON sound was awaiting the browser's first user gesture, activate it immediately on 1st click
+    if (audioEnabled && audioStatus === 'awaiting-gesture') {
+      oceanAmbience.unlockAndPlay();
+      return;
+    }
+    const next = !audioEnabled;
+    setAudioEnabled(next);
+    audioEngine.setEnabled(next);
+  };
+
+  const handleVolumeChange = (nextVol: number) => {
+    setAudioVolume(nextVol);
+    if (nextVol > 0.01 && !audioEnabled) {
+      setAudioEnabled(true);
+      audioEngine.setEnabled(true);
+    } else if (nextVol <= 0.01 && audioEnabled) {
+      setAudioEnabled(false);
+      audioEngine.setEnabled(false);
+    }
+    oceanAmbience.setVolume(nextVol);
+  };
+
+  const audioStatusLabel = !audioEnabled
+    ? lang === 'en'
+      ? 'MUTED'
+      : 'ĐÃ TẮT'
+    : audioStatus === 'awaiting-gesture'
+      ? lang === 'en'
+        ? 'READY · TAP'
+        : 'CHẠM ĐỂ PHÁT'
+      : lang === 'en'
+        ? 'OCEAN ON'
+        : 'ĐANG PHÁT';
+
+  const handleReplayIntro = () => {
+    audioEngine.playClickChime(880);
+    setMobileMenuOpen(false);
+    scrollToTop(true);
+    replayIntro();
+  };
+
+  const handleLogoPointerDown = () => {
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      handleReplayIntro();
+    }, 550);
+  };
+
+  const handleLogoPointerUp = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  return (
+    <>
+      {/* Desktop Top-Right Minimal Spatial Telemetry Bar */}
+      <div
+        data-no-hold="true"
+        className={`pointer-events-auto fixed right-6 top-5 z-30 hidden items-center gap-2 transition-[transform,opacity] duration-700 ease-out lg:flex ${
+          navRevealed ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0'
+        }`}
+      >
+        {/* Subtle auto-hiding 1-tap cue ONLY when browser autoplay policy pauses default-ON music */}
+        {audioEnabled && audioStatus === 'awaiting-gesture' && (
+          <button
+            type="button"
+            data-no-hold="true"
+            data-audio-toggle="true"
+            onClick={() => oceanAmbience.unlockAndPlay()}
+            className="vision-glass inline-flex items-center gap-2 rounded-full border-pearl-cyan/40 px-3.5 py-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-cyan shadow-[0_0_20px_-6px_rgba(56,189,248,0.5)] transition-[transform,border-color] hover:scale-[1.02] hover:border-pearl-cyan/70"
+          >
+            <Volume2 className="h-3 w-3 animate-pulse-soft" />
+            <span>
+              {lang === 'en' ? 'TAP ANYWHERE · SOUND READY' : 'CHẠM ĐỂ BẬT NHẠC NỀN'}
+            </span>
+          </button>
+        )}
+
+        <div className="vision-glass inline-flex items-center gap-3 rounded-full px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-pearl-body">
+          <span className="inline-flex items-center gap-1.5 text-pearl-ink tabular-nums">
+            <Clock className="h-3 w-3 text-pearl-cyan" />
+            HO CHI MINH CITY · <LiveHcmClock /> GMT+7
+          </span>
+          <span className="h-3 w-px bg-pearl-indigo/25" />
+          <span className="inline-flex items-center gap-1.5 text-pearl-cyan">
+            <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
+            {lang === 'en' ? 'OPEN TO COLLABORATION' : 'SẴN SÀNG HỢP TÁC'}
+          </span>
+        </div>
+
+        {onOpenPalette ? (
+          <button
+            type="button"
+            data-no-hold="true"
+            onClick={() => {
+              audioEngine.playClickChime(700);
+              onOpenPalette();
+            }}
+            aria-label={lang === 'en' ? 'Open Command Palette (Cmd+K)' : 'Mở bảng lệnh (Cmd+K)'}
+            title={lang === 'en' ? 'Command Palette (⌘K / Ctrl+K)' : 'Bảng lệnh nhanh (⌘K / Ctrl+K)'}
+            className="vision-glass inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-ink transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+          >
+            <Command className="h-3 w-3 text-pearl-cyan" />
+            <span>K</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-no-hold="true"
+          onClick={handleReplayIntro}
+          aria-label={lang === 'en' ? 'Replay Cinematic Intro' : 'Xem lại đoạn mở màn'}
+          title={lang === 'en' ? 'Replay Cinematic Intro' : 'Xem lại đoạn mở màn'}
+          className="vision-glass inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-pearl-steel transition-colors hover:text-pearl-cyan"
+        >
+          <RotateCcw className="h-3 w-3" />
+          <span>INTRO</span>
+        </button>
+      </div>
+
+      {/* Desktop Left Vertical Spatial Glass Dock (>= 1024px) */}
+      <aside
+        aria-label="Primary spatial navigation"
+        data-no-hold="true"
+        onMouseLeave={() => {
+          setHoveredIdx(null);
+        }}
+        className={`pointer-events-auto fixed left-5 top-1/2 z-40 hidden -translate-y-1/2 transition-[transform,opacity] duration-700 ease-out lg:flex ${
+          navRevealed ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'
+        }`}
+      >
+        <div className="vision-glass flex flex-col items-center gap-3 rounded-[30px] px-2.5 py-3.5">
+          {/* Top Brand Emblem (Pure SVG KaiLogo · Click = Top · Hold = Replay Intro) */}
+          <button
+            type="button"
+            data-no-hold="true"
+            onPointerDown={handleLogoPointerDown}
+            onPointerUp={handleLogoPointerUp}
+            onPointerLeave={handleLogoPointerUp}
+            onClick={() => {
+              audioEngine.playClickChime(587.33);
+              scrollToTop();
+            }}
+            aria-label={lang === 'en' ? 'Kai — Scroll to top' : 'Kai — Cuộn lên đầu trang'}
+            title={lang === 'en' ? 'Kai — Click for top · Hold to replay intro' : 'Kai — Bấm lên đầu · Giữ xem lại intro'}
+            className="group relative flex h-11 w-11 items-center justify-center rounded-2xl transition-transform hover:scale-105 active:scale-95"
+          >
+            <KaiLogo className="h-[22px] w-auto" />
+          </button>
+
+          <div className="h-px w-7 bg-pearl-indigo/20" />
+
+          {/* Center Track: Realtime Vertical Laser Progress Beam + 7 Section Nodes + Sliding Active Pill */}
+          <nav className="relative flex items-center pl-2">
+            {/* Vertical Realtime Laser Progress Track (Pure GPU scaleY — zero layout reflow) */}
+            <div
+              aria-hidden="true"
+              className="relative mr-2 h-[304px] w-[2px] overflow-hidden rounded-full bg-pearl-indigo/15"
+            >
+              <div
+                ref={laserBeamRef}
+                className="h-full w-full origin-top rounded-full bg-gradient-to-b from-pearl-cyan via-pearl-indigo to-pearl-orchid shadow-[0_0_10px_rgba(56,189,248,0.8)] will-change-transform"
+                style={{ transform: 'scaleY(0.06)' }}
+              />
+            </div>
+
+            {/* 7 Nodes Column with Smooth Sliding Active Glass Capsule */}
+            <div className="relative flex flex-col gap-1">
+              {/* Sliding Active Indicator Pill */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 h-10 w-10 rounded-xl border border-pearl-cyan/40 bg-gradient-to-br from-pearl-indigo/25 via-pearl-violet/20 to-pearl-cyan/25 shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{ transform: `translate3d(0, ${activeIndex * 44}px, 0)` }}
+              />
+
+              {SPATIAL_SECTIONS.map((sec, idx) => {
+                const isActive = idx === activeIndex;
+                const isNodeHovered = hoveredIdx === idx;
+                const labelText = `${sec.index} ${lang === 'en' ? sec.en : sec.vi}`;
+
+                return (
+                  <div key={sec.id} className="relative flex items-center">
+                    <button
+                      type="button"
+                      data-no-hold="true"
+                      aria-current={isActive ? 'location' : undefined}
+                      aria-label={labelText}
+                      onMouseEnter={() => {
+                        setHoveredIdx(idx);
+                        audioEngine.playHoverChime(idx);
+                      }}
+                      onClick={() => handleJump(sec.id, idx)}
+                      className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-xl font-mono text-[11px] font-bold tracking-[0.04em] transition-colors ${
+                        isActive
+                          ? 'text-pearl-ink'
+                          : 'text-pearl-steel hover:text-pearl-ink'
+                      }`}
+                    >
+                      {sec.index}
+                    </button>
+
+                    {/* Crisp Single-Node Hover Pill Tooltip with Lightweight Scramble Reveal */}
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      data-no-hold="true"
+                      onClick={() => handleJump(sec.id, idx)}
+                      className={`absolute left-12 z-30 whitespace-nowrap rounded-full border border-pearl-cyan/35 bg-pearl-bg/95 px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-[transform,opacity] duration-200 ${
+                        isNodeHovered
+                          ? 'pointer-events-auto translate-x-0 opacity-100'
+                          : 'pointer-events-none -translate-x-2 opacity-0'
+                      } ${
+                        isActive ? 'text-pearl-cyan' : 'text-pearl-ink'
+                      }`}
+                    >
+                      <ScramblePillLabel text={labelText} active={isNodeHovered} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="h-px w-7 bg-pearl-indigo/20" />
+
+          {/* Bottom Vertical Quick Controls: Theme (Dark/Light) · Lang (EN/VI) · Audio Wave */}
+          <div className="flex flex-col items-center gap-2">
+            {/* Theme Switch Button (Obsidian Aurora Dark <-> Luminous Pearl Light) */}
+            <button
+              type="button"
+              data-no-hold="true"
+              onClick={handleToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              title={
+                theme === 'dark'
+                  ? lang === 'en'
+                    ? 'Switch to Light Theme (Luminous Pearl)'
+                    : 'Chuyển giao diện Sáng (Luminous Pearl)'
+                  : lang === 'en'
+                    ? 'Switch to Dark Theme (Obsidian Aurora)'
+                    : 'Chuyển giao diện Tối (Obsidian Aurora)'
+              }
+              className="vision-chip flex h-9 w-9 items-center justify-center rounded-xl text-pearl-cyan transition-[transform,border-color,color] hover:scale-105 hover:border-pearl-cyan/60"
+            >
+              {theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
+
+            {/* EN / VI Toggle */}
+            <button
+              type="button"
+              data-no-hold="true"
+              onClick={handleToggleLang}
+              aria-label={lang === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
+              title={lang === 'en' ? 'Switch to Vietnamese (VI)' : 'Switch to English (EN)'}
+              className="vision-chip flex h-9 w-9 items-center justify-center rounded-xl font-mono text-[10px] font-bold tracking-[0.06em] text-pearl-ink transition-[transform,border-color,color] hover:scale-105 hover:border-pearl-cyan/60 hover:text-pearl-cyan"
+            >
+              {lang.toUpperCase()}
+            </button>
+
+            {/* Sound Wave Toggle + Compact Hover Volume Capsule */}
+            <div
+              className="relative flex items-center"
+              onMouseEnter={() => setAudioPopoverOpen(true)}
+              onMouseLeave={() => setAudioPopoverOpen(false)}
+            >
+              <button
+                type="button"
+                data-no-hold="true"
+                data-audio-toggle="true"
+                onClick={handleToggleAudio}
+                aria-pressed={audioEnabled}
+                aria-label={
+                  !audioEnabled
+                    ? lang === 'en'
+                      ? 'Enable deep ocean soundscape'
+                      : 'Bật nhạc nền đại dương'
+                    : audioStatus === 'awaiting-gesture'
+                      ? lang === 'en'
+                        ? 'Start deep ocean soundscape'
+                        : 'Phát nhạc nền đại dương'
+                      : lang === 'en'
+                        ? 'Mute deep ocean soundscape'
+                        : 'Tắt nhạc nền đại dương'
+                }
+                title={audioStatusLabel}
+                className={`vision-chip relative flex h-9 w-9 items-center justify-center rounded-xl transition-[transform,border-color,color] hover:scale-105 ${
+                  audioEnabled
+                    ? 'border-pearl-cyan/55 text-pearl-cyan shadow-[0_0_14px_rgba(56,189,248,0.35)]'
+                    : 'text-pearl-steel hover:text-pearl-ink'
+                }`}
+              >
+                {audioEnabled ? (
+                  <>
+                    <span className="flex h-3.5 items-center gap-[2.5px]">
+                      <span
+                        className={`h-3 w-[2px] rounded-full bg-pearl-cyan ${
+                          audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-75'
+                        }`}
+                      />
+                      <span
+                        className={`h-3.5 w-[2px] rounded-full bg-pearl-indigo ${
+                          audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-85'
+                        }`}
+                        style={{ animationDelay: '180ms' }}
+                      />
+                      <span
+                        className={`h-2.5 w-[2px] rounded-full bg-pearl-orchid ${
+                          audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-75'
+                        }`}
+                        style={{ animationDelay: '340ms' }}
+                      />
+                    </span>
+                    {audioStatus === 'awaiting-gesture' && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-0.5 -top-0.5 h-2 w-2 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_8px_rgba(56,189,248,0.9)]"
+                      />
+                    )}
+                  </>
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              {/* Compact Floating Volume Popover */}
+              <div
+                className={`absolute left-9 z-30 pl-3 transition-[transform,opacity] duration-200 ${
+                  audioPopoverOpen
+                    ? 'pointer-events-auto translate-x-0 opacity-100'
+                    : 'pointer-events-none -translate-x-2 opacity-0'
+                }`}
+              >
+                <div className="flex w-44 flex-col gap-2 rounded-2xl border border-pearl-cyan/35 bg-pearl-bg/95 px-3.5 py-2.5 shadow-[0_16px_36px_-8px_rgba(0,0,0,0.6)] backdrop-blur-xl">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.12em]">
+                    <span className="inline-flex items-center gap-1.5 text-pearl-cyan">
+                      <Volume2 className="h-3 w-3" />
+                      {audioStatusLabel}
+                    </span>
+                    <span className="text-pearl-steel tabular-nums">
+                      {audioEnabled ? `${Math.round(audioVolume * 100)}%` : '0%'}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.02}
+                    value={audioEnabled ? audioVolume : 0}
+                    aria-label={lang === 'en' ? 'Ocean ambience volume' : 'Âm lượng nhạc nền đại dương'}
+                    data-no-hold="true"
+                    data-audio-toggle="true"
+                    onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+                    className="pearl-slider w-full"
+                    style={{
+                      background: `linear-gradient(90deg, #818CF8 0%, #38BDF8 ${Math.round(
+                        (audioEnabled ? audioVolume : 0) * 100
+                      )}%, var(--track-bg) ${Math.round((audioEnabled ? audioVolume : 0) * 100)}%)`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile / Tablet Floating Glass Bottom Bar (< 1024px) */}
+      <div
+        data-no-hold="true"
+        className={`pointer-events-auto fixed inset-x-3 bottom-3 z-40 transition-[transform,opacity] duration-500 lg:hidden ${
+          navRevealed ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
+        }`}
+      >
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Mobile section navigation"
+            className="vision-glass mb-2.5 grid grid-cols-2 gap-1.5 rounded-2xl p-2.5"
+          >
+            {SPATIAL_SECTIONS.map((sec, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  data-no-hold="true"
+                  onClick={() => handleJump(sec.id, idx)}
+                  className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-pearl-indigo/20 text-pearl-cyan'
+                      : 'text-pearl-body hover:bg-pearl-indigo/10 hover:text-pearl-ink'
+                  }`}
+                >
+                  <span className="opacity-70">{sec.index}</span>
+                  <span>{lang === 'en' ? sec.en : sec.vi}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        <div className="vision-glass flex items-center justify-between gap-2 rounded-full px-3.5 py-2">
+          <button
+            type="button"
+            data-no-hold="true"
+            onClick={() => scrollToTop()}
+            aria-label={lang === 'en' ? 'Kai — Scroll to top' : 'Kai — Cuộn lên đầu trang'}
+            className="inline-flex items-center px-1.5"
+          >
+            <KaiLogo className="h-[19px] w-auto" />
+          </button>
+
+          <button
+            type="button"
+            data-no-hold="true"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-expanded={mobileMenuOpen}
+            aria-label={lang === 'en' ? 'Toggle section menu' : 'Mở danh sách mục'}
+            className="vision-chip inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-pearl-ink"
+          >
+            <Layers className="h-3.5 w-3.5 text-pearl-cyan" />
+            <span>
+              {SPATIAL_SECTIONS[activeIndex]?.index}{' '}
+              {lang === 'en'
+                ? SPATIAL_SECTIONS[activeIndex]?.en
+                : SPATIAL_SECTIONS[activeIndex]?.vi}
+            </span>
+          </button>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-no-hold="true"
+              onClick={handleToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="vision-chip flex h-8 w-8 items-center justify-center rounded-full text-pearl-cyan"
+            >
+              {theme === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+            </button>
+            <button
+              type="button"
+              data-no-hold="true"
+              onClick={handleToggleLang}
+              aria-label={lang === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
+              className="vision-chip flex h-8 w-8 items-center justify-center rounded-full font-mono text-[10px] font-bold text-pearl-ink"
+            >
+              {lang.toUpperCase()}
+            </button>
+            <button
+              type="button"
+              data-no-hold="true"
+              data-audio-toggle="true"
+              onClick={handleToggleAudio}
+              aria-pressed={audioEnabled}
+              aria-label={audioEnabled ? 'Mute soundscape' : 'Enable soundscape'}
+              title={audioStatusLabel}
+              className={`vision-chip flex h-8 w-8 items-center justify-center rounded-full ${
+                audioEnabled ? 'border-pearl-cyan/50 text-pearl-cyan' : 'text-pearl-steel'
+              }`}
+            >
+              {audioEnabled ? (
+                <span className="flex h-3 items-center gap-[2px]">
+                  <span
+                    className={`h-2.5 w-[2px] rounded-full bg-pearl-cyan ${
+                      audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-75'
+                    }`}
+                  />
+                  <span
+                    className={`h-3 w-[2px] rounded-full bg-pearl-indigo ${
+                      audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-85'
+                    }`}
+                    style={{ animationDelay: '160ms' }}
+                  />
+                </span>
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

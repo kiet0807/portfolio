@@ -1,9 +1,11 @@
-import { Fragment, type ReactNode } from 'react';
-import type { Block, Inline } from '@/lib/markdown';
+import { Fragment, useState, type ReactNode } from 'react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
+import type { Block, Inline } from '../../lib/markdown';
+import { isInternalRouteHref, navigateTo } from '../../lib/router';
 
 type HeadingBlock = Extract<Block, { kind: 'heading' }>;
 
-function inline(nodes: readonly Inline[], external: string): ReactNode {
+function renderInline(nodes: readonly Inline[], externalLabel: string): ReactNode {
   return nodes.map((node, i) => {
     switch (node.kind) {
       case 'text':
@@ -11,20 +13,40 @@ function inline(nodes: readonly Inline[], external: string): ReactNode {
       case 'code':
         return <code key={i}>{node.text}</code>;
       case 'strong':
-        return <strong key={i}>{inline(node.children, external)}</strong>;
+        return <strong key={i}>{renderInline(node.children, externalLabel)}</strong>;
       case 'em':
-        return <em key={i}>{inline(node.children, external)}</em>;
+        return <em key={i}>{renderInline(node.children, externalLabel)}</em>;
       case 'link': {
         const outside = node.href.startsWith('https://');
+        const internal = !outside && isInternalRouteHref(node.href);
         return (
           <a
             key={i}
             href={node.href}
             target={outside ? '_blank' : undefined}
             rel={outside ? 'noreferrer noopener' : undefined}
+            data-no-hold="true"
+            onClick={(event) => {
+              if (
+                internal &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey &&
+                !event.altKey &&
+                event.button === 0
+              ) {
+                event.preventDefault();
+                navigateTo(node.href);
+              }
+            }}
           >
-            {inline(node.children, external)}
-            {outside ? <span className="sr-only"> ({external})</span> : null}
+            {renderInline(node.children, externalLabel)}
+            {outside ? (
+              <>
+                <ExternalLink className="ml-1 inline h-3 w-3 align-baseline opacity-70" />
+                <span className="sr-only"> ({externalLabel})</span>
+              </>
+            ) : null}
           </a>
         );
       }
@@ -32,36 +54,86 @@ function inline(nodes: readonly Inline[], external: string): ReactNode {
   });
 }
 
-interface Labels {
-  /** Screen-reader note for links that open a new tab. */
-  external: string;
-  /** Start of the name of the scrollable frame around a table ("Table: <columns>"). */
-  table: string;
-}
-
-/** Plain text of inline nodes. Kept here so the Markdown reader stays out of the initial bundle. */
 function textOf(nodes: readonly Inline[]): string {
   return nodes.map((node) => ('children' in node ? textOf(node.children) : node.text)).join('');
 }
 
-function block(item: Block, key: number, labels: Labels): ReactNode {
-  const { external } = labels;
+function CodeBlock({
+  lang,
+  text,
+  copyLabel,
+  copiedLabel,
+}: {
+  lang: string;
+  text: string;
+  copyLabel: string;
+  copiedLabel: string;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+
+  return (
+    <div className="prose-code-card vision-tile my-6 overflow-hidden rounded-2xl" data-no-hold="true">
+      <div className="vision-divider flex items-center justify-between border-b px-4 py-2">
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-pearl-indigo/75" />
+          <span className="h-2 w-2 rounded-full bg-pearl-violet/75" />
+          <span className="h-2 w-2 rounded-full bg-pearl-cyan/85" />
+          {lang ? (
+            <span className="ml-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-pearl-cyan">
+              {lang}
+            </span>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          data-no-hold="true"
+          onClick={() => void handleCopy()}
+          className="vision-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold text-pearl-steel transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+        >
+          {copied ? <Check className="h-3 w-3 text-pearl-cyan" /> : <Copy className="h-3 w-3" />}
+          <span>{copied ? copiedLabel : copyLabel}</span>
+        </button>
+      </div>
+      <pre className="overflow-x-auto px-4 py-4 font-mono text-[13px] leading-relaxed text-pearl-ink sm:px-5">
+        <code>{text}</code>
+      </pre>
+    </div>
+  );
+}
+
+interface ProseLabels {
+  external: string;
+  table: string;
+  copy: string;
+  copied: string;
+}
+
+function renderBlock(item: Block, key: number, labels: ProseLabels): ReactNode {
   switch (item.kind) {
     case 'heading':
-      // Level 2 headings open a <section> (see Prose); only level 3 reaches here.
       return (
         <h3 key={key} id={item.id}>
-          {inline(item.content, external)}
+          {renderInline(item.content, labels.external)}
         </h3>
       );
     case 'paragraph':
-      return <p key={key}>{inline(item.content, external)}</p>;
+      return <p key={key}>{renderInline(item.content, labels.external)}</p>;
     case 'list': {
       const List = item.ordered ? 'ol' : 'ul';
       return (
         <List key={key}>
           {item.items.map((entry, i) => (
-            <li key={i}>{inline(entry, external)}</li>
+            <li key={i}>{renderInline(entry, labels.external)}</li>
           ))}
         </List>
       );
@@ -69,33 +141,35 @@ function block(item: Block, key: number, labels: Labels): ReactNode {
     case 'quote':
       return (
         <blockquote key={key}>
-          <p>{inline(item.content, external)}</p>
+          <p>{renderInline(item.content, labels.external)}</p>
         </blockquote>
       );
     case 'code':
       return (
-        <pre key={key} data-lang={item.lang || undefined}>
-          <code>{item.text}</code>
-        </pre>
+        <CodeBlock
+          key={key}
+          lang={item.lang}
+          text={item.text}
+          copyLabel={labels.copy}
+          copiedLabel={labels.copied}
+        />
       );
     case 'table':
-      // On a narrow screen the table scrolls inside its frame, never the page. The frame is
-      // focusable so a keyboard can scroll it too, and named after its columns, so two tables
-      // on one page are two distinct regions.
       return (
         <div
           key={key}
-          className="table-wrap"
+          className="prose-table-wrap vision-tile my-6 overflow-x-auto rounded-2xl"
           role="region"
           aria-label={`${labels.table}: ${item.head.map(textOf).join(', ')}`}
           tabIndex={0}
+          data-no-hold="true"
         >
           <table>
             <thead>
               <tr>
                 {item.head.map((cell, i) => (
                   <th key={i} scope="col">
-                    {inline(cell, external)}
+                    {renderInline(cell, labels.external)}
                   </th>
                 ))}
               </tr>
@@ -104,7 +178,7 @@ function block(item: Block, key: number, labels: Labels): ReactNode {
               {item.rows.map((row, r) => (
                 <tr key={r}>
                   {row.map((cell, c) => (
-                    <td key={c}>{inline(cell, external)}</td>
+                    <td key={c}>{renderInline(cell, labels.external)}</td>
                   ))}
                 </tr>
               ))}
@@ -115,30 +189,26 @@ function block(item: Block, key: number, labels: Labels): ReactNode {
   }
 }
 
-interface ProseProps {
-  blocks: readonly Block[];
-  labels: Labels;
-}
-
-/**
- * The article text. Each level 2 heading opens a <section> carrying the heading's id, so the
- * table of contents can link to it and highlight the part being read. Typography lives in
- * styles.css (.prose-article).
- */
-export function Prose({ blocks, labels }: ProseProps) {
+export function Prose({ blocks, labels }: { blocks: readonly Block[]; labels: ProseLabels }) {
   const intro: Block[] = [];
   const sections: { heading: HeadingBlock; body: Block[] }[] = [];
+
   for (const item of blocks) {
-    if (item.kind === 'heading' && item.level === 2) sections.push({ heading: item, body: [] });
-    else (sections.at(-1)?.body ?? intro).push(item);
+    if (item.kind === 'heading' && item.level === 2) {
+      sections.push({ heading: item, body: [] });
+    } else {
+      const current = sections[sections.length - 1];
+      (current ? current.body : intro).push(item);
+    }
   }
+
   return (
     <div className="prose-article">
-      {intro.map((item, i) => block(item, i, labels))}
+      {intro.map((item, i) => renderBlock(item, i, labels))}
       {sections.map(({ heading, body }) => (
-        <section key={heading.id} id={heading.id} data-article-section="">
-          <h2>{inline(heading.content, labels.external)}</h2>
-          {body.map((item, i) => block(item, i, labels))}
+        <section key={heading.id} id={heading.id} className="scroll-mt-28">
+          <h2>{renderInline(heading.content, labels.external)}</h2>
+          {body.map((item, i) => renderBlock(item, i, labels))}
         </section>
       ))}
     </div>

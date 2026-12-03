@@ -1,33 +1,303 @@
-import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
-import type { Article } from '@/content/articles';
-import { LangProvider } from '@/i18n/LangContext';
-import { ArticlePage } from '@/pages/ArticlePage';
-import { NotFound } from '@/pages/NotFound';
-import { Page } from '@/pages/Page';
-import type { Route } from '@/seo/head';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oceanAmbience } from './audio/oceanAmbience';
+import { Scene } from './components/canvas/Scene';
+import { NotFoundView } from './components/pages/NotFoundView';
+import { AboutBentoSection } from './components/sections/AboutBentoSection';
+import { AiWorkflowSection } from './components/sections/AiWorkflowSection';
+import { CareerMatrixSection } from './components/sections/CareerMatrixSection';
+import { HeroSection } from './components/sections/HeroSection';
+import { PhysicsStudioSection } from './components/sections/PhysicsStudioSection';
+import { WorksShowcaseSection } from './components/sections/WorksShowcaseSection';
+import { WritingContactSection } from './components/sections/WritingContactSection';
+import { CinematicIntro } from './components/ui/CinematicIntro';
+import { KaiAssistant } from './components/ui/KaiAssistant';
+import { LabChrome } from './components/ui/LabChrome';
+import { LabCursor } from './components/ui/LabCursor';
+import { LeftSpatialNav } from './components/ui/LeftSpatialNav';
+import { audioEngine } from './lib/audioEngine';
+import {
+  NAVIGATE_EVENT,
+  navigateTo,
+  resolveRoute,
+  routePathForLang,
+  syncDocumentHeadForRoute,
+  type AppRoute,
+} from './lib/router';
+import { refreshScrollChoreography } from './lib/scrollChoreography';
+import { initScrollReveals, refreshScrollReveals } from './lib/scrollReveals';
+import { initSmoothScroll, scrollToSection } from './lib/smoothScroll';
+import { useLabStore, type Language, type SectionId } from './store/useLabStore';
 
-interface AppProps {
-  route: Route;
-  /** The parsed article, loaded before rendering when `route` is an article. */
-  article?: Article;
-}
+const ArticleView = lazy(() => import('./components/pages/ArticleView'));
+const CommandPalette = lazy(() => import('./components/ui/CommandPalette'));
 
-export function App({ route, article }: AppProps) {
-  const content =
-    route.kind === 'page' ? (
-      <Page />
-    ) : route.kind === 'article' && article ? (
-      <ArticlePage article={article} />
-    ) : (
-      <NotFound />
+const INTERACTIVE_SELECTOR =
+  'button, a, input, select, textarea, label, [role="button"], [data-no-hold="true"]';
+
+const HOME_SECTION_IDS = new Set<SectionId>([
+  'hero',
+  'about',
+  'ai',
+  'works',
+  'studio',
+  'career',
+  'lab',
+  'contact',
+]);
+
+export function App() {
+  const lang = useLabStore((s) => s.lang);
+  const setLang = useLabStore((s) => s.setLang);
+
+  const [route, setRoute] = useState<AppRoute>(() => {
+    const initial = resolveRoute(
+      typeof window !== 'undefined' ? window.location.pathname : '/',
+      useLabStore.getState().lang
     );
+    return initial;
+  });
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const pendingHashRef = useRef<string | null>(
+    typeof window !== 'undefined' && window.location.hash ? window.location.hash.slice(1) : null
+  );
+
+  // Sync URL language + skip Cinematic Intro when landing directly on an article or 404 route
+  useEffect(() => {
+    const store = useLabStore.getState();
+    if (route.kind !== 'home' && store.introPhase !== 'done') {
+      store.skipIntro();
+    }
+    if ((route.kind === 'article' || (route.kind === 'home' && route.explicitLangPrefix)) && route.lang !== store.lang) {
+      setLang(route.lang);
+    }
+    syncDocumentHeadForRoute(route, route.kind === 'home' && !route.explicitLangPrefix ? store.lang : route.lang);
+  }, [route, setLang]);
+
+  // Keep <title>, <meta description>, and canonical synced whenever lang toggles on home
+  useEffect(() => {
+    syncDocumentHeadForRoute(route, lang);
+  }, [route, lang]);
+
+  // Listen for browser back/forward (`popstate`) and in-app SPA navigation (`kai:navigate`)
+  useEffect(() => {
+    const syncFromLocation = (event?: Event) => {
+      const next = resolveRoute(window.location.pathname, useLabStore.getState().lang);
+      const customHash = (event as CustomEvent<{ hash?: string }> | undefined)?.detail?.hash;
+      const hash = (customHash ?? window.location.hash).replace(/^#/, '');
+      if (hash) pendingHashRef.current = hash;
+      setRoute(next);
+    };
+
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener(NAVIGATE_EVENT, syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener(NAVIGATE_EVENT, syncFromLocation);
+    };
+  }, []);
+
+  // Global Cmd+K / Ctrl+K shortcut for Command Palette
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        audioEngine.playClickChime(700);
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Refresh home ScrollTriggers whenever language changes on the home route
+  useEffect(() => {
+    if (route.kind !== 'home') return;
+    const id = window.requestAnimationFrame(() => {
+      refreshScrollChoreography();
+      refreshScrollReveals();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [lang, route.kind]);
+
+  // Mount Lenis + GSAP ScrollReveals ONLY on the 7-section home route (and honor pending hash jumps)
+  useEffect(() => {
+    if (route.kind !== 'home') {
+      useLabStore.getState().setScrollState(0.08, 0);
+      return;
+    }
+
+    const destroyScroll = initSmoothScroll();
+    const destroyReveals = initScrollReveals();
+
+    const pendingHash = pendingHashRef.current;
+    if (pendingHash) {
+      pendingHashRef.current = null;
+      const normalized = (pendingHash === 'writing' ? 'contact' : pendingHash) as SectionId;
+      if (HOME_SECTION_IDS.has(normalized)) {
+        window.setTimeout(() => scrollToSection(normalized), 90);
+      }
+    }
+
+    return () => {
+      destroyReveals();
+      destroyScroll();
+    };
+  }, [route.kind]);
+
+  // Global ocean audio + pointer telemetry + press-and-hold crystal shockwave
+  useEffect(() => {
+    let pointerDownAt = 0;
+
+    const initialState = useLabStore.getState();
+    const unsubAudio = oceanAmbience.subscribe((status) => {
+      useLabStore.getState().setAudioStatus(status);
+    });
+    oceanAmbience.init(initialState.audioEnabled, initialState.audioVolume);
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const nx = (event.clientX / window.innerWidth) * 2 - 1;
+      const ny = -(event.clientY / window.innerHeight) * 2 + 1;
+      useLabStore.getState().setMouse(nx, ny, event.clientX, event.clientY);
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 && event.pointerType === 'mouse') return;
+      const state = useLabStore.getState();
+      if (state.introPhase === 'loading' || state.introPhase === 'shutter') return;
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest(INTERACTIVE_SELECTOR)) return;
+
+      pointerDownAt = performance.now();
+      state.setIsHolding(true);
+      audioEngine.startHoldSwell();
+    };
+
+    const handlePointerEnd = () => {
+      const state = useLabStore.getState();
+      if (state.isHolding) {
+        const heldMs = performance.now() - pointerDownAt;
+        state.setIsHolding(false);
+        audioEngine.stopHoldSwell(true);
+        if (heldMs < 240) {
+          state.triggerShockwave();
+          audioEngine.playClickChime(880);
+        }
+      }
+    };
+
+    const handlePointerCancel = () => {
+      if (useLabStore.getState().isHolding) {
+        useLabStore.getState().setIsHolding(false);
+        audioEngine.stopHoldSwell(false);
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerCancel);
+    window.addEventListener('blur', handlePointerCancel);
+
+    return () => {
+      unsubAudio();
+      audioEngine.stopHoldSwell(false);
+      oceanAmbience.dispose();
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerEnd);
+      window.removeEventListener('pointercancel', handlePointerCancel);
+      window.removeEventListener('blur', handlePointerCancel);
+    };
+  }, []);
+
+  const handleSwitchLang = useCallback(
+    (nextLang: Language) => {
+      setLang(nextLang);
+      const nextPath = routePathForLang(route, nextLang);
+      if (route.kind === 'article' || (route.kind === 'home' && route.explicitLangPrefix)) {
+        navigateTo(nextPath);
+      }
+    },
+    [route, setLang]
+  );
+
+  const handleAssistantJump = useCallback(
+    (sectionId: SectionId) => {
+      if (route.kind === 'home') {
+        scrollToSection(sectionId);
+      } else {
+        navigateTo(`/${lang}#${sectionId}`);
+      }
+    },
+    [route.kind, lang]
+  );
+
+  const isHome = route.kind === 'home';
+
   return (
-    // LazyMotion + `m` components keep the animation runtime small; `strict` forbids
-    // accidentally importing the full `motion` component.
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        <LangProvider route={route}>{content}</LangProvider>
-      </MotionConfig>
-    </LazyMotion>
+    <div className="relative min-h-screen w-full text-pearl-ink">
+      {/* 3-Phase Cinematic Spatial Intro (home route only) */}
+      {isHome ? <CinematicIntro /> : null}
+
+      {/* Persistent WebGL 3D Stage: Dual-Theme Aurora Dome + Crystal Jellyfish + Deep-Sea Humpback Whale Pod */}
+      <Scene />
+
+      {/* Precision Luminous Reticle Cursor */}
+      <LabCursor />
+
+      {isHome ? (
+        <>
+          <LeftSpatialNav
+            onOpenPalette={() => setPaletteOpen(true)}
+            onSwitchLang={handleSwitchLang}
+          />
+          <LabChrome />
+
+          <main className="pointer-events-none relative z-10 pb-20 lg:pb-0 lg:pl-24 xl:pl-28">
+            <HeroSection />
+            <AboutBentoSection />
+            <AiWorkflowSection />
+            <WorksShowcaseSection />
+            <PhysicsStudioSection />
+            <CareerMatrixSection />
+            <WritingContactSection />
+          </main>
+        </>
+      ) : route.kind === 'article' ? (
+        <Suspense
+          fallback={
+            <div className="relative z-20 flex min-h-screen items-center justify-center px-4">
+              <div className="vision-glass rounded-full px-5 py-2.5 font-mono text-xs font-semibold text-pearl-cyan">
+                {lang === 'en' ? 'Loading article…' : 'Đang tải bài viết…'}
+              </div>
+            </div>
+          }
+        >
+          <ArticleView
+            slug={route.slug}
+            lang={route.lang}
+            onOpenPalette={() => setPaletteOpen(true)}
+          />
+        </Suspense>
+      ) : (
+        <NotFoundView lang={route.lang} />
+      )}
+
+      {/* Ask Kai AI Assistant — VisionOS Glass Orb FAB & Chat Panel (lifted cleanly above Optics pill on home) */}
+      <KaiAssistant liftAboveOptics={isHome} onJumpSection={handleAssistantJump} />
+
+      {/* Spotlight Command Palette (⌘K / Ctrl+K) */}
+      {paletteOpen ? (
+        <Suspense fallback={null}>
+          <CommandPalette
+            onClose={() => setPaletteOpen(false)}
+            isOnHome={isHome}
+            onSwitchLang={handleSwitchLang}
+          />
+        </Suspense>
+      ) : null}
+    </div>
   );
 }
+
+export default App;
