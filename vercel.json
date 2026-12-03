@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "functions": {
     "api/chat.js": {
       "maxDuration": 20
@@ -7,7 +11,11 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|audio/|projects/|og/|favicon\\.ico|favicon\\.svg|logo-kai\\.svg|apple-touch-icon\\.png|icon-192\\.png|icon-512\\.png|og-image\\.jpg|og-image\\.png|avatar\\.webp|cv-en\\.pdf|cv-vi\\.pdf|site\\.webmanifest|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
@@ -31,16 +39,25 @@
       ]
     },
     {
-      "source": "/fonts/(.*)",
+      "source": "/og/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
         }
       ]
     },
     {
-      "source": "/(og-image\\.(jpg|png)|og/.*|favicon\\.(ico|svg)|logo-kai\\.svg|apple-touch-icon\\.png|icon-(192|512)\\.png|avatar\\.webp)",
+      "source": "/og-image.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/og-image.png",
       "headers": [
         {
           "key": "Cache-Control",
