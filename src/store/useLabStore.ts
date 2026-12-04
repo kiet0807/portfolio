@@ -23,11 +23,9 @@ export type ColorPresetId =
   | 'coral'
   | 'prism';
 
-export interface CrystalPresetConfig {
-  id: CrystalPresetId;
+export interface ActivePresetPalette {
   label: string;
   shortLabel: string;
-  swatchClass: string;
   primary: string;
   secondary: string;
   tertiary: string;
@@ -37,58 +35,119 @@ export interface CrystalPresetConfig {
   diamondMix: number;
 }
 
+export interface CrystalPresetConfig {
+  id: CrystalPresetId;
+  swatchClass: string;
+  // Dark Mode — OLED Cryo-Obsidian Bioluminescence Architecture
+  label: string;
+  shortLabel: string;
+  primary: string;
+  secondary: string;
+  tertiary: string;
+  attenuation: string;
+  veinGlow: string;
+  dispersionBoost: number;
+  diamondMix: number;
+  // Light Mode — Preserves 100% of Luminous Pearl & Prismatic Aurora
+  light: ActivePresetPalette;
+}
+
 export const CRYSTAL_PRESETS: Record<CrystalPresetId, CrystalPresetConfig> = {
   crystalAzure: {
     id: 'crystalAzure',
-    label: 'Crystal Azure & Iris',
-    shortLabel: 'Azure',
     swatchClass: 'swatch-crystal-azure',
-    primary: '#38BDF8',
-    secondary: '#818CF8',
-    tertiary: '#FFFFFF',
-    attenuation: '#BAE6FD',
-    veinGlow: '#7DD3FC',
-    dispersionBoost: 0.24,
-    diamondMix: 0.0,
+    label: 'Sapphire & Champagne Bioluminescence',
+    shortLabel: 'Sapphire',
+    primary: '#3B82F6',
+    secondary: '#38BDF8',
+    tertiary: '#F7E4C1',
+    attenuation: '#2563EB',
+    veinGlow: '#E6C384',
+    dispersionBoost: 0.28,
+    diamondMix: 0.08,
+    light: {
+      label: 'Crystal Aqua-Sapphire & Periwinkle',
+      shortLabel: 'Crystal',
+      primary: '#38BDF8',
+      secondary: '#2563EB',
+      tertiary: '#C7D2FE',
+      attenuation: '#38BDF8',
+      veinGlow: '#60A5FA',
+      dispersionBoost: 0.24,
+      diamondMix: 0.08,
+    },
   },
   holographicOpal: {
     id: 'holographicOpal',
-    label: 'Holographic Opal',
-    shortLabel: 'Opal',
     swatchClass: 'swatch-holographic-opal',
-    primary: '#2DD4BF',
-    secondary: '#A855F7',
-    tertiary: '#FB7185',
-    attenuation: '#DDD6FE',
-    veinGlow: '#5EEAD4',
-    dispersionBoost: 0.34,
-    diamondMix: 0.0,
+    label: 'Abyssal Cyan & Warm Gold',
+    shortLabel: 'Abyssal',
+    primary: '#0EA5E9',
+    secondary: '#38BDF8',
+    tertiary: '#F7E4C1',
+    attenuation: '#0284C7',
+    veinGlow: '#F5D491',
+    dispersionBoost: 0.3,
+    diamondMix: 0.06,
+    light: {
+      label: 'Glacier Aqua & Cerulean Crystal',
+      shortLabel: 'Glacier',
+      primary: '#0EA5E9',
+      secondary: '#0284C7',
+      tertiary: '#BAE6FD',
+      attenuation: '#38BDF8',
+      veinGlow: '#7DD3FC',
+      dispersionBoost: 0.26,
+      diamondMix: 0.08,
+    },
   },
   electricAurora: {
     id: 'electricAurora',
-    label: 'Electric Aurora',
-    shortLabel: 'Aurora',
     swatchClass: 'swatch-electric-aurora',
+    label: 'Astral Indigo & Champagne',
+    shortLabel: 'Astral',
     primary: '#4F46E5',
-    secondary: '#E879F9',
-    tertiary: '#22D3EE',
-    attenuation: '#E0E7FF',
-    veinGlow: '#67E8F9',
-    dispersionBoost: 0.38,
-    diamondMix: 0.0,
+    secondary: '#60A5FA',
+    tertiary: '#F7E4C1',
+    attenuation: '#3730A3',
+    veinGlow: '#EAD4AA',
+    dispersionBoost: 0.32,
+    diamondMix: 0.08,
+    light: {
+      label: 'Iridescent Periwinkle & Sky Sapphire',
+      shortLabel: 'Periwinkle',
+      primary: '#60A5FA',
+      secondary: '#818CF8',
+      tertiary: '#C7D2FE',
+      attenuation: '#60A5FA',
+      veinGlow: '#818CF8',
+      dispersionBoost: 0.28,
+      diamondMix: 0.08,
+    },
   },
   prismaticDiamond: {
     id: 'prismaticDiamond',
-    label: 'Pure Prismatic Diamond',
-    shortLabel: 'Diamond',
     swatchClass: 'swatch-prismatic-diamond',
-    primary: '#F8FAFC',
-    secondary: '#E2E8F0',
-    tertiary: '#FFFFFF',
-    attenuation: '#F1F5F9',
-    veinGlow: '#FFFFFF',
-    dispersionBoost: 0.62,
-    diamondMix: 1.0,
+    label: 'Champagne Gold & Sapphire',
+    shortLabel: 'Champagne',
+    primary: '#60A5FA',
+    secondary: '#F5D491',
+    tertiary: '#FFFBEB',
+    attenuation: '#3B82F6',
+    veinGlow: '#E6C384',
+    dispersionBoost: 0.36,
+    diamondMix: 0.14,
+    light: {
+      label: 'Clear Sky Sapphire & Ice Nacre',
+      shortLabel: 'Sky Ice',
+      primary: '#7DD3FC',
+      secondary: '#38BDF8',
+      tertiary: '#E0F2FE',
+      attenuation: '#7DD3FC',
+      veinGlow: '#60A5FA',
+      dispersionBoost: 0.3,
+      diamondMix: 0.12,
+    },
   },
 };
 
@@ -98,6 +157,14 @@ export const CRYSTAL_PRESET_LIST: CrystalPresetConfig[] = [
   CRYSTAL_PRESETS.electricAurora,
   CRYSTAL_PRESETS.prismaticDiamond,
 ];
+
+export function getActivePresetPalette(
+  preset: CrystalPresetConfig,
+  theme: ThemeMode
+): ActivePresetPalette {
+  if (theme === 'light') return preset.light;
+  return preset;
+}
 
 export function resolveCrystalPresetId(id: ColorPresetId | null | undefined): CrystalPresetId {
   switch (id) {
@@ -121,12 +188,12 @@ export function resolveCrystalPresetId(id: ColorPresetId | null | undefined): Cr
 
 const SECTION_AUTO_PRESET: Record<SectionId, CrystalPresetId> = {
   hero: 'crystalAzure',
-  about: 'holographicOpal',
-  ai: 'electricAurora',
+  about: 'crystalAzure',
+  ai: 'holographicOpal',
   works: 'crystalAzure',
-  studio: 'electricAurora',
-  lab: 'electricAurora',
-  career: 'holographicOpal',
+  studio: 'holographicOpal',
+  lab: 'holographicOpal',
+  career: 'electricAurora',
   contact: 'crystalAzure',
 };
 
@@ -165,12 +232,10 @@ interface LabStoreState {
   audioVolume: number;
   sceneReady: boolean;
 
-  // Cinematic Spatial Intro state machine
   introPhase: IntroPhase;
   introReplayTick: number;
   preloaderDone: boolean;
 
-  // Imperative telemetry read in R3F useFrame via useLabStore.getState()
   scrollProgress: number;
   scrollVelocity: number;
   activeSection: SectionId;
@@ -178,14 +243,12 @@ interface LabStoreState {
   mouse: MouseTelemetry;
   isHolding: boolean;
 
-  // Live Optical & Prismatic Vortex controls
   hoveredProjectId: string | null;
   hoveredColorPreset: CrystalPresetId | null;
   manualColorPreset: CrystalPresetId | null;
   shockwaveTick: number;
   labParams: LabParams;
 
-  // Actions
   setLang: (lang: Language) => void;
   toggleLang: () => void;
   setTheme: (theme: ThemeMode) => void;
@@ -225,16 +288,14 @@ function syncDocumentTheme(theme: ThemeMode) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) {
-    meta.content = theme === 'dark' ? '#050814' : '#F8FAFF';
+    meta.content = theme === 'dark' ? '#050A18' : '#F8FAFF';
   }
 }
 
-// Ensure initial document attributes match default `dark` theme immediately
 if (typeof document !== 'undefined') {
   syncDocumentTheme('dark');
 }
 
-// Lightweight zero-React-re-render listener channel ONLY for LeftSpatialNav's GPU scaleY laser beam!
 type ScrollProgressListener = (progress: number) => void;
 const scrollProgressListeners = new Set<ScrollProgressListener>();
 
@@ -254,7 +315,7 @@ export const useLabStore = create<LabStoreState>((set, get) => ({
   sceneReady: false,
 
   introPhase: 'loading',
-  introReplayTick: 0,
+  introReplayTick: numberOfZero(),
   preloaderDone: false,
 
   scrollProgress: 0,
@@ -319,8 +380,6 @@ export const useLabStore = create<LabStoreState>((set, get) => ({
       introReplayTick: state.introReplayTick + 1,
     })),
 
-  // Zero-GC in-place scroll telemetry: NEVER wakes React/Zustand subscribers on scroll ticks!
-  // Only notifies LeftSpatialNav's direct DOM ref `scaleY(...)` listener.
   setScrollState: (rawProgress, scrollVelocity) => {
     const state = get();
     const clamped = Math.max(0, Math.min(1, rawProgress));
@@ -351,7 +410,6 @@ export const useLabStore = create<LabStoreState>((set, get) => ({
   setPrismVortexActive: (prismVortexActive) =>
     set((state) => (state.prismVortexActive === prismVortexActive ? state : { prismVortexActive })),
 
-  // Zero-GC in-place pointer update: read imperatively inside R3F useFrame with 0 subscriber fan-out!
   setMouse: (x, y, clientX, clientY) => {
     const m = get().mouse;
     m.x = x;
@@ -408,3 +466,7 @@ export const useLabStore = create<LabStoreState>((set, get) => ({
       },
     })),
 }));
+
+function numberOfZero(): number {
+  return 0;
+}

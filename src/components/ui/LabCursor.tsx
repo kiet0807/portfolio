@@ -157,7 +157,7 @@ export function LabCursor() {
       ref={ringRef}
       aria-hidden="true"
       data-mode="idle"
-      className="pointer-events-none fixed left-0 top-0 z-[70] hidden h-7 w-7 items-center justify-center rounded-full border border-pearl-cyan/45 opacity-0 transition-[background-color,border-color,opacity] duration-200 will-change-transform data-[mode=badge]:border-pearl-cyan/70 data-[mode=badge]:bg-pearl-bg/95 data-[mode=badge]:shadow-[0_8px_20px_-4px_rgba(56,189,248,0.35)] data-[mode=holding]:border-pearl-cyan data-[mode=holding]:bg-pearl-indigo/15 data-[mode=interactive]:border-pearl-cyan/75 lg:flex"
+      className="pointer-events-none fixed left-0 top-0 z-[70] hidden h-7 w-7 items-center justify-center rounded-full border border-pearl-cyan/45 opacity-0 transition-[background-color,border-color,opacity] duration-200 will-change-transform data-[mode=badge]:border-pearl-cyan/70 data-[mode=badge]:bg-pearl-bg/95 data-[mode=badge]:shadow-[0_8px_20px_-4px_var(--accent-glow-soft)] data-[mode=holding]:border-pearl-cyan data-[mode=holding]:bg-pearl-indigo/15 data-[mode=interactive]:border-pearl-cyan/75 lg:flex"
       style={{ transform: 'translate3d(-120px, -120px, 0)' }}
     >
       <svg
@@ -167,8 +167,8 @@ export function LabCursor() {
       >
         <defs>
           <linearGradient id="cursor-charge-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#818CF8" />
-            <stop offset="100%" stopColor="#38BDF8" />
+            <stop offset="0%" stopColor="rgb(var(--c-indigo))" />
+            <stop offset="100%" stopColor="rgb(var(--c-cyan))" />
           </linearGradient>
         </defs>
         <circle

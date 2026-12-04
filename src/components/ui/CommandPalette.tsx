@@ -204,7 +204,7 @@ export default function CommandPalette({
           icon: 'optics',
           keepOpen: true,
           run: () => {
-            audioEngine.playHoverChime(1);
+            audioEngine.playClickChime(720);
             setColorPreset(preset.id as CrystalPresetId);
           },
         })
@@ -257,10 +257,10 @@ export default function CommandPalette({
           lang === 'en'
             ? theme === 'dark'
               ? 'Switch to Light Mode (Luminous Pearl)'
-              : 'Switch to Dark Mode (Obsidian Aurora)'
+              : 'Switch to Dark Mode (Abyssal Navy)'
             : theme === 'dark'
               ? 'Chuyển giao diện Sáng (Luminous Pearl)'
-              : 'Chuyển giao diện Tối (Obsidian Aurora)',
+              : 'Chuyển giao diện Tối (Abyssal Navy)',
         hint: theme === 'dark' ? 'LIGHT' : 'DARK',
         keywords: 'theme dark light mode giao dien sang toi',
         icon: 'theme',
@@ -424,9 +424,9 @@ export default function CommandPalette({
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[12vh] md:backdrop-blur-md"
     >
-      <div className="vision-glass animate-phrase-in flex max-h-[72vh] w-full max-w-xl flex-col overflow-hidden rounded-[26px] border-pearl-cyan/35 shadow-[0_32px_80px_-14px_rgba(0,0,0,0.72),0_0_32px_-10px_rgba(56,189,248,0.3)]">
+      <div className="vision-glass animate-phrase-in flex max-h-[72vh] w-full max-w-xl flex-col overflow-hidden rounded-[26px] border-pearl-cyan/35 shadow-[0_32px_80px_-14px_rgba(0,0,0,0.72),0_0_32px_-10px_var(--accent-glow-soft)]">
         {/* Search Input Strip */}
         <div className="vision-divider flex items-center gap-3 border-b px-4 py-3.5">
           <Search className="h-4 w-4 shrink-0 text-pearl-cyan" />

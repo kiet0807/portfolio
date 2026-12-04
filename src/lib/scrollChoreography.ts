@@ -214,13 +214,18 @@ function buildChoreographyTimeline(): void {
 export function initScrollChoreography(): () => void {
   buildChoreographyTimeline();
 
+  let lastViewportW = typeof window !== 'undefined' ? window.innerWidth : 1440;
   let resizeTimer: number | null = null;
   resizeHandler = () => {
+    if (window.innerWidth <= 768 && Math.abs(window.innerWidth - lastViewportW) < 2) {
+      return;
+    }
+    lastViewportW = window.innerWidth;
     if (resizeTimer !== null) window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
       buildChoreographyTimeline();
       ScrollTrigger.refresh();
-    }, 180);
+    }, 220);
   };
 
   window.addEventListener('resize', resizeHandler, { passive: true });

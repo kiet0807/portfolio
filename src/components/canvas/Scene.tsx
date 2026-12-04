@@ -22,6 +22,12 @@ interface PerfDiagSnapshot {
   useFrameMaxMs: number;
 }
 
+declare global {
+  interface Window {
+    __PERF_DIAG__?: PerfDiagSnapshot;
+  }
+}
+
 const _frameTimer = {
   t0: 0,
   sumMs: 0,
@@ -50,19 +56,14 @@ function UseFrameTimerEnd() {
   return null;
 }
 
-declare global {
-  interface Window {
-    __PERF_DIAG__?: PerfDiagSnapshot;
-  }
-}
-
-const _darkBgColor = new THREE.Color('#050814');
+// Royal Sapphire Dark (#050A18) <-> Untouched Luminous Pearl Light (#F8FAFF)
+const _darkBgColor = new THREE.Color('#050A18');
 const _lightBgColor = new THREE.Color('#F8FAFF');
-const _blendedBg = new THREE.Color('#050814');
+const _blendedBg = new THREE.Color('#050A18');
 
 /**
- * Smoothly interpolates scene background & atmospheric fog between Obsidian Aurora (Dark)
- * and Luminous Pearl (Light) via THREE.MathUtils.damp inside useFrame.
+ * Smoothly interpolates scene background & exponential `THREE.FogExp2` between
+ * Royal Sapphire Dark (`#050A18`) and Untouched Luminous Pearl (`#F8FAFF`) via THREE.MathUtils.damp.
  */
 function ThemeAtmosphereController() {
   const { scene } = useThree();
@@ -81,18 +82,15 @@ function ThemeAtmosphereController() {
       scene.background = _blendedBg.clone();
     }
 
-    if (scene.fog instanceof THREE.Fog) {
+    if (scene.fog instanceof THREE.FogExp2) {
       scene.fog.color.copy(_blendedBg);
+      scene.fog.density = THREE.MathUtils.lerp(0.019, 0.025, smoothDark.current);
     }
   });
 
-  return <fog attach="fog" args={['#050814', 11, 30]} />;
+  return <fogExp2 attach="fog" args={['#050A18', 0.025]} />;
 }
 
-/**
- * Syncs native renderer toneMapping whenever PostEffects toggles dynamically in adaptive lowQuality mode,
- * publishes lightweight `window.__PERF_DIAG__` snapshots every 500ms, and enforces the <52 FPS adaptive guard.
- */
 function AdaptivePerfGuard({
   lowQuality,
   onLowFps,
@@ -183,12 +181,12 @@ function DualThemeFallback() {
 
   const background =
     theme === 'dark'
-      ? 'radial-gradient(circle at 20% 20%, #083344 0%, transparent 55%), radial-gradient(circle at 82% 28%, #1E1B4B 0%, transparent 52%), radial-gradient(circle at 52% 85%, #3B0764 0%, transparent 52%), #050814'
+      ? 'radial-gradient(56% 50% at 80% 18%, rgba(37, 99, 235, 0.16) 0%, rgba(56, 189, 248, 0.09) 38%, transparent 72%), radial-gradient(54% 48% at 18% 86%, rgba(12, 25, 58, 0.24) 0%, transparent 74%), #050A18'
       : 'radial-gradient(circle at 20% 20%, #E0F2FE 0%, transparent 55%), radial-gradient(circle at 82% 28%, #EDE9FE 0%, transparent 52%), radial-gradient(circle at 52% 85%, #FCE7F3 0%, transparent 52%), #F8FAFF';
 
   return (
     <div
-      className="fixed inset-0 z-0 h-screen w-screen overflow-hidden"
+      className="canvas-viewport-fixed fixed inset-x-0 top-0 z-0 w-screen overflow-hidden"
       style={{ background }}
       aria-hidden="true"
     />
@@ -229,7 +227,8 @@ function detectMobileDevice(): boolean {
     /iPhone|iPad|iPod/i.test(ua) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
-  return isIOS || isAndroid || window.innerWidth < 768;
+  const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  return isIOS || isAndroid || coarsePointer || window.innerWidth <= 768;
 }
 
 function detectWebGLSupport(): boolean {
@@ -258,14 +257,20 @@ export function Scene() {
   );
   const [lowQuality, setLowQuality] = useState(false);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const lastWidthRef = useRef<number>(typeof window !== 'undefined' ? window.innerWidth : 1440);
 
   useEffect(() => {
     const updateViewport = () => {
+      // Ignore mobile URL-bar height-only resize oscillations!
+      if (window.innerWidth <= 768 && Math.abs(window.innerWidth - lastWidthRef.current) < 2) {
+        return;
+      }
+      lastWidthRef.current = window.innerWidth;
       const mob = detectMobileDevice();
       setIsMobile(mob);
       setAdaptiveDpr(mob ? [1, 1.2] : [1, 1.35]);
     };
-    window.addEventListener('resize', updateViewport);
+    window.addEventListener('resize', updateViewport, { passive: true });
     return () => {
       window.removeEventListener('resize', updateViewport);
       cleanupRef.current?.();
@@ -274,14 +279,11 @@ export function Scene() {
   }, []);
 
   const handleDecline = useCallback(() => {
+    // Never trigger FBO resize during CinematicIntro shader warm-up; step down cleanly once if needed
+    if (useLabStore.getState().introPhase !== 'done') return;
     setAdaptiveDpr(1);
     setLowQuality(true);
   }, []);
-
-  const handleIncline = useCallback(() => {
-    setAdaptiveDpr(isMobile ? [1, 1.2] : [1, 1.35]);
-    setLowQuality(false);
-  }, [isMobile]);
 
   if (!webglSupported) {
     return <DualThemeFallback />;
@@ -291,13 +293,14 @@ export function Scene() {
     <WebGLErrorBoundary>
       {contextLost && <DualThemeFallback />}
       <div
-        className={`pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden ${
+        className={`canvas-viewport-fixed pointer-events-none fixed inset-x-0 top-0 z-0 w-screen overflow-hidden ${
           contextLost ? 'invisible' : ''
         }`}
         aria-hidden="true"
       >
         <Canvas
           dpr={adaptiveDpr}
+          resize={{ scroll: false, debounce: { scroll: 0, resize: 300 } }}
           performance={{ min: isMobile ? 0.65 : 0.75 }}
           camera={{ position: [1.32, 0.82, 1.5], fov: 68, near: 0.1, far: 60 }}
           onCreated={({ gl }) => {
@@ -317,29 +320,24 @@ export function Scene() {
             };
           }}
           gl={{
-            antialias: true,
+            antialias: !isMobile,
             stencil: false,
-            powerPreference: isMobile ? 'default' : 'high-performance',
+            powerPreference: 'high-performance',
             alpha: false,
             toneMapping: isMobile ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping,
             toneMappingExposure: isMobile ? 1.05 : 1.0,
           }}
         >
-          <color attach="background" args={['#050814']} />
+          <color attach="background" args={['#050A18']} />
           <UseFrameTimerStart />
           <PerformanceMonitor
-            flipflops={2}
-            bounds={(refreshrate) => [
-              Math.min(52, refreshrate * 0.86),
-              Math.min(58, refreshrate * 0.96),
-            ]}
+            flipflops={1}
+            ms={500}
+            iterations={8}
+            bounds={() => [48, 60]}
             onDecline={handleDecline}
-            onIncline={handleIncline}
           />
-          <AdaptivePerfGuard
-            lowQuality={lowQuality}
-            onLowFps={handleDecline}
-          />
+          <AdaptivePerfGuard lowQuality={lowQuality} onLowFps={handleDecline} />
           <ThemeAtmosphereController />
           <CameraRig isMobile={isMobile} />
           <AuroraPearlDome />

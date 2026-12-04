@@ -23,6 +23,7 @@ import { refreshScrollReveals } from '../../lib/scrollReveals';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import {
   CRYSTAL_PRESETS,
+  getActivePresetPalette,
   resolveCrystalPresetId,
   useLabStore,
 } from '../../store/useLabStore';
@@ -66,11 +67,11 @@ function ProjectVisualPreview({ project }: { project: FeaturedProject }) {
             {project.previewTag}
           </span>
         </div>
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#060A17]">
+        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#050A18]">
           <img
             src={project.thumbnail}
             alt={project.thumbnailAlt ?? project.name}
-            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
           />
         </div>
@@ -79,11 +80,12 @@ function ProjectVisualPreview({ project }: { project: FeaturedProject }) {
   }
 
   if (project.id === 'onflow-oms') {
-    const boxFill = isDark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
-    const boxStroke = isDark ? 'rgba(56,189,248,0.28)' : 'rgba(79,70,229,0.22)';
-    const textInk = isDark ? '#F8FAFC' : '#0B1120';
-    const accentInk = isDark ? '#38BDF8' : '#4F46E5';
-    const badgeFill = isDark ? 'rgba(56,189,248,0.14)' : 'rgba(79,70,229,0.09)';
+    const boxFill = isDark ? 'rgba(12,24,52,0.90)' : 'rgba(255,255,255,0.95)';
+    const boxStroke = isDark ? 'rgba(125,211,252,0.20)' : 'rgba(30,64,175,0.16)';
+    const textInk = isDark ? '#F8FAFC' : '#060E22';
+    const accentInk = isDark ? '#60A5FA' : '#1D4ED8';
+    const dotFill = isDark ? '#38BDF8' : '#2563EB';
+    const badgeFill = isDark ? 'rgba(59,130,246,0.16)' : '#DCE7F8';
 
     return (
       <div className="vision-tile relative overflow-hidden rounded-2xl p-5">
@@ -96,9 +98,9 @@ function ProjectVisualPreview({ project }: { project: FeaturedProject }) {
         <svg viewBox="0 0 640 210" className="mt-3 h-auto w-full" fill="none">
           <defs>
             <linearGradient id="oms-line" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#38BDF8" />
-              <stop offset="50%" stopColor="#818CF8" />
-              <stop offset="100%" stopColor="#E879F9" />
+              <stop offset="0%" stopColor="var(--circuit-stop-a)" />
+              <stop offset="50%" stopColor="var(--circuit-stop-b)" />
+              <stop offset="100%" stopColor="var(--circuit-stop-c)" />
             </linearGradient>
           </defs>
           {[
@@ -116,7 +118,7 @@ function ProjectVisualPreview({ project }: { project: FeaturedProject }) {
                 fill={boxFill}
                 stroke={boxStroke}
               />
-              <circle cx="32" cy={node.y + 20} r="4.5" fill="#38BDF8" />
+              <circle cx="32" cy={node.y + 20} r="4.5" fill={dotFill} />
               <text
                 x="46"
                 y={node.y + 24}
@@ -295,10 +297,12 @@ function FeaturedProjectCard({
   isFocused: boolean;
   onFocusCard: (index: number) => void;
 }) {
+  const theme = useLabStore((s) => s.theme);
   const setHoveredProject = useLabStore((s) => s.setHoveredProject);
   const cardRef = useRef<HTMLElement>(null);
   const spotlight = createSpotlightHandlers(2.5);
-  const crystal = CRYSTAL_PRESETS[resolveCrystalPresetId(project.colorPreset)];
+  const crystalCfg = CRYSTAL_PRESETS[resolveCrystalPresetId(project.colorPreset)];
+  const crystal = getActivePresetPalette(crystalCfg, theme);
 
   useEffect(() => {
     const el = cardRef.current;
@@ -324,29 +328,36 @@ function FeaturedProjectCard({
       data-no-hold="true"
       data-cursor="REFRACT"
       onMouseEnter={() => {
-        audioEngine.playHoverChime(Number(project.index) - 1);
         setHoveredProject(project.id, project.colorPreset);
         onFocusCard(Number(project.index) - 1);
       }}
       onMouseLeave={() => setHoveredProject(null, null)}
       {...spotlight}
-      className={`vision-glass vision-spotlight vision-tilt-card group rounded-[28px] p-6 sm:p-8 ${
-        isFocused ? 'ring-1 ring-pearl-cyan/35' : ''
-      }`}
+      className="card-inner vision-glass vision-spotlight group relative rounded-[28px] p-6 sm:p-8"
     >
+      <span
+        aria-hidden="true"
+        className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
+      <span
+        aria-hidden="true"
+        className={`card-focus-ring pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 ${
+          isFocused ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-pearl-indigo/15 px-2.5 py-0.5 font-mono text-xs font-bold text-pearl-cyan">
+          <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-xs font-bold">
             {project.index}
           </span>
-          <span className="vision-chip rounded-full px-3 py-0.5 font-mono text-[11px] font-medium text-pearl-body">
+          <span className="card-tag-pill rounded-full px-3 py-0.5 font-mono text-[11px] font-semibold">
             {project.category}
           </span>
           <span className="font-mono text-xs text-pearl-steel">{project.year}</span>
         </div>
 
         <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold text-pearl-steel">
-          <span className={`h-2.5 w-2.5 rounded-full ${crystal.swatchClass}`} />
+          <span className={`h-2.5 w-2.5 rounded-full ${crystalCfg.swatchClass}`} />
           {crystal.shortLabel}
         </span>
       </div>
@@ -388,7 +399,7 @@ function FeaturedProjectCard({
         {project.stack.map((tech) => (
           <span
             key={tech}
-            className="vision-chip rounded-full px-3 py-1 font-mono text-[11px] font-medium text-pearl-body"
+            className="card-tag-pill rounded-full px-3 py-1 font-mono text-[11px] font-semibold"
           >
             {tech}
           </span>
@@ -458,8 +469,12 @@ function ArchiveAccordionRow({
     <div
       data-no-hold="true"
       {...spotlight}
-      className="vision-glass vision-spotlight overflow-hidden rounded-2xl"
+      className="card-inner vision-glass vision-spotlight group relative overflow-hidden rounded-2xl"
     >
+      <span
+        aria-hidden="true"
+        className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
       <button
         type="button"
         data-no-hold="true"
@@ -542,6 +557,7 @@ function ArchiveAccordionRow({
 
 export function WorksShowcaseSection() {
   const lang = useLabStore((s) => s.lang);
+  const theme = useLabStore((s) => s.theme);
   const works = PORTFOLIO_DATA[lang].works;
 
   const [focusedIdx, setFocusedIdx] = useState(0);
@@ -573,7 +589,7 @@ export function WorksShowcaseSection() {
   };
 
   const handleFilterChange = (nextFilter: ArchiveFilter) => {
-    audioEngine.playHoverChime(1);
+    audioEngine.playClickChime(620);
     setFilter(nextFilter);
     window.requestAnimationFrame(() => {
       refreshScrollChoreography();
@@ -582,7 +598,10 @@ export function WorksShowcaseSection() {
   };
 
   const activeFeatured = works.featured[focusedIdx] ?? works.featured[0];
-  const activeCrystal = CRYSTAL_PRESETS[resolveCrystalPresetId(activeFeatured.colorPreset)];
+  const activeCrystal = getActivePresetPalette(
+    CRYSTAL_PRESETS[resolveCrystalPresetId(activeFeatured.colorPreset)],
+    theme
+  );
 
   return (
     <section
@@ -708,7 +727,7 @@ export function WorksShowcaseSection() {
                       onClick={() => handleFilterChange(opt.id)}
                       className={`rounded-full px-4 py-2 font-mono text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-[0_10px_24px_-8px_rgba(56,189,248,0.45)]'
+                          ? 'accent-pill-active'
                           : 'vision-chip text-pearl-body hover:border-pearl-cyan/45 hover:text-pearl-cyan'
                       }`}
                     >

@@ -118,15 +118,18 @@ function TelemetryStatCard({
       <div
         ref={cardRef}
         data-no-hold="true"
-        onMouseEnter={() => audioEngine.playHoverChime(index)}
         {...spotlight}
-        className="vision-glass vision-spotlight vision-tilt-card group h-full rounded-2xl p-4 sm:p-5"
+        className="card-inner vision-glass vision-spotlight group relative h-full rounded-2xl p-4 sm:p-5"
       >
+        <span
+          aria-hidden="true"
+          className="card-hover-glaze card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        />
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pearl-indigo">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pearl-steel">
             0{index + 1}
           </span>
-          <span className="vision-chip rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium text-pearl-cyan">
+          <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold">
             {stat.context}
           </span>
         </div>
@@ -164,7 +167,7 @@ const RotatingFocusPhrase = memo(function RotatingFocusPhrase({
   return (
     <span
       key={`${lang}-${phraseIdx}`}
-      className="animate-phrase-in text-sm font-medium text-pearl-ink"
+      className="animate-phrase-in focus-phrase-accent text-sm font-medium"
     >
       {phrases[phraseIdx] ?? phrases[0]}
     </span>
@@ -177,13 +180,12 @@ export function HeroSection() {
   const data = PORTFOLIO_DATA[lang].hero;
 
   const statsBarRef = useRef<HTMLDivElement>(null);
-  const magneticPrimary = createMagneticHandlers(9);
   const magneticSecondary = createMagneticHandlers(7);
   const magneticCv = createMagneticHandlers(6);
 
   const revealed = introPhase === 'dolly' || introPhase === 'done';
 
-  // Slow floating GSAP entrance (`duration: 2.3s, stagger: 0.28s, ease: 'expo.out'`) for 4 Hero Stat Cards right after Intro!
+  // Gentle floating GSAP entrance (`duration: 1.32s, stagger: 0.16s, ease: 'power2.out'`) for 4 Hero Stat Cards right after Intro!
   useEffect(() => {
     const container = statsBarRef.current;
     if (!container) return;
@@ -196,40 +198,32 @@ export function HeroSection() {
 
     if (!revealed) {
       gsap.set(targets, {
-        y: 78,
-        scale: 0.8,
-        rotationX: 14,
+        y: 36,
         opacity: 0,
-        transformPerspective: 1100,
         force3D: true,
       });
       return;
     }
 
     if (reduced) {
-      gsap.set(targets, { y: 0, scale: 1, rotationX: 0, opacity: 1 });
+      gsap.set(targets, { y: 0, opacity: 1, force3D: true });
       return;
     }
 
     const tween = gsap.fromTo(
       targets,
       {
-        y: 78,
-        scale: 0.8,
-        rotationX: 14,
+        y: 36,
         opacity: 0,
-        transformPerspective: 1100,
         force3D: true,
       },
       {
         y: 0,
-        scale: 1,
-        rotationX: 0,
         opacity: 1,
-        duration: 2.3,
-        stagger: 0.28,
-        delay: 0.14,
-        ease: 'expo.out',
+        duration: 1.32,
+        stagger: 0.16,
+        delay: 0.12,
+        ease: 'power2.out',
         force3D: true,
       }
     );
@@ -255,11 +249,11 @@ export function HeroSection() {
             }`}
           >
             <span className="status-pill">
-              <Sparkles className="h-3.5 w-3.5 text-pearl-cyan" />
+              <Sparkles className="h-3.5 w-3.5" />
               {data.title} · {data.badge}
             </span>
-            <span className="vision-chip inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium text-pearl-body">
-              <span className="h-2 w-2 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_10px_rgba(56,189,248,0.8)]" />
+            <span className="collab-pill inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold">
+              <span className="collab-dot h-2 w-2 animate-pulse-soft rounded-full" />
               {data.availability}
             </span>
           </div>
@@ -307,11 +301,11 @@ export function HeroSection() {
           <div
             data-no-hold="true"
             style={{ transitionDelay: '280ms' }}
-            className={`vision-glass hero-mask-reveal mt-6 inline-flex max-w-full flex-wrap items-center gap-2.5 rounded-2xl px-4 py-2.5 ${
+            className={`vision-chip hero-mask-reveal mt-6 inline-flex max-w-full flex-wrap items-center gap-2.5 rounded-full px-4 py-2.5 ${
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
             }`}
           >
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+            <span className="focus-label-accent font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
               {data.focusLabel}
             </span>
             <span className="h-3.5 w-px bg-pearl-indigo/25" />
@@ -329,28 +323,34 @@ export function HeroSection() {
               type="button"
               data-no-hold="true"
               data-cursor="WORKS"
-              {...magneticPrimary}
-              onMouseEnter={() => audioEngine.playHoverChime(0)}
               onClick={() => {
                 audioEngine.playClickChime(659.25);
                 scrollToSection('works');
               }}
-              className="cta-primary inline-flex items-center gap-2.5 rounded-full px-6 py-3.5 text-sm font-semibold tracking-tight"
+              className="cta-capsule-hitbox group text-sm"
             >
-              <span>{data.ctaPrimary}</span>
-              <ArrowDownRight className="h-4 w-4" />
+              <span
+                aria-hidden="true"
+                className="cta-capsule-halo pointer-events-none absolute -inset-1 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
+              <span className="cta-capsule-visual">
+                <span aria-hidden="true" className="cta-capsule-sheen" />
+                <span className="relative z-10">{data.ctaPrimary}</span>
+                <span aria-hidden="true" className="cta-signature-badge">
+                  <ArrowDownRight className="cta-signature-arrow h-4 w-4" />
+                </span>
+              </span>
             </button>
 
             <button
               type="button"
               data-no-hold="true"
               {...magneticSecondary}
-              onMouseEnter={() => audioEngine.playHoverChime(1)}
               onClick={() => {
                 audioEngine.playClickChime(587.33);
                 scrollToSection('contact');
               }}
-              className="vision-glass inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold text-pearl-ink hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+              className="btn-secondary-spatial inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
             >
               {data.ctaSecondary}
             </button>
@@ -361,8 +361,8 @@ export function HeroSection() {
               rel="noreferrer"
               data-no-hold="true"
               {...magneticCv}
-              onMouseEnter={() => audioEngine.playHoverChime(2)}
-              className="vision-chip inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-medium text-pearl-body hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+              onClick={() => audioEngine.playClickChime(659.25)}
+              className="btn-secondary-spatial inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-medium"
             >
               <FileDown className="h-4 w-4 text-pearl-cyan" />
               <span>{data.ctaCv}</span>

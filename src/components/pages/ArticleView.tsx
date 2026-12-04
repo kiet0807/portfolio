@@ -149,7 +149,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
       {/* Top Laser Reading Progress Line */}
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-50 h-[2.5px] bg-pearl-indigo/15">
         <div
-          className="h-full origin-left bg-gradient-to-r from-pearl-indigo via-pearl-cyan to-pearl-orchid shadow-[0_0_12px_rgba(56,189,248,0.85)] will-change-transform"
+          className="h-full origin-left bg-gradient-to-r from-pearl-indigo via-pearl-cyan to-pearl-orchid shadow-[0_0_12px_var(--accent-glow-strong)] will-change-transform"
           style={{ transform: `scaleX(${readProgress.toFixed(4)})` }}
         />
       </div>
@@ -310,7 +310,8 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                   <img
                     src={data.hero.avatarUrl}
                     alt={data.hero.avatarAlt}
-                    className="h-11 w-11 rounded-2xl border border-pearl-cyan/40 object-cover shadow-[0_8px_20px_-6px_rgba(56,189,248,0.4)]"
+                    decoding="async"
+                    className="h-11 w-11 rounded-2xl border border-pearl-cyan/40 object-cover shadow-[0_8px_20px_-6px_var(--accent-glow-soft)]"
                   />
                   <div>
                     <p className="font-display text-sm font-bold text-pearl-ink transition-colors group-hover:text-pearl-cyan">
@@ -403,7 +404,8 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                     <img
                       src={data.hero.avatarUrl}
                       alt={data.hero.avatarAlt}
-                      className="h-16 w-16 shrink-0 rounded-2xl border-2 border-pearl-cyan/40 object-cover shadow-[0_12px_28px_-6px_rgba(56,189,248,0.3)]"
+                      decoding="async"
+                      className="h-16 w-16 shrink-0 rounded-2xl border-2 border-pearl-cyan/40 object-cover shadow-[0_12px_28px_-6px_var(--accent-glow-soft)]"
                     />
                     <div className="min-w-0">
                       <h2 className="font-display text-xl font-bold text-pearl-ink">
@@ -475,12 +477,11 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                   </div>
 
                   <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {otherArticles.map((item, idx) => (
+                    {otherArticles.map((item) => (
                       <a
                         key={item.slug}
                         href={articlePath(lang, item.slug)}
                         data-no-hold="true"
-                        onMouseEnter={() => audioEngine.playHoverChime(idx)}
                         onClick={(e) => {
                           if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
                             e.preventDefault();

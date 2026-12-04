@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { oceanAmbience } from '../../audio/oceanAmbience';
-import { CRYSTAL_PRESETS, useLabStore } from '../../store/useLabStore';
+import { CRYSTAL_PRESETS, getActivePresetPalette, useLabStore } from '../../store/useLabStore';
 
 // Fixed viewing plane depth along camera forward axis (100% independent of scroll & camera zoom!)
 const LOCK_DISTANCE = 16.0;
@@ -650,9 +650,11 @@ const WHALE_POD_FRAGMENT = /* glsl */ `
     float mottle = fbm2(skinUv);
     float fineGrain = vnoise(skinUv * 4.2);
 
-    vec3 slateDeep = vec3(0.059, 0.114, 0.200); // #0F1D33
-    vec3 slateMid  = vec3(0.118, 0.196, 0.322); // #1E3252
-    vec3 paleBelly = vec3(0.796, 0.835, 0.882); // #CBD5E1
+    // Light Mode: Graceful Indigo-Slate (#1E3A8A -> #334155) @ opacity ~0.18
+    // Dark Mode: Deep Sapphire Navy (#13264A) dorsal back + Silver-Blue Ivory (#DCE4F0) belly
+    vec3 slateDeep = mix(vec3(0.118, 0.227, 0.541), vec3(0.043, 0.086, 0.188), uDarkMix); // Light: #1E3A8A | Dark: #0B1630
+    vec3 slateMid  = mix(vec3(0.200, 0.255, 0.333), vec3(0.075, 0.149, 0.290), uDarkMix); // Light: #334155 | Dark: #13264A
+    vec3 paleBelly = mix(vec3(0.796, 0.835, 0.882), vec3(0.863, 0.894, 0.941), uDarkMix); // Light: #CBD5E1 | Dark: #DCE4F0
 
     vec3 dorsalSkin = mix(slateDeep, slateMid, smoothstep(0.24, 0.78, mottle) * 0.85 + fineGrain * 0.15);
 
@@ -680,23 +682,25 @@ const WHALE_POD_FRAGMENT = /* glsl */ `
     float bounceDiff = max(0.0, dot(N, bounceDir));
     float wetSpec = pow(max(0.0, dot(N, normalize(sunDir + V))), 26.0) * 0.24;
 
-    vec3 shaded = albedo * (0.38 + 0.70 * sunDiff) + albedo * vec3(0.45, 0.68, 0.92) * bounceDiff * 0.28;
-    shaded += mix(vec3(0.75, 0.92, 1.0), uVeinGlow, 0.45) * wetSpec * (0.45 + 0.55 * sunDiff);
+    vec3 shaded = albedo * (0.38 + 0.70 * sunDiff) + albedo * vec3(0.42, 0.58, 0.92) * bounceDiff * 0.28;
+    shaded += mix(vec3(0.82, 0.90, 1.0), uVeinGlow, 0.45) * wetSpec * (0.45 + 0.55 * sunDiff);
 
     float dorsalSunMask = smoothstep(-0.20, 0.56, LN.y);
     float causticWeb = underwaterCaustics(vLocalPos.xz * 0.58 + vec2(uTime * 0.16, 0.0), uTime);
-    vec3 causticTint = mix(vec3(0.58, 0.90, 1.0), mix(uColorA, uVeinGlow, 0.55), 0.42);
-    shaded += causticTint * causticWeb * dorsalSunMask * mix(0.32, 0.60, uDarkMix);
+    vec3 lightCaustic = mix(vec3(0.23, 0.51, 0.96), uColorB, 0.42);
+    vec3 darkCaustic = mix(vec3(0.35, 0.72, 0.98), uVeinGlow, 0.36);
+    vec3 causticTint = mix(lightCaustic, darkCaustic, uDarkMix);
+    shaded += causticTint * causticWeb * dorsalSunMask * mix(0.24, 0.52, uDarkMix);
 
-    // 4. Underwater Atmospheric Haze & Smooth Translucent Volume (opacity ~0.36 - 0.42)
-    vec3 darkOceanHaze = mix(vec3(0.055, 0.135, 0.265), mix(uColorA, uColorB, 0.45), 0.28);
-    vec3 lightOceanHaze = mix(vec3(0.76, 0.84, 0.95), uColorB, 0.14);
+    // 4. Underwater Atmospheric Haze & Smooth Translucent Volume (Light ~0.18 | Dark ~0.38)
+    vec3 darkOceanHaze = mix(vec3(0.020, 0.039, 0.094), vec3(0.075, 0.149, 0.290), 0.48);
+    vec3 lightOceanHaze = mix(vec3(0.80, 0.86, 0.96), uColorA, 0.16);
     vec3 waterHaze = mix(lightOceanHaze, darkOceanHaze, uDarkMix);
 
     vec3 finalCol = mix(shaded, waterHaze, 0.22 + fresnel * 0.46);
-    finalCol += mix(uColorA, uVeinGlow, 0.55) * fresnel * dorsalSunMask * (0.14 + 0.20 * uDarkMix);
+    finalCol += mix(uColorA, uColorB, 0.50) * fresnel * dorsalSunMask * (0.10 + 0.20 * uDarkMix);
 
-    float themeOpacityScale = mix(0.86, 1.0, uDarkMix);
+    float themeOpacityScale = mix(0.47, 1.0, uDarkMix);
     float alpha = (uBaseOpacity + fresnel * 0.04) * themeOpacityScale * uVisibility;
     alpha = clamp(alpha, 0.0, 0.44);
 
@@ -895,7 +899,7 @@ export function DeepSeaWhalePod({ isMobile }: { isMobile: boolean }) {
 
     smoothDark.current = THREE.MathUtils.damp(smoothDark.current, theme === 'dark' ? 1 : 0, 4.2, dt);
 
-    const preset = CRYSTAL_PRESETS[labParams.colorPreset];
+    const preset = getActivePresetPalette(CRYSTAL_PRESETS[labParams.colorPreset], theme);
     _colA.set(preset.primary);
     _colB.set(preset.secondary);
     _colVein.set(preset.veinGlow);

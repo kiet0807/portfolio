@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Environment } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { CRYSTAL_PRESETS, useLabStore } from '../../store/useLabStore';
+import { CRYSTAL_PRESETS, getActivePresetPalette, useLabStore } from '../../store/useLabStore';
 
 interface StudioLightsProps {
   isMobile: boolean;
@@ -31,23 +31,23 @@ const ENV_DOME_FRAGMENT = /* glsl */ `
     vec3 d = normalize(vWorldDir);
     float up = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
 
-    vec3 nadir = vec3(0.45, 0.55, 0.78);
-    vec3 horizon = vec3(0.72, 0.80, 0.96);
-    vec3 zenith = vec3(0.96, 1.00, 1.12);
+    vec3 nadir = vec3(0.42, 0.52, 0.80);
+    vec3 horizon = vec3(0.70, 0.78, 0.96);
+    vec3 zenith = vec3(0.97, 0.98, 1.08);
 
     vec3 col = mix(nadir, horizon, smoothstep(0.12, 0.52, up));
     col = mix(col, zenith, smoothstep(0.52, 0.96, up));
 
-    // Wide organic aurora rim reflections (Cyan left, Indigo-Violet right, Orchid underside)
-    float skyRim = pow(max(0.0, dot(d, normalize(vec3(-0.78, 0.42, 0.46)))), 3.6) * 0.78;
-    float irisRim = pow(max(0.0, dot(d, normalize(vec3(0.76, 0.36, 0.52)))), 3.8) * 0.74;
-    float roseRim = pow(max(0.0, dot(d, normalize(vec3(0.28, -0.58, 0.68)))), 4.2) * 0.54;
+    // Wide organic rim reflections (Sapphire left, Royal Iris right, Warm Champagne underside)
+    float sapphireRim = pow(max(0.0, dot(d, normalize(vec3(-0.78, 0.42, 0.46)))), 3.6) * 0.76;
+    float irisRim = pow(max(0.0, dot(d, normalize(vec3(0.76, 0.36, 0.52)))), 3.8) * 0.72;
+    float champagneRim = pow(max(0.0, dot(d, normalize(vec3(0.28, -0.58, 0.68)))), 4.2) * 0.56;
     float softCrown = pow(max(0.0, dot(d, normalize(vec3(-0.18, 0.92, 0.34)))), 6.0) * 0.42;
 
-    col += vec3(0.32, 0.82, 1.0) * skyRim;
-    col += vec3(0.58, 0.52, 1.0) * irisRim;
-    col += vec3(0.95, 0.52, 0.92) * roseRim;
-    col += vec3(0.88, 0.94, 1.0) * softCrown;
+    col += vec3(0.38, 0.65, 1.0) * sapphireRim;
+    col += vec3(0.56, 0.64, 1.0) * irisRim;
+    col += vec3(0.97, 0.89, 0.75) * champagneRim;
+    col += vec3(0.94, 0.96, 1.0) * softCrown;
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -88,7 +88,7 @@ export function StudioLights({ isMobile }: StudioLightsProps) {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const { isHolding, labParams, theme } = useLabStore.getState();
-    const preset = CRYSTAL_PRESETS[labParams.colorPreset];
+    const preset = getActivePresetPalette(CRYSTAL_PRESETS[labParams.colorPreset], theme);
 
     smoothHold.current = THREE.MathUtils.damp(smoothHold.current, isHolding ? 1 : 0, 6, dt);
     smoothDark.current = THREE.MathUtils.damp(smoothDark.current, theme === 'dark' ? 1 : 0, 4.8, dt);
@@ -97,7 +97,7 @@ export function StudioLights({ isMobile }: StudioLightsProps) {
 
     cPrimary.current.set(preset.primary);
     cSecondary.current.set(preset.secondary);
-    cTertiary.current.set(dark > 0.5 ? '#E879F9' : preset.tertiary);
+    cTertiary.current.set(dark > 0.5 ? preset.veinGlow : preset.tertiary);
 
     const boost = 1 + smoothHold.current * 0.35;
 
@@ -130,30 +130,30 @@ export function StudioLights({ isMobile }: StudioLightsProps) {
 
   return (
     <>
-      <ambientLight ref={ambientRef} intensity={0.48} color="#DCEBFF" />
-      <directionalLight ref={dirKeyRef} position={[4.5, 8.0, 5.8]} intensity={0.85} color="#EEF6FF" />
-      <directionalLight ref={dirFillRef} position={[-5.5, -2.0, 4.8]} intensity={0.72} color="#38BDF8" />
+      <ambientLight ref={ambientRef} intensity={0.48} color="#DCE8FF" />
+      <directionalLight ref={dirKeyRef} position={[4.5, 8.0, 5.8]} intensity={0.85} color="#FAF7F2" />
+      <directionalLight ref={dirFillRef} position={[-5.5, -2.0, 4.8]} intensity={0.72} color="#60A5FA" />
 
       <pointLight
         ref={keyLight1Ref}
         position={[-4.2, 2.8, 3.6]}
         intensity={5.4}
         distance={22}
-        color="#38BDF8"
+        color="#60A5FA"
       />
       <pointLight
         ref={keyLight2Ref}
         position={[4.2, -1.0, 3.6]}
         intensity={5.2}
         distance={22}
-        color="#818CF8"
+        color="#F7E4C1"
       />
       <pointLight
         ref={rimLightRef}
         position={[0, -3.2, -2.2]}
         intensity={4.2}
         distance={20}
-        color="#E879F9"
+        color="#E5C185"
       />
 
       <Environment resolution={isMobile ? 64 : 128} frames={1}>

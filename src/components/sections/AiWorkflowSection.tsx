@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CheckCircle2, Cpu, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
-import { audioEngine } from '../../lib/audioEngine';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
@@ -95,10 +94,13 @@ export function AiWorkflowSection() {
             >
               <div
                 data-no-hold="true"
-                onMouseEnter={() => audioEngine.playHoverChime(idx)}
                 {...metricSpotlight}
-                className="vision-glass vision-spotlight vision-tilt-card h-full rounded-2xl p-6"
+                className="card-inner vision-glass vision-spotlight group relative h-full rounded-2xl p-6"
               >
+                <span
+                  aria-hidden="true"
+                  className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                />
                 <div className="metric-accent font-display text-4xl font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">
                   {m.value}
                 </div>
@@ -120,9 +122,9 @@ export function AiWorkflowSection() {
             >
               <defs>
                 <linearGradient id="ai-circuit-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#818CF8" />
-                  <stop offset="50%" stopColor="#E879F9" />
-                  <stop offset="100%" stopColor="#38BDF8" />
+                  <stop offset="0%" stopColor="var(--circuit-stop-a)" />
+                  <stop offset="50%" stopColor="var(--circuit-stop-b)" />
+                  <stop offset="100%" stopColor="var(--circuit-stop-c)" />
                 </linearGradient>
                 <filter id="ai-circuit-glow" x="-10%" y="-80%" width="120%" height="260%">
                   <feGaussianBlur stdDeviation="2.8" result="blur" />
@@ -135,7 +137,7 @@ export function AiWorkflowSection() {
 
               <path
                 d="M 125 8 H 875"
-                stroke="rgba(129, 140, 248, 0.22)"
+                stroke="rgba(148, 172, 214, 0.22)"
                 strokeWidth="3"
                 strokeLinecap="round"
               />
@@ -157,7 +159,7 @@ export function AiWorkflowSection() {
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors duration-300 ${
                         lit
-                          ? 'border-pearl-cyan bg-pearl-bg shadow-[0_0_14px_rgba(56,189,248,0.65)]'
+                          ? 'border-pearl-cyan bg-pearl-bg shadow-[0_0_14px_var(--accent-glow-strong)]'
                           : 'border-pearl-indigo/30 bg-pearl-bg'
                       }`}
                     >
@@ -187,21 +189,26 @@ export function AiWorkflowSection() {
                     data-no-hold="true"
                     onMouseEnter={() => {
                       setHoveredStep(idx);
-                      audioEngine.playHoverChime(idx);
                     }}
                     onMouseLeave={() => setHoveredStep(null)}
                     {...cardSpotlight}
-                    className={`vision-glass vision-spotlight vision-tilt-card h-full rounded-[24px] p-6 ${
-                      isCurrent
-                        ? 'ring-1 ring-pearl-cyan/45 shadow-[0_24px_48px_-14px_rgba(56,189,248,0.22)]'
-                        : ''
-                    }`}
+                    className="card-inner vision-glass vision-spotlight group relative h-full rounded-[24px] p-6"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`card-focus-ring pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 ${
+                        isCurrent ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
                     <div className="flex items-center justify-between">
                       <div
                         className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl font-mono text-xs font-bold transition-colors duration-300 ${
                           lit
-                            ? 'bg-gradient-to-br from-[#4F46E5] via-[#7C3AED] to-[#06B6D4] text-white shadow-[0_8px_20px_-4px_rgba(56,189,248,0.45)]'
+                            ? 'accent-pill-active'
                             : 'vision-chip text-pearl-steel'
                         }`}
                       >
@@ -210,7 +217,7 @@ export function AiWorkflowSection() {
                       <span
                         className={`h-2.5 w-2.5 rounded-full transition-colors duration-300 ${
                           lit
-                            ? 'bg-pearl-cyan shadow-[0_0_12px_rgba(56,189,248,0.9)]'
+                            ? 'bg-pearl-cyan shadow-[0_0_12px_var(--accent-glow-strong)]'
                             : 'bg-pearl-indigo/20'
                         }`}
                       />
@@ -235,8 +242,12 @@ export function AiWorkflowSection() {
             <div
               data-no-hold="true"
               {...cardSpotlight}
-              className="vision-glass vision-spotlight h-full rounded-[24px] p-6 sm:p-7"
+              className="card-inner vision-glass vision-spotlight group relative h-full rounded-[24px] p-6 sm:p-7"
             >
+              <span
+                aria-hidden="true"
+                className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <div className="flex items-center gap-2">
                 <Cpu className="h-4 w-4 text-pearl-cyan" />
                 <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
@@ -245,10 +256,9 @@ export function AiWorkflowSection() {
               </div>
 
               <div className="mt-5 flex flex-wrap gap-2.5">
-                {ai.toolkit.map((tool, tIdx) => (
+                {ai.toolkit.map((tool) => (
                   <span
                     key={tool}
-                    onMouseEnter={() => audioEngine.playHoverChime(tIdx)}
                     className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-xs font-medium text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan"
                   >
                     <Sparkles className="h-3 w-3 text-pearl-cyan" />
@@ -277,10 +287,13 @@ export function AiWorkflowSection() {
                 >
                   <div
                     data-no-hold="true"
-                    onMouseEnter={() => audioEngine.playHoverChime(gIdx)}
                     {...cardSpotlight}
-                    className="vision-glass vision-spotlight flex h-full items-start gap-3 rounded-2xl p-4"
+                    className="card-inner vision-glass vision-spotlight group relative flex h-full items-start gap-3 rounded-2xl p-4"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    />
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-pearl-cyan" />
                     <p className="text-sm font-medium leading-relaxed text-pearl-ink">
                       {guardrail}

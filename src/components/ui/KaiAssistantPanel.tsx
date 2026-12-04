@@ -227,7 +227,7 @@ export default function KaiAssistantPanel({
   };
 
   const askTopic = (topic: QuickTopic) => {
-    audioEngine.playHoverChime(2);
+    audioEngine.playClickChime(680);
     addEntry({ role: 'user', text: topic.question[lang] });
     addEntry({
       role: 'bot',
@@ -310,7 +310,7 @@ export default function KaiAssistantPanel({
       aria-label={lang === 'en' ? 'Kai AI Assistant' : 'Trợ lý AI Kai'}
       data-no-hold="true"
       data-lenis-prevent
-      className="vision-glass animate-phrase-in absolute bottom-full right-0 mb-3.5 flex max-h-[min(35rem,calc(100dvh-9rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-[28px] border-pearl-cyan/35 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.68),0_0_28px_-8px_rgba(56,189,248,0.28)]"
+      className="vision-glass animate-phrase-in absolute bottom-full right-0 mb-3.5 flex max-h-[min(35rem,calc(100dvh-9rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-[28px] border-pearl-cyan/35 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.68),0_0_28px_-8px_var(--accent-glow-soft)]"
     >
       {/* Top VisionOS Glass Header */}
       <div className="vision-divider flex items-center gap-3 border-b px-4 py-3.5">
@@ -361,7 +361,7 @@ export default function KaiAssistantPanel({
           entry.role === 'user' ? (
             <div
               key={entry.id}
-              className="cta-primary max-w-[85%] self-end rounded-2xl rounded-tr-md px-3.5 py-2.5 text-[13.5px] font-medium text-white"
+              className="cta-primary max-w-[85%] self-end rounded-2xl rounded-tr-md px-3.5 py-2.5 text-[13.5px] font-medium"
             >
               {entry.text}
             </div>

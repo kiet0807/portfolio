@@ -19,22 +19,29 @@ const TRACKED_SECTIONS: SectionId[] = [
   'contact',
 ];
 
-export function initSmoothScroll(): () => void {
-  ScrollTrigger.config({ ignoreMobileResize: true });
+function detectTouchOrMobileScroll(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.innerWidth <= 768 ||
+    window.matchMedia('(pointer: coarse)').matches ||
+    /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '')
+  );
+}
 
-  // On touch / iOS devices, use pure native momentum scrolling (0 Lenis RAF overhead, zero iOS rubber-band jank)
-  const isTouchDevice =
-    typeof window !== 'undefined' &&
-    (window.matchMedia('(pointer: coarse)').matches ||
-      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''));
+export function initSmoothScroll(): () => void {
+  ScrollTrigger.config({ ignoreMobileResize: true, limitCallbacks: true });
+
+  // On touch / mobile devices (<= 768px or pointer: coarse), NEVER initialize Lenis:
+  // use 100% Native Touch Inertia Scroll on iOS Safari & Chrome Android!
+  const isTouchDevice = detectTouchOrMobileScroll();
 
   const lenis = isTouchDevice
     ? null
     : new Lenis({
-        lerp: 0.06,
-        wheelMultiplier: 0.8,
+        lerp: 0.068,
+        wheelMultiplier: 0.82,
         smoothWheel: true,
-        touchMultiplier: 1.15,
+        touchMultiplier: 1.0,
       });
 
   activeLenis = lenis;
@@ -43,13 +50,42 @@ export function initSmoothScroll(): () => void {
   }
 
   let lenisEventSeq = 0;
+  let lastViewportW = typeof window !== 'undefined' ? window.innerWidth : 1440;
   let cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+  // Debounced `is-scrolling` flag on `<html>`: disables pointer-events on `.card-inner` during active scroll
+  // so stationary cursor never triggers random hover / paint states on cards gliding underneath!
+  let scrollingActive = false;
+  let scrollIdleTimer: number | null = null;
+
+  const markActivelyScrolling = () => {
+    if (typeof document === 'undefined') return;
+    if (!scrollingActive) {
+      scrollingActive = true;
+      document.documentElement.classList.add('is-scrolling');
+    }
+    if (scrollIdleTimer !== null) {
+      window.clearTimeout(scrollIdleTimer);
+    }
+    scrollIdleTimer = window.setTimeout(() => {
+      scrollingActive = false;
+      scrollIdleTimer = null;
+      document.documentElement.classList.remove('is-scrolling');
+    }, 120);
+  };
 
   const updateCachedMaxScroll = () => {
     cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   };
 
-  window.addEventListener('resize', updateCachedMaxScroll, { passive: true });
+  const onWindowResize = () => {
+    // Ignore mobile URL-bar height-only resize jitter
+    if (isTouchDevice && Math.abs(window.innerWidth - lastViewportW) < 2) return;
+    lastViewportW = window.innerWidth;
+    updateCachedMaxScroll();
+  };
+
+  window.addEventListener('resize', onWindowResize, { passive: true });
   ScrollTrigger.addEventListener('refresh', updateCachedMaxScroll);
 
   const syncFromWindow = (velocity = 0) => {
@@ -60,6 +96,9 @@ export function initSmoothScroll(): () => void {
   if (lenis) {
     lenis.on('scroll', (event: Lenis) => {
       lenisEventSeq += 1;
+      if (Math.abs(event.velocity) > 0.15) {
+        markActivelyScrolling();
+      }
       ScrollTrigger.update();
       const limit = event.limit > 0 ? event.limit : cachedMaxScroll;
       useLabStore.getState().setScrollState(event.scroll / limit, event.velocity);
@@ -68,11 +107,11 @@ export function initSmoothScroll(): () => void {
 
   let lastNativeSeq = -1;
   const onNativeScroll = () => {
-    // Avoid double ScrollTrigger.update() on frames already driven by Lenis
     if (lenis && lastNativeSeq !== lenisEventSeq) {
       lastNativeSeq = lenisEventSeq;
       return;
     }
+    markActivelyScrolling();
     ScrollTrigger.update();
     syncFromWindow(0);
   };
@@ -88,7 +127,6 @@ export function initSmoothScroll(): () => void {
     gsap.ticker.lagSmoothing(0);
   }
 
-  // Track active section and converge PrismaticSwarm into Zero-G Orbital Vortex at Section 05 (#studio)
   const sectionTriggers: ScrollTrigger[] = [];
 
   for (const id of TRACKED_SECTIONS) {
@@ -122,10 +160,17 @@ export function initSmoothScroll(): () => void {
   syncFromWindow(0);
 
   return () => {
+    if (scrollIdleTimer !== null) {
+      window.clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = null;
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.remove('is-scrolling');
+    }
     sectionTriggers.forEach((st) => st.kill());
     destroyChoreography();
     window.removeEventListener('scroll', onNativeScroll);
-    window.removeEventListener('resize', updateCachedMaxScroll);
+    window.removeEventListener('resize', onWindowResize);
     ScrollTrigger.removeEventListener('refresh', updateCachedMaxScroll);
     if (lenis) {
       gsap.ticker.remove(tickerCallback);
@@ -162,7 +207,7 @@ export function scrollToSection(sectionId: SectionId): void {
   const offset = normalizedId === 'hero' ? 0 : -28;
 
   if (activeLenis) {
-    activeLenis.scrollTo(targetEl, { offset, duration: 1.65 });
+    activeLenis.scrollTo(targetEl, { offset, duration: 1.45 });
   } else {
     const top = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY + offset);
     window.scrollTo({ top, behavior: 'smooth' });
@@ -171,7 +216,7 @@ export function scrollToSection(sectionId: SectionId): void {
 
 export function scrollToTop(immediate = false): void {
   if (activeLenis) {
-    activeLenis.scrollTo(0, { immediate, duration: immediate ? 0 : 1.05 });
+    activeLenis.scrollTo(0, { immediate, duration: immediate ? 0 : 1.0 });
   } else {
     window.scrollTo({ top: 0, behavior: immediate ? 'auto' : 'smooth' });
   }

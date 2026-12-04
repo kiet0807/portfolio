@@ -115,18 +115,20 @@ const KINETIC_FRAGMENT = /* glsl */ `
     float ctaCalmMask = exp(-dot(ctaDelta, ctaDelta) * 1.15) * uHeroCtaCalm;
 
     vec3 col = mix(uColor, uHighlightColor, refractZone * 0.72);
-    float alpha = tex.a * (uBaseOpacity + refractZone * uRefractBoost) * (1.0 - ctaCalmMask * 0.66);
+    float alpha = tex.a * (uBaseOpacity + refractZone * uRefractBoost) * (1.0 - ctaCalmMask * 0.42);
 
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
   }
 `;
 
-const _lightUpperCol = new THREE.Color('#1E1B4B');
-const _lightLowerCol = new THREE.Color('#4338CA');
-const _lightHiCol = new THREE.Color('#312E81');
-const _darkUpperCol = new THREE.Color('#7DD3FC');
-const _darkLowerCol = new THREE.Color('#818CF8');
-const _darkHiCol = new THREE.Color('#E0F2FE');
+// Light Mode: Architectural Soft Ice-Cobalt (`#B8CBE6` visual appearance over #F8FAFF at opacity ~0.26)
+const _lightUpperCol = new THREE.Color('#6D93CE');
+const _lightLowerCol = new THREE.Color('#7FA2D7');
+const _lightHiCol = new THREE.Color('#2563EB');
+// Dark Mode: Deep Sapphire Steel (`#3B5582` @ opacity ~0.11, refracting `#93C5FD` inside jellyfish dome!)
+const _darkUpperCol = new THREE.Color('#3B5582');
+const _darkLowerCol = new THREE.Color('#324A73');
+const _darkHiCol = new THREE.Color('#93C5FD');
 const _targetUpperCol = new THREE.Color();
 const _targetLowerCol = new THREE.Color();
 const _targetHiCol = new THREE.Color();
@@ -304,19 +306,19 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
       lowerMeshRef.current.rotation.set(0, -heroT * 0.18, -heroT * 0.022);
     }
 
-    const ctaCalm = isMobile ? 0.35 : 1 - heroT;
+    const ctaCalm = isMobile ? 0.45 : 1 - heroT;
     (upperMat.uniforms.uColor.value as THREE.Color).copy(_targetUpperCol);
     (upperMat.uniforms.uHighlightColor.value as THREE.Color).copy(_targetHiCol);
     (upperMat.uniforms.uJellyXY.value as THREE.Vector2).set(jellyfishLivePos.x, jellyfishLivePos.y);
-    upperMat.uniforms.uBaseOpacity.value = THREE.MathUtils.lerp(0.16, 0.18, dark) * fadeOut;
-    upperMat.uniforms.uRefractBoost.value = THREE.MathUtils.lerp(0.22, 0.28, dark) * fadeOut;
+    upperMat.uniforms.uBaseOpacity.value = THREE.MathUtils.lerp(0.26, 0.11, dark) * fadeOut;
+    upperMat.uniforms.uRefractBoost.value = THREE.MathUtils.lerp(0.24, 0.34, dark) * fadeOut;
     upperMat.uniforms.uHeroCtaCalm.value = ctaCalm;
 
     (lowerMat.uniforms.uColor.value as THREE.Color).copy(_targetLowerCol);
     (lowerMat.uniforms.uHighlightColor.value as THREE.Color).copy(_targetHiCol);
     (lowerMat.uniforms.uJellyXY.value as THREE.Vector2).set(jellyfishLivePos.x, jellyfishLivePos.y);
-    lowerMat.uniforms.uBaseOpacity.value = THREE.MathUtils.lerp(0.1, 0.11, dark) * fadeOut;
-    lowerMat.uniforms.uRefractBoost.value = THREE.MathUtils.lerp(0.14, 0.18, dark) * fadeOut;
+    lowerMat.uniforms.uBaseOpacity.value = THREE.MathUtils.lerp(0.18, 0.08, dark) * fadeOut;
+    lowerMat.uniforms.uRefractBoost.value = THREE.MathUtils.lerp(0.14, 0.24, dark) * fadeOut;
     lowerMat.uniforms.uHeroCtaCalm.value = ctaCalm;
   });
 

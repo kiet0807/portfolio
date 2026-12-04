@@ -4,6 +4,7 @@ import { audioEngine } from '../../lib/audioEngine';
 import { createMagneticHandlers, createSpotlightHandlers } from '../../lib/spotlight';
 import {
   CRYSTAL_PRESET_LIST,
+  getActivePresetPalette,
   useLabStore,
   type CrystalPresetId,
 } from '../../store/useLabStore';
@@ -46,7 +47,7 @@ function StudioRangeSlider({
         onChange={(e) => onChange(parseFloat(e.target.value))}
         className="pearl-slider w-full"
         style={{
-          background: `linear-gradient(90deg, #818CF8 0%, #38BDF8 ${pct}%, var(--track-bg) ${pct}%)`,
+          background: `linear-gradient(90deg, var(--slider-fill-start) 0%, var(--slider-fill-end) ${pct}%, var(--track-bg) ${pct}%)`,
         }}
       />
     </label>
@@ -55,6 +56,7 @@ function StudioRangeSlider({
 
 export function PhysicsStudioSection() {
   const lang = useLabStore((s) => s.lang);
+  const theme = useLabStore((s) => s.theme);
   const labParams = useLabStore((s) => s.labParams);
   const prismVortexActive = useLabStore((s) => s.prismVortexActive);
   const setLabParam = useLabStore((s) => s.setLabParam);
@@ -68,7 +70,7 @@ export function PhysicsStudioSection() {
   const surgeMagnetic = createMagneticHandlers(8);
 
   const handleSelectPreset = (id: CrystalPresetId, idx: number) => {
-    audioEngine.playHoverChime(idx);
+    audioEngine.playClickChime(587 + idx * 55);
     setColorPreset(id);
   };
 
@@ -90,8 +92,12 @@ export function PhysicsStudioSection() {
           <div
             data-no-hold="true"
             {...panelSpotlight}
-            className="vision-glass vision-spotlight pointer-events-auto rounded-[28px] p-6 sm:p-7"
+            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[28px] p-6 sm:p-7"
           >
+            <span
+              aria-hidden="true"
+              className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            />
             <span className="status-pill">
               <Sliders className="h-3.5 w-3.5 text-pearl-cyan" />
               {lang === 'en'
@@ -127,7 +133,7 @@ export function PhysicsStudioSection() {
               <span
                 className={`h-2.5 w-2.5 rounded-full transition-colors ${
                   prismVortexActive
-                    ? 'animate-pulse-soft bg-pearl-cyan shadow-[0_0_12px_rgba(56,189,248,0.9)]'
+                    ? 'animate-pulse-soft bg-pearl-cyan shadow-[0_0_12px_var(--accent-glow-strong)]'
                     : 'bg-pearl-indigo/60'
                 }`}
               />
@@ -145,8 +151,12 @@ export function PhysicsStudioSection() {
           <div
             data-no-hold="true"
             {...panelSpotlight}
-            className="vision-glass vision-spotlight pointer-events-auto rounded-[28px] p-6 sm:p-7"
+            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[28px] p-6 sm:p-7"
           >
+            <span
+              aria-hidden="true"
+              className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            />
           <div className="vision-divider flex flex-wrap items-center justify-between gap-3 border-b pb-4">
             <div>
               <h3 className="font-display text-lg font-bold text-pearl-ink">
@@ -223,13 +233,20 @@ export function PhysicsStudioSection() {
                 {controls.presets}
               </span>
               <span className="font-mono text-[10px] text-pearl-steel">
-                {CRYSTAL_PRESET_LIST.find((p) => p.id === labParams.colorPreset)?.label}
+                {
+                  getActivePresetPalette(
+                    CRYSTAL_PRESET_LIST.find((p) => p.id === labParams.colorPreset) ??
+                      CRYSTAL_PRESET_LIST[0],
+                    theme
+                  ).label
+                }
               </span>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {CRYSTAL_PRESET_LIST.map((preset, idx) => {
                 const active = labParams.colorPreset === preset.id;
+                const pal = getActivePresetPalette(preset, theme);
                 return (
                   <button
                     key={preset.id}
@@ -239,8 +256,8 @@ export function PhysicsStudioSection() {
                     onClick={() => handleSelectPreset(preset.id, idx)}
                     className={`flex flex-col items-start gap-2 rounded-2xl border p-3 text-left transition-colors ${
                       active
-                        ? 'border-pearl-cyan/60 bg-pearl-indigo/20 shadow-[0_10px_24px_-10px_rgba(56,189,248,0.45)]'
-                        : 'vision-tile hover:border-pearl-cyan/40'
+                        ? 'border-pearl-cyan/50 bg-pearl-cyan/10 shadow-[0_10px_24px_-10px_var(--accent-glow-soft)]'
+                        : 'vision-tile hover:border-pearl-cyan/35'
                     }`}
                   >
                     <span
@@ -253,7 +270,7 @@ export function PhysicsStudioSection() {
                       />
                     </span>
                     <span className="text-xs font-semibold leading-tight text-pearl-ink">
-                      {preset.shortLabel}
+                      {pal.shortLabel}
                     </span>
                   </button>
                 );

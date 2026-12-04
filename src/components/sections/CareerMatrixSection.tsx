@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Award, Briefcase, Compass, GraduationCap, Layers, Sparkles } from 'lucide-react';
 import { PORTFOLIO_DATA, type SkillEntry } from '../../data/portfolioData';
-import { audioEngine } from '../../lib/audioEngine';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
@@ -97,7 +96,7 @@ export function CareerMatrixSection() {
           <div
             ref={beamRef}
             aria-hidden="true"
-            className="absolute bottom-4 left-3 top-3 w-[3px] origin-top rounded-full bg-gradient-to-b from-pearl-indigo via-pearl-orchid to-pearl-cyan shadow-[0_0_16px_rgba(56,189,248,0.55)] will-change-transform sm:left-4"
+            className="absolute bottom-4 left-3 top-3 w-[3px] origin-top rounded-full bg-gradient-to-b from-pearl-indigo via-pearl-orchid to-pearl-cyan shadow-[0_0_16px_var(--accent-glow-strong)] will-change-transform sm:left-4"
           />
 
           <div className="space-y-6">
@@ -107,15 +106,18 @@ export function CareerMatrixSection() {
                 <ScrollViewportReveal key={exp.id} direction="right" staggerIndex={0}>
                   <article
                     data-no-hold="true"
-                    onMouseEnter={() => audioEngine.playHoverChime(idx)}
                     {...cardSpotlight}
-                    className="vision-glass vision-spotlight relative rounded-[24px] p-6 sm:p-7"
+                    className="card-inner vision-glass vision-spotlight group relative rounded-[24px] p-6 sm:p-7"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    />
                     <span
                       aria-hidden="true"
                       className={`absolute -left-[27px] top-7 flex h-4 w-4 items-center justify-center rounded-full border-2 border-pearl-bg transition-colors duration-300 sm:-left-[39px] ${
                         isLit
-                          ? 'bg-gradient-to-tr from-pearl-indigo to-pearl-cyan shadow-[0_0_14px_rgba(56,189,248,0.75)]'
+                          ? 'bg-gradient-to-tr from-pearl-indigo to-pearl-cyan shadow-[0_0_14px_var(--accent-glow-strong)]'
                           : 'bg-pearl-steel/40'
                       }`}
                     />
@@ -126,7 +128,7 @@ export function CareerMatrixSection() {
                           <h3 className="font-display text-xl font-bold text-pearl-ink sm:text-2xl">
                             {exp.company}
                           </h3>
-                          <span className="rounded-full bg-pearl-indigo/15 px-3 py-0.5 text-xs font-semibold text-pearl-cyan">
+                          <span className="card-tag-pill rounded-full px-3 py-0.5 text-xs font-semibold">
                             {exp.role}
                           </span>
                         </div>
@@ -160,7 +162,7 @@ export function CareerMatrixSection() {
                       {exp.stack.map((tech) => (
                         <span
                           key={tech}
-                          className="vision-chip rounded-full px-3 py-1 font-mono text-[11px] font-medium text-pearl-body"
+                          className="card-tag-pill rounded-full px-3 py-1 font-mono text-[11px] font-semibold"
                         >
                           {tech}
                         </span>
@@ -187,10 +189,13 @@ export function CareerMatrixSection() {
               >
                 <div
                   data-no-hold="true"
-                  onMouseEnter={() => audioEngine.playHoverChime(idx)}
                   {...matrixSpotlight}
-                  className="vision-glass vision-spotlight vision-tilt-card h-full rounded-2xl p-5"
+                  className="card-inner vision-glass vision-spotlight group relative h-full rounded-2xl p-5"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  />
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-pearl-indigo/15 text-pearl-cyan">
                       {idx === 0 ? (
@@ -249,10 +254,13 @@ export function CareerMatrixSection() {
               >
                 <div
                   data-no-hold="true"
-                  onMouseEnter={() => audioEngine.playHoverChime(catIdx)}
                   {...matrixSpotlight}
-                  className="vision-glass vision-spotlight vision-tilt-card h-full rounded-[24px] p-6"
+                  className="card-inner vision-glass vision-spotlight group relative h-full rounded-[24px] p-6"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  />
                   <div className="vision-divider flex items-center justify-between border-b pb-3">
                     <h4 className="font-display text-lg font-bold text-pearl-ink">{cat.label}</h4>
                     <span className="font-mono text-[11px] font-bold text-pearl-cyan tabular-nums">
@@ -294,8 +302,12 @@ export function CareerMatrixSection() {
             <div
               data-no-hold="true"
               {...cardSpotlight}
-              className="vision-glass vision-spotlight flex flex-wrap items-center gap-3 rounded-2xl p-5"
+              className="card-inner vision-glass vision-spotlight group relative flex flex-wrap items-center gap-3 rounded-2xl p-5"
             >
+              <span
+                aria-hidden="true"
+                className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
                 <Compass className="h-4 w-4 text-pearl-cyan" />
                 {lab.exploringLabel}

@@ -155,6 +155,8 @@ export function App() {
     oceanAmbience.init(initialState.audioEnabled, initialState.audioVolume);
 
     const handlePointerMove = (event: PointerEvent) => {
+      // Skip continuous 3D glass bend updates during vertical finger touch-scrolling on mobile!
+      if (event.pointerType === 'touch') return;
       const nx = (event.clientX / window.innerWidth) * 2 - 1;
       const ny = -(event.clientY / window.innerHeight) * 2 + 1;
       useLabStore.getState().setMouse(nx, ny, event.clientX, event.clientY);

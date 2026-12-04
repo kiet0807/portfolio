@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { oceanAmbience } from '../../audio/oceanAmbience';
-import { CRYSTAL_PRESETS, useLabStore } from '../../store/useLabStore';
+import { CRYSTAL_PRESETS, getActivePresetPalette, useLabStore } from '../../store/useLabStore';
 import { jellyfishLivePos } from './FlowCreature';
 
 const DESKTOP_FISH_COUNT = 22;
-const MOBILE_FISH_COUNT = 12;
+const MOBILE_FISH_COUNT = 8;
 const NO_RAYCAST = () => null;
 
 interface FishSpec {
@@ -368,20 +368,12 @@ const FISH_FRAGMENT_SHADER = /* glsl */ `
     float ndv = abs(dot(N, V));
     float fresnel = pow(1.0 - ndv, 2.05);
 
-    // Mother-of-pearl / nacre thin-film spectral iridescence
-    float pearlPhase = fresnel * 1.35 + vSpineT * 0.65 + vHueShift * 0.85 + uTime * 0.08;
-    vec3 rainbow = 0.56 + 0.44 * cos(6.283185 * (pearlPhase + vec3(0.0, 0.33, 0.67)));
-
-    // Preset-harmonized pearlescent glass gradient from luminous snout to ethereal tail
-    vec3 bodyGrad = mix(uColorA, uColorB, clamp(vSpineT * 0.92 + vHueShift * 0.25, 0.0, 1.0));
-    bodyGrad = mix(bodyGrad, uColorC, fresnel * 0.42 + uDiamondMix * 0.35);
-
     // Studio key & rim directional lighting (soft organic highlights, zero harsh bars)
     vec3 keyDir = normalize(vec3(-0.35, 0.78, 0.52));
     vec3 fillDir = normalize(vec3(0.55, -0.22, 0.78));
     float diff = 0.46 + 0.54 * max(0.0, dot(N, keyDir));
-    float spec = pow(max(0.0, dot(N, normalize(keyDir + V))), 48.0) * 0.82
-               + pow(max(0.0, dot(N, normalize(fillDir + V))), 30.0) * 0.36;
+    float spec = pow(max(0.0, dot(N, normalize(keyDir + V))), 52.0) * 0.78
+               + pow(max(0.0, dot(N, normalize(fillDir + V))), 32.0) * 0.34;
 
     // Crisp bioluminescent lateral-line stripe curving gracefully along flank + traveling glow pulse!
     float bodyT = clamp(vSpineT / 0.66, 0.0, 1.0);
@@ -394,38 +386,51 @@ const FISH_FRAGMENT_SHADER = /* glsl */ `
                       * smoothstep(0.06, 0.22, vSpineT) * (1.0 - smoothstep(0.62, 0.88, vSpineT));
 
     float eyeSpot = exp(-dot(vLocalPos.yz - vec2(0.036, 0.37), vLocalPos.yz - vec2(0.036, 0.37)) * 1900.0) * (1.0 - vPartKind);
+    float finRimSoft = smoothstep(0.48, 0.96, vUv.x);
+    float dorsalMask = smoothstep(-0.08, 0.14, vLocalPos.y);
 
-    // Light Mode: bright opalescent pearlescent glass; Dark Mode: luminous deep-sea bioluminescent pearl
-    vec3 lightBody = mix(vec3(0.95, 0.97, 1.0), bodyGrad, 0.52) * diff + rainbow * fresnel * 0.48;
-    vec3 darkBody = bodyGrad * (0.48 + 0.52 * diff) + mix(bodyGrad, rainbow, 0.52) * fresnel * 0.98;
+    // 1. LIGHT MODE: Pure Crystal Ice-Silver Body (#E0F2FE / #BAE6FD), Cerulean Dorsal (#0284C7) & Soft Ice Cyan Fins (#38BDF8 / #7DD3FC)
+    vec3 iceSilverBelly = vec3(0.878, 0.949, 0.996); // #E0F2FE
+    vec3 iceSkyFlank = vec3(0.729, 0.902, 0.992);    // #BAE6FD
+    vec3 ceruleanBack = mix(vec3(0.008, 0.518, 0.780), uColorA, 0.32); // #0284C7 Cerulean spine
+    vec3 periwinkleSheen = vec3(0.780, 0.824, 0.996); // #C7D2FE subtle nacre
+    vec3 lightTorso = mix(iceSilverBelly, iceSkyFlank, 0.5 + 0.5 * sin(vSpineT * 4.2 + vHueShift * 6.2831));
+    lightTorso = mix(lightTorso, ceruleanBack, smoothstep(0.02, 0.56, dorsalMask) * 0.74);
+    lightTorso = mix(lightTorso, periwinkleSheen, (1.0 - dorsalMask) * fresnel * 0.28);
+    lightTorso = lightTorso * (0.68 + 0.32 * diff);
+    lightTorso = mix(lightTorso, vec3(0.008, 0.518, 0.780), fresnel * 0.48); // crisp #0284C7 crystal water contour
 
-    vec3 col = mix(lightBody, darkBody, uDarkMix);
+    vec3 softIceFin = mix(vec3(0.490, 0.827, 0.988), vec3(0.220, 0.741, 0.973), clamp(vUv.x * 0.82 + vHueShift * 0.16, 0.0, 1.0)); // #7DD3FC -> #38BDF8
+    softIceFin = mix(iceSilverBelly, softIceFin, 0.68 + vUv.x * 0.32);
+    vec3 lightCol = mix(lightTorso, softIceFin, vPartKind);
+    lightCol = mix(lightCol, vec3(0.055, 0.647, 0.914), clamp(lateralLine * (0.46 + vSpeedGlow * 0.32), 0.0, 0.68));
+    lightCol += vec3(1.0) * spec * (1.0 - vPartKind * 0.72) * 0.46;
+    lightCol = mix(lightCol, vec3(0.012, 0.298, 0.506), eyeSpot * 0.82);
 
-    // Silky translucent fin gradient + soft rim glow (zero high-frequency sparkle aliasing on thin fins!)
-    vec3 finBaseGrad = mix(uColorA, uColorB, clamp(vUv.x * 0.72 + vHueShift * 0.18, 0.0, 1.0));
-    vec3 finSoftTint = mix(finBaseGrad, uVeinGlow, 0.35 + vUv.x * 0.32);
-    float finRimSoft = smoothstep(0.52, 0.96, vUv.x);
-    col = mix(col, mix(finSoftTint, vec3(0.95, 0.98, 1.0), 0.18 + fresnel * 0.25), vPartKind);
+    // 2. DARK MODE: Translucent Ice-Sapphire Silver Body (#93C5FD) × Warm Champagne Gold Fins (#F5D491)
+    float pearlPhase = fresnel * 1.35 + vSpineT * 0.65 + vHueShift * 0.85 + uTime * 0.08;
+    vec3 darkNacre = mix(vec3(0.576, 0.773, 0.992), vec3(0.961, 0.831, 0.569), 0.42 + 0.38 * sin(6.283185 * pearlPhase));
+    vec3 darkSilverSapphire = mix(vec3(0.576, 0.773, 0.992), vec3(0.86, 0.92, 0.99), 1.0 - dorsalMask * 0.62);
+    darkSilverSapphire = mix(darkSilverSapphire, uColorA, 0.22 * dorsalMask);
+    vec3 darkBody = darkSilverSapphire * (0.48 + 0.52 * diff) + darkNacre * fresnel * 0.78;
 
-    // Bioluminescent lateral-line streak on body & soft ethereal veil glow on fins
-    float glowGain = mix(0.32, 1.02, uDarkMix) + vSpeedGlow * 0.65;
-    vec3 stripeCol = mix(uVeinGlow, vec3(0.92, 0.99, 1.0), 0.35 + lateralCore * 0.25);
-    col += stripeCol * lateralLine * glowGain;
-    col += uVeinGlow * vPartKind * (fresnel * 0.42 + finRimSoft * 0.22) * (0.22 + uDarkMix * 0.44 + vSpeedGlow * 0.24);
+    vec3 champagneGoldFin = mix(vec3(0.75, 0.85, 0.98), vec3(0.961, 0.831, 0.569), clamp(0.36 + vUv.x * 0.64, 0.0, 1.0)); // -> #F5D491
+    vec3 darkCol = mix(darkBody, mix(champagneGoldFin, uVeinGlow, 0.38), vPartKind);
+    darkCol += mix(vec3(0.961, 0.831, 0.569), vec3(0.94, 0.98, 1.0), 0.38) * lateralLine * (0.88 + vSpeedGlow * 0.60);
+    darkCol += vec3(0.961, 0.831, 0.569) * vPartKind * (fresnel * 0.42 + finRimSoft * 0.26) * (0.58 + vSpeedGlow * 0.24);
+    darkCol += mix(vec3(1.0), uColorB, 0.25) * spec * (1.0 - vPartKind * 0.78) * 0.68;
+    darkCol = mix(darkCol, vec3(0.88, 0.95, 1.0), eyeSpot * 0.58);
 
-    // Crisp nacre specular gleam on body, smoothly attenuated on gossamer fins to prevent sparkle noise
-    col += mix(vec3(1.0), uVeinGlow, uDarkMix * 0.35) * spec * (1.0 - vPartKind * 0.78) * mix(0.90, 0.66, uDarkMix);
+    vec3 col = mix(lightCol, darkCol, uDarkMix);
 
-    // Subtle dark-indigo pearl eye glint for biological lifelikeness
-    col = mix(col, mix(vec3(0.08, 0.12, 0.24), vec3(0.78, 0.97, 1.0), uDarkMix * 0.68), eyeSpot * 0.8);
+    // Translucent crystal ice-water alpha in Light Mode + pearlescent glass alpha in Dark Mode
+    float bodyAlpha = mix(mix(0.76, 0.92, fresnel), mix(0.80, 0.94, fresnel), uDarkMix);
+    float finFeather = 1.0 - smoothstep(0.54, 1.0, vUv.x) * mix(0.46, 0.58, uDarkMix);
+    float lightFinAlpha = mix(0.38, 0.66, fresnel * 0.62 + finRimSoft * 0.24) * finFeather;
+    float darkFinAlpha = mix(0.30, 0.58, fresnel * 0.65 + finRimSoft * 0.22) * finFeather;
+    float alpha = mix(bodyAlpha, mix(lightFinAlpha, darkFinAlpha, uDarkMix), vPartKind);
 
-    // Translucent glass alpha: pearlescent torso, silky softly feathered gossamer fins
-    float bodyAlpha = mix(0.80, 0.94, fresnel);
-    float finFeather = 1.0 - smoothstep(0.52, 1.0, vUv.x) * 0.58;
-    float finAlpha = mix(0.28, 0.56, fresnel * 0.65 + finRimSoft * 0.20) * finFeather;
-    float alpha = mix(bodyAlpha, finAlpha, vPartKind);
-
-    gl_FragColor = vec4(col, clamp(alpha, 0.12, 0.95));
+    gl_FragColor = vec4(col, clamp(alpha, 0.16, 0.96));
   }
 `;
 
@@ -498,6 +503,7 @@ export function MarineSchool({ isMobile }: { isMobile: boolean }) {
         fragmentShader: FISH_FRAGMENT_SHADER,
         transparent: true,
         depthWrite: true,
+        blending: THREE.NormalBlending,
         side: THREE.FrontSide,
       }),
     []
@@ -627,7 +633,7 @@ export function MarineSchool({ isMobile }: { isMobile: boolean }) {
     const scrollCurrent = smoothScrollVel.current;
 
     // Update pearlescent glass shader palette smoothly from active Crystal Preset
-    const preset = CRYSTAL_PRESETS[labParams.colorPreset];
+    const preset = getActivePresetPalette(CRYSTAL_PRESETS[labParams.colorPreset], theme);
     _colA.set(preset.primary);
     _colB.set(preset.secondary);
     _colC.set(preset.tertiary);

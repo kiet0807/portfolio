@@ -3,50 +3,80 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-let activeRevealCtx: gsap.Context | null = null;
+let activeMatchMedia: gsap.MatchMedia | null = null;
+let prewarmObserver: IntersectionObserver | null = null;
 let resizeTimer: number | null = null;
 let resizeListener: (() => void) | null = null;
+let lastViewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1440;
 
-function setActiveWillChange(el: HTMLElement, active: boolean): void {
-  el.style.willChange = active ? 'transform, opacity' : 'auto';
+function cleanupPrewarmObserver(): void {
+  if (prewarmObserver) {
+    prewarmObserver.disconnect();
+    prewarmObserver = null;
+  }
 }
 
 function buildScrollRevealTimelines(): void {
-  if (activeRevealCtx) {
-    activeRevealCtx.revert();
-    activeRevealCtx = null;
+  cleanupPrewarmObserver();
+  if (activeMatchMedia) {
+    activeMatchMedia.revert();
+    activeMatchMedia = null;
   }
 
   if (typeof window === 'undefined') return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const isCompact = window.innerWidth < 768;
-  const vh = window.innerHeight || 900;
+  lastViewportWidth = window.innerWidth;
+  const mm = gsap.matchMedia();
+  activeMatchMedia = mm;
 
-  activeRevealCtx = gsap.context(() => {
-    // 1. Lightweight Masked Section Headings (pure 2D translate3d + opacity, scrub 1.1)
+  // =========================================================================
+  // 1. DESKTOP (`> 768px` & fine pointer):
+  //    - Exactly 1 unified `gsap.timeline` per Card (`0% -> 37%` Enter, `37% -> 75%` Hold, `75% -> 100%` Exit)
+  //    - Smooth `scrub: 1.38` + `ease: 'sine.inOut'` + +20% wider sibling stagger spacing
+  //    - Explicit `force3D: true` on every tween so `scale(1)` NEVER drops/re-promotes GPU texture layer
+  //    - 250px offscreen `IntersectionObserver` pre-warms `will-change: transform, opacity` before entry
+  // =========================================================================
+  mm.add('(min-width: 769px) and (pointer: fine)', () => {
+    const slots = gsap.utils.toArray<HTMLElement>('[data-scroll-reveal-slot="true"]');
+
+    if ('IntersectionObserver' in window) {
+      prewarmObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const slotEl = entry.target as HTMLElement;
+            const wrapper = slotEl.querySelector<HTMLElement>('.gsap-reveal-wrapper');
+            if (wrapper) {
+              wrapper.style.willChange = entry.isIntersecting ? 'transform, opacity' : 'auto';
+            }
+          }
+        },
+        { rootMargin: '250px 0px 250px 0px', threshold: 0 }
+      );
+      slots.forEach((slot) => prewarmObserver?.observe(slot));
+    }
+
     const headings = gsap.utils.toArray<HTMLElement>('[data-reveal-heading]');
     headings.forEach((heading) => {
       gsap.fromTo(
         heading,
-        { yPercent: 90, opacity: 0, force3D: true },
+        { yPercent: 88, opacity: 0, force3D: true },
         {
           yPercent: 0,
           opacity: 1,
-          ease: 'sine.out',
+          ease: 'sine.inOut',
           force3D: true,
           scrollTrigger: {
             trigger: heading.parentElement ?? heading,
             start: 'top 95%',
-            end: 'top 66%',
-            scrub: 1.1,
+            end: 'top 64%',
+            scrub: 1.38,
             fastScrollEnd: true,
           },
         }
       );
     });
 
-    // 2. Flowing Hairline Rule Sweeps (`scaleX: 0 -> 1`, scrub 1.1)
     const rules = gsap.utils.toArray<HTMLElement>('[data-reveal-rule]');
     rules.forEach((rule) => {
       gsap.fromTo(
@@ -55,123 +85,178 @@ function buildScrollRevealTimelines(): void {
         {
           scaleX: 1,
           opacity: 1,
-          ease: 'sine.out',
+          ease: 'sine.inOut',
           force3D: true,
           scrollTrigger: {
             trigger: rule,
             start: 'top 94%',
             end: 'top 60%',
-            scrub: 1.1,
+            scrub: 1.38,
             fastScrollEnd: true,
           },
         }
       );
     });
 
-    // 3. Lightweight Pure-2D GPU Card Reveal (1 ScrollTrigger per Card, ZERO nested children,
-    //    ZERO rotateX/rotateY/perspective, ZERO mid-scroll will-change churn, scrub: 1.1, fastScrollEnd: true)
-    const slots = gsap.utils.toArray<HTMLElement>('[data-scroll-reveal-slot="true"]');
     slots.forEach((slot) => {
       const wrapper = slot.querySelector<HTMLElement>('.gsap-reveal-wrapper');
       if (!wrapper) return;
 
-      const staggerIndex = Math.max(0, Math.min(4, Number(slot.dataset.revealStagger || '0')));
       const mode = (slot.dataset.revealMode || 'full') as 'full' | 'hero-exit' | 'enter-only';
-      const enterY = isCompact ? 38 : 54;
-      const exitY = isCompact ? -30 : -44;
+      const staggerIdx = Math.min(3, Math.max(0, Number(slot.dataset.revealStagger || 0)));
+      const startTopPct = Number((95 - staggerIdx * 3.6).toFixed(1));
 
       if (mode === 'hero-exit') {
-        gsap.fromTo(
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: slot,
+            start: 'bottom 34%',
+            end: 'bottom 4%',
+            scrub: 1.38,
+            fastScrollEnd: true,
+            invalidateOnRefresh: true,
+          },
+        });
+        tl.fromTo(
           wrapper,
-          { y: 0, scale: 1, opacity: 1, force3D: true },
-          {
-            y: exitY,
-            scale: 0.92,
-            opacity: 0,
-            ease: 'sine.inOut',
-            force3D: true,
-            scrollTrigger: {
-              trigger: slot,
-              start: `bottom ${28 + staggerIndex * 2}%`,
-              end: 'bottom -8%',
-              scrub: 1.1,
-              fastScrollEnd: true,
-              invalidateOnRefresh: true,
-              onToggle: (self) => setActiveWillChange(wrapper, self.isActive),
-            },
-          }
+          { opacity: 1, y: 0, scale: 1, force3D: true },
+          { opacity: 0, y: -36, scale: 0.96, duration: 1, ease: 'sine.inOut', force3D: true },
+          0
         );
         return;
       }
 
       if (mode === 'enter-only') {
-        const startPct = Math.max(78, 94 - staggerIndex * 6);
-        const endPct = Math.max(30, 42 - staggerIndex * 2);
-
-        gsap.fromTo(
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: slot,
+            start: `top ${startTopPct}%`,
+            end: 'top 38%',
+            scrub: 1.38,
+            fastScrollEnd: true,
+            invalidateOnRefresh: true,
+          },
+        });
+        tl.fromTo(
           wrapper,
-          { y: enterY, scale: 0.93, opacity: 0, force3D: true },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            ease: 'sine.out',
-            force3D: true,
-            scrollTrigger: {
-              trigger: slot,
-              start: `top ${startPct}%`,
-              end: `top ${endPct}%`,
-              scrub: 1.1,
-              fastScrollEnd: true,
-              invalidateOnRefresh: true,
-              onToggle: (self) => setActiveWillChange(wrapper, self.isActive),
-            },
-          }
+          { opacity: 0, y: 48, scale: 0.94, force3D: true },
+          { opacity: 1, y: 0, scale: 1, duration: 1, ease: 'sine.inOut', force3D: true },
+          0
         );
         return;
       }
 
-      // Full Bidirectional 2D GPU Card Timeline (1 ScrollTrigger, 0 nested targets, scrub: 1.1, idle reading gap!)
-      const h = Math.max(80, slot.offsetHeight);
-      const startPct = Math.max(68, 94 - staggerIndex * 7);
-      const enterEndPct = Math.max(28, 40 - staggerIndex * 2);
-      const exitStartPct = 24;
-      const exitEndPct = -10;
-
-      const totalTravel = Math.max(180, ((startPct - exitEndPct) / 100) * vh + h);
-      const enterDist = Math.max(80, ((startPct - enterEndPct) / 100) * vh);
-      const exitDist = Math.max(80, ((exitStartPct - exitEndPct) / 100) * vh);
-      const holdDist = Math.max(40, totalTravel - enterDist - exitDist);
-
-      const enterDur = enterDist / totalTravel;
-      const holdDur = holdDist / totalTravel;
-      const exitDur = exitDist / totalTravel;
-
+      // Unified 1-Timeline Enter (0->37%) · Hold (37->75%) · Exit (75->100%)
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: slot,
-          start: `top ${startPct}%`,
-          end: `bottom ${exitEndPct}%`,
-          scrub: 1.1,
+          start: `top ${startTopPct}%`,
+          end: 'bottom 6%',
+          scrub: 1.38,
           fastScrollEnd: true,
           invalidateOnRefresh: true,
-          onToggle: (self) => setActiveWillChange(wrapper, self.isActive),
         },
       });
 
       tl.fromTo(
         wrapper,
-        { y: enterY, scale: 0.93, opacity: 0, force3D: true },
-        { y: 0, scale: 1, opacity: 1, duration: enterDur, ease: 'sine.out', force3D: true },
+        { opacity: 0, y: 48, scale: 0.94, force3D: true },
+        { opacity: 1, y: 0, scale: 1, duration: 0.37, ease: 'sine.inOut', force3D: true },
         0
       );
 
-      // Leave Zone 2 `[enterDur .. enterDur + holdDur]` completely tween-free so cards resting
-      // at eye level perform ZERO style/transform writes while scrolling!
+      // 37% -> 75%: motionless reading hold with explicit `force3D: true` anchor at 75% -> 100% exit
       tl.to(
         wrapper,
-        { y: exitY, scale: 0.93, opacity: 0, duration: exitDur, ease: 'sine.inOut', force3D: true },
-        enterDur + holdDur
+        { opacity: 0, y: -36, scale: 0.96, duration: 0.25, ease: 'sine.inOut', force3D: true },
+        0.75
+      );
+    });
+
+    return () => {
+      cleanupPrewarmObserver();
+    };
+  });
+
+  // =========================================================================
+  // 2. MOBILE / TOUCH (`<= 768px` or coarse pointer):
+  //    - One-way lightweight entrance (`once: true`, `start: 'top 88%'`, 0.82s + 0.10s stagger)
+  //    - ZERO `scale` and ZERO `scrub` so iOS Safari/Android never re-rasterizes text mid-swipe
+  //    - Releases GPU memory immediately on completion via `clearProps: 'transform,willChange'`
+  // =========================================================================
+  mm.add('(max-width: 768px), (pointer: coarse)', () => {
+    const headings = gsap.utils.toArray<HTMLElement>('[data-reveal-heading]');
+    headings.forEach((heading) => {
+      gsap.fromTo(
+        heading,
+        { y: 20, opacity: 0, force3D: true },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.72,
+          ease: 'power2.out',
+          force3D: true,
+          clearProps: 'transform,willChange',
+          scrollTrigger: {
+            trigger: heading.parentElement ?? heading,
+            start: 'top 90%',
+            once: true,
+          },
+        }
+      );
+    });
+
+    const rules = gsap.utils.toArray<HTMLElement>('[data-reveal-rule]');
+    rules.forEach((rule) => {
+      gsap.fromTo(
+        rule,
+        { scaleX: 0, opacity: 0.2, transformOrigin: 'left center', force3D: true },
+        {
+          scaleX: 1,
+          opacity: 1,
+          duration: 0.72,
+          ease: 'power2.out',
+          force3D: true,
+          clearProps: 'transform,willChange',
+          scrollTrigger: {
+            trigger: rule,
+            start: 'top 90%',
+            once: true,
+          },
+        }
+      );
+    });
+
+    const slots = gsap.utils.toArray<HTMLElement>('[data-scroll-reveal-slot="true"]');
+    slots.forEach((slot) => {
+      const wrapper = slot.querySelector<HTMLElement>('.gsap-reveal-wrapper');
+      if (!wrapper) return;
+
+      const mode = (slot.dataset.revealMode || 'full') as 'full' | 'hero-exit' | 'enter-only';
+      if (mode === 'hero-exit') {
+        gsap.set(wrapper, { opacity: 1, clearProps: 'transform,willChange' });
+        return;
+      }
+
+      const staggerIdx = Math.min(3, Math.max(0, Number(slot.dataset.revealStagger || 0)));
+
+      gsap.fromTo(
+        wrapper,
+        { y: 24, opacity: 0, force3D: true },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.82,
+          delay: staggerIdx * 0.1,
+          ease: 'power2.out',
+          force3D: true,
+          clearProps: 'transform,willChange',
+          scrollTrigger: {
+            trigger: slot,
+            start: 'top 88%',
+            once: true,
+          },
+        }
       );
     });
   });
@@ -199,12 +284,16 @@ export function initScrollReveals(): () => void {
   }, 450);
 
   resizeListener = () => {
+    // Ignore mobile address-bar height-only resize oscillations!
+    if (Math.abs(window.innerWidth - lastViewportWidth) < 2 && window.innerWidth <= 768) {
+      return;
+    }
     if (resizeTimer !== null) window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
       if (!cancelled) {
         buildScrollRevealTimelines();
       }
-    }, 220);
+    }, 260);
   };
   window.addEventListener('resize', resizeListener, { passive: true });
 
@@ -219,9 +308,10 @@ export function initScrollReveals(): () => void {
       window.removeEventListener('resize', resizeListener);
       resizeListener = null;
     }
-    if (activeRevealCtx) {
-      activeRevealCtx.revert();
-      activeRevealCtx = null;
+    cleanupPrewarmObserver();
+    if (activeMatchMedia) {
+      activeMatchMedia.revert();
+      activeMatchMedia = null;
     }
   };
 }

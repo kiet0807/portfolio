@@ -1,6 +1,5 @@
 import { CheckCircle2, Code2, Cpu, FileCheck2, MapPin, ShieldCheck } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
-import { audioEngine } from '../../lib/audioEngine';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
@@ -14,7 +13,7 @@ function PrincipleMicroVisual({ index }: { index: number }) {
             <Code2 className="h-3.5 w-3.5" />
             tsconfig.strict.json
           </span>
-          <span className="rounded-full bg-pearl-indigo/15 px-2 py-0.5 text-[9px] font-bold text-pearl-indigo">
+          <span className="card-tag-pill rounded-full px-2 py-0.5 text-[9px] font-bold">
             0 JS LEFT
           </span>
         </div>
@@ -146,23 +145,28 @@ export function AboutBentoSection() {
 
         {/* 5-Cell Asymmetric VisionOS Bento Grid with Bidirectional ScrollViewportReveal */}
         <div className="pointer-events-auto mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Cell 1 (Lead Profile & Portrait — 7 cols × 2 rows, `weight="large"` scrub 1.75) */}
+          {/* Cell 1 (Lead Profile & Portrait — 7 cols × 2 rows) */}
           <ScrollViewportReveal direction="left" weight="large" className="lg:col-span-7 lg:row-span-2">
             <article
               data-no-hold="true"
               {...leadSpotlight}
-              className="vision-glass vision-spotlight vision-tilt-card flex h-full flex-col justify-between rounded-[28px] p-6 sm:p-8"
+              className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[28px] p-6 sm:p-8"
             >
+              <span
+                aria-hidden="true"
+                className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <div>
                 {/* Portrait + Live Coordinates Header */}
                 <div className="vision-divider flex flex-wrap items-center justify-between gap-4 border-b pb-6">
                   <div className="flex items-center gap-4">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-pearl-cyan/40 shadow-[0_12px_28px_-6px_rgba(56,189,248,0.3)] sm:h-20 sm:w-20">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-pearl-cyan/35 shadow-[0_12px_28px_-6px_var(--accent-glow-soft)] sm:h-20 sm:w-20">
                       <img
                         src={hero.avatarUrl}
                         alt={hero.avatarAlt}
                         className="h-full w-full object-cover"
                         loading="lazy"
+                        decoding="async"
                       />
                     </div>
                     <div>
@@ -216,13 +220,16 @@ export function AboutBentoSection() {
               <ScrollViewportReveal key={principle.index} direction="right" weight="large" staggerIndex={idx + 1}>
                 <article
                   data-no-hold="true"
-                  onMouseEnter={() => audioEngine.playHoverChime(idx)}
                   {...cardSpotlight}
-                  className="vision-glass vision-spotlight vision-tilt-card flex h-full flex-col justify-between rounded-[24px] p-6"
+                  className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[24px] p-6"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  />
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="rounded-full bg-pearl-indigo/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-pearl-cyan">
+                      <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold">
                         {principle.index}
                       </span>
                       <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-pearl-steel">
@@ -255,13 +262,16 @@ export function AboutBentoSection() {
               >
                 <article
                   data-no-hold="true"
-                  onMouseEnter={() => audioEngine.playHoverChime(visualIdx)}
                   {...cardSpotlight}
-                  className="vision-glass vision-spotlight vision-tilt-card flex h-full flex-col justify-between rounded-[24px] p-6"
+                  className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[24px] p-6"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  />
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="rounded-full bg-pearl-indigo/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-pearl-cyan">
+                      <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold">
                         {principle.index}
                       </span>
                       <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-pearl-steel">

@@ -251,32 +251,32 @@ export function CinematicIntro() {
       {/* Top Geometric Shutter Leaf */}
       <div
         ref={topShutterRef}
-        className="absolute inset-x-0 top-0 h-1/2 bg-[#03050C]"
+        className="absolute inset-x-0 top-0 h-1/2 bg-[#050A18]"
         style={{
           backgroundImage:
-            'radial-gradient(ellipse 85% 90% at 50% 100%, rgba(30,27,75,0.65) 0%, rgba(8,51,68,0.28) 48%, rgba(3,5,12,0.98) 82%)',
+            'radial-gradient(ellipse 85% 90% at 50% 100%, rgba(37,99,235,0.28) 0%, rgba(12,25,58,0.44) 48%, rgba(5,10,24,0.98) 82%)',
         }}
       >
-        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-cyan-400/35 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#7DD3FC]/45 to-transparent" />
       </div>
 
       {/* Bottom Geometric Shutter Leaf */}
       <div
         ref={bottomShutterRef}
-        className="absolute inset-x-0 bottom-0 h-1/2 bg-[#03050C]"
+        className="absolute inset-x-0 bottom-0 h-1/2 bg-[#050A18]"
         style={{
           backgroundImage:
-            'radial-gradient(ellipse 85% 90% at 50% 0%, rgba(59,7,100,0.45) 0%, rgba(8,51,68,0.26) 45%, rgba(3,5,12,0.98) 82%)',
+            'radial-gradient(ellipse 85% 90% at 50% 0%, rgba(56,189,248,0.18) 0%, rgba(12,25,58,0.42) 45%, rgba(5,10,24,0.98) 82%)',
         }}
       >
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/35 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#60A5FA]/40 to-transparent" />
       </div>
 
       {/* Prismatic Horizontal Light Sweep Beam (Phase 2) */}
       <div
         ref={flareRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-[3px] -translate-y-1/2 origin-center bg-gradient-to-r from-transparent via-cyan-300 to-transparent shadow-[0_0_28px_6px_rgba(56,189,248,0.85),0_0_64px_14px_rgba(129,140,248,0.55)]"
+        className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-[3px] -translate-y-1/2 origin-center bg-gradient-to-r from-transparent via-[#E0F2FE] to-transparent shadow-[0_0_28px_6px_rgba(125,211,252,0.85),0_0_64px_14px_rgba(59,130,246,0.55)]"
         style={{ opacity: 0, transform: 'translateY(-50%) scaleX(0)' }}
       />
 
@@ -286,9 +286,9 @@ export function CinematicIntro() {
         className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6"
       >
         {/* Top Pure Vector Brand Emblem */}
-        <div className="absolute top-7 flex items-center gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">
+        <div className="absolute top-7 flex items-center gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#9AA8C2]">
           <KaiLogo tone="light" className="h-5 w-auto" ariaLabel="Kai" />
-          <span className="h-3.5 w-px bg-cyan-400/35" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-[#EAD4AA]/35" aria-hidden="true" />
           <span>SPATIAL ENGINE</span>
         </div>
 
@@ -304,7 +304,7 @@ export function CinematicIntro() {
               cx="180"
               cy="180"
               r="168"
-              stroke="rgba(148, 163, 184, 0.16)"
+              stroke="rgba(148, 172, 214, 0.18)"
               strokeWidth="1"
               strokeDasharray="2 7"
             />
@@ -318,7 +318,7 @@ export function CinematicIntro() {
                   y1={major ? 8 : 14}
                   x2="180"
                   y2={major ? 22 : 20}
-                  stroke={major ? '#38BDF8' : 'rgba(148,163,184,0.34)'}
+                  stroke={major ? '#EAD4AA' : 'rgba(148,172,214,0.32)'}
                   strokeWidth={major ? 1.8 : 1}
                   transform={`rotate(${deg} 180 180)`}
                 />
@@ -336,7 +336,7 @@ export function CinematicIntro() {
               cx="180"
               cy="180"
               r="148"
-              stroke="rgba(129, 140, 248, 0.28)"
+              stroke="rgba(96, 165, 250, 0.30)"
               strokeWidth="1.2"
               strokeDasharray="44 18 12 18"
             />
@@ -344,7 +344,7 @@ export function CinematicIntro() {
               cx="180"
               cy="180"
               r="116"
-              stroke="rgba(232, 121, 249, 0.22)"
+              stroke="rgba(234, 212, 170, 0.24)"
               strokeWidth="1"
               strokeDasharray="18 28"
             />
@@ -354,16 +354,16 @@ export function CinematicIntro() {
           <svg viewBox="0 0 360 360" className="absolute inset-0 h-full w-full -rotate-90" fill="none">
             <defs>
               <linearGradient id="intro-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#38BDF8" />
-                <stop offset="50%" stopColor="#818CF8" />
-                <stop offset="100%" stopColor="#E879F9" />
+                <stop offset="0%" stopColor="#60A5FA" />
+                <stop offset="52%" stopColor="#EAD4AA" />
+                <stop offset="100%" stopColor="#F6EAD5" />
               </linearGradient>
             </defs>
             <circle
               cx="180"
               cy="180"
               r={RING_RADIUS}
-              stroke="rgba(255,255,255,0.06)"
+              stroke="rgba(148,172,214,0.10)"
               strokeWidth="2.5"
             />
             <circle
@@ -376,7 +376,7 @@ export function CinematicIntro() {
               strokeDasharray={RING_CIRCUMFERENCE}
               strokeDashoffset={progressOffset}
               style={{
-                filter: 'drop-shadow(0 0 10px rgba(56, 189, 248, 0.75))',
+                filter: 'drop-shadow(0 0 10px rgba(234, 212, 170, 0.65))',
               }}
             />
           </svg>
@@ -388,36 +388,36 @@ export function CinematicIntro() {
               locked ? 'scale-90 opacity-100' : 'scale-100 opacity-60'
             }`}
           >
-            <span className="absolute left-0 top-0 h-4 w-4 border-l-2 border-t-2 border-cyan-400" />
-            <span className="absolute right-0 top-0 h-4 w-4 border-r-2 border-t-2 border-cyan-400" />
-            <span className="absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-indigo-400" />
-            <span className="absolute bottom-0 right-0 h-4 w-4 border-b-2 border-r-2 border-indigo-400" />
+            <span className="absolute left-0 top-0 h-4 w-4 border-l-2 border-t-2 border-[#EAD4AA]" />
+            <span className="absolute right-0 top-0 h-4 w-4 border-r-2 border-t-2 border-[#EAD4AA]" />
+            <span className="absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-[#60A5FA]" />
+            <span className="absolute bottom-0 right-0 h-4 w-4 border-b-2 border-r-2 border-[#60A5FA]" />
           </div>
 
-          {/* Giant Nonlinear Kinetic Counter with Chromatic RGB Velocity Split */}
+          {/* Giant Nonlinear Kinetic Counter with Chromatic Sapphire/Champagne Velocity Split */}
           <div className="relative flex flex-col items-center">
             <div className="relative select-none font-counter text-7xl font-extrabold leading-none tracking-[-0.04em] tabular-nums sm:text-8xl md:text-[106px]">
-              {/* Cyan chromatic split ghost */}
+              {/* Sapphire split ghost */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 text-cyan-400/70 mix-blend-screen"
+                className="pointer-events-none absolute inset-0 text-[#60A5FA]/70 mix-blend-screen"
                 style={{ transform: `translate3d(${(-rgbShift).toFixed(1)}px, 0, 0)` }}
               >
                 {formattedCount}
               </span>
-              {/* Orchid chromatic split ghost */}
+              {/* Champagne split ghost */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 text-fuchsia-400/70 mix-blend-screen"
+                className="pointer-events-none absolute inset-0 text-[#EAD4AA]/75 mix-blend-screen"
                 style={{ transform: `translate3d(${rgbShift.toFixed(1)}px, 0, 0)` }}
               >
                 {formattedCount}
               </span>
-              {/* Crisp solid pearl-white core */}
-              <span className="relative text-slate-50">{formattedCount}</span>
+              {/* Crisp Warm Ivory core */}
+              <span className="relative text-[#FAF7F2]">{formattedCount}</span>
             </div>
 
-            <span className="mt-3 font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-cyan-300">
+            <span className="mt-3 font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-[#EBD8B7]">
               {statusLine}
             </span>
           </div>
@@ -428,7 +428,7 @@ export function CinematicIntro() {
           type="button"
           data-no-hold="true"
           onClick={handleSkip}
-          className="absolute bottom-7 right-7 rounded-full border border-white/15 bg-slate-900/60 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-300 backdrop-blur-md transition-colors hover:border-cyan-400/60 hover:text-cyan-300"
+          className="absolute bottom-7 right-7 rounded-full border border-[#EAD4AA]/22 bg-[#091124]/88 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F3EDE2] transition-colors hover:border-[#EAD4AA]/60 hover:text-[#EAD4AA] md:backdrop-blur-md"
         >
           [ SKIP INTRO ↵ ]
         </button>

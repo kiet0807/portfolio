@@ -213,7 +213,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
             data-no-hold="true"
             data-audio-toggle="true"
             onClick={() => oceanAmbience.unlockAndPlay()}
-            className="vision-glass-fixed inline-flex items-center gap-2 rounded-full border-pearl-cyan/40 px-3.5 py-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-cyan shadow-[0_0_20px_-6px_rgba(56,189,248,0.5)] transition-[transform,border-color] hover:scale-[1.02] hover:border-pearl-cyan/70"
+            className="vision-glass-fixed inline-flex items-center gap-2 rounded-full border-pearl-cyan/40 px-3.5 py-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-cyan shadow-[0_0_20px_-6px_var(--accent-glow-strong)] transition-[transform,border-color] hover:scale-[1.02] hover:border-pearl-cyan/70"
           >
             <Volume2 className="h-3 w-3 animate-pulse-soft" />
             <span>
@@ -225,11 +225,17 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
         <div className="vision-glass-fixed inline-flex items-center gap-3 rounded-full px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-pearl-body">
           <span className="inline-flex items-center gap-1.5 text-pearl-ink tabular-nums">
             <Clock className="h-3 w-3 text-pearl-cyan" />
-            HO CHI MINH CITY · <LiveHcmClock /> GMT+7
+            <span>HO CHI MINH CITY ·</span>
+            <span>
+              <LiveHcmClock /> GMT+7
+            </span>
           </span>
           <span className="h-3 w-px bg-pearl-indigo/25" />
-          <span className="inline-flex items-center gap-1.5 text-pearl-cyan">
-            <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
+          <span
+            className="inline-flex items-center gap-1.5"
+            style={{ color: 'var(--collab-ink)' }}
+          >
+            <span className="collab-dot h-1.5 w-1.5 animate-pulse-soft rounded-full" />
             {lang === 'en' ? 'OPEN TO COLLABORATION' : 'SẴN SÀNG HỢP TÁC'}
           </span>
         </div>
@@ -275,7 +281,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
           navRevealed ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'
         }`}
       >
-        <div className="vision-glass-fixed flex flex-col items-center gap-3 rounded-[30px] px-2.5 py-3.5">
+        <div className="vision-glass-fixed vision-nav-dock flex flex-col items-center gap-3 rounded-[30px] px-2.5 py-3.5">
           {/* Top Brand Emblem (Pure SVG KaiLogo · Click = Top · Hold = Replay Intro) */}
           <button
             type="button"
@@ -296,27 +302,40 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
 
           <div className="h-px w-7 bg-pearl-indigo/20" />
 
-          {/* Center Track: Realtime Vertical Laser Progress Beam + 7 Section Nodes + Sliding Active Pill */}
+          {/* Center Track: Vertical Track + Glowing Active Bar + 7 Circular Section Nodes */}
           <nav className="relative flex items-center pl-2">
-            {/* Vertical Realtime Laser Progress Track (Pure GPU scaleY — zero layout reflow) */}
+            {/* Vertical Track + Synchronized Active Vertical Bar (#7DD3FC Dark / #1D4ED8 Light) */}
             <div
               aria-hidden="true"
-              className="relative mr-2 h-[304px] w-[2px] overflow-hidden rounded-full bg-pearl-indigo/15"
+              className="relative mr-2 h-[304px] w-[2.5px] rounded-full bg-pearl-indigo/15"
             >
               <div
                 ref={laserBeamRef}
-                className="h-full w-full origin-top rounded-full bg-gradient-to-b from-pearl-cyan via-pearl-indigo to-pearl-orchid shadow-[0_0_10px_rgba(56,189,248,0.8)] will-change-transform"
+                className="h-full w-full origin-top rounded-full bg-gradient-to-b from-pearl-cyan/45 via-pearl-violet/35 to-transparent will-change-transform"
                 style={{ transform: 'scaleY(0.06)' }}
+              />
+              <div
+                className="pointer-events-none absolute left-0 top-0 h-8 w-full rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{
+                  transform: `translate3d(0, ${activeIndex * 44 + 4}px, 0)`,
+                  backgroundColor: 'var(--nav-bar-color)',
+                  boxShadow: 'var(--nav-bar-glow)',
+                }}
               />
             </div>
 
-            {/* 7 Nodes Column with Smooth Sliding Active Glass Capsule */}
+            {/* 7 Nodes Column with Smooth Sliding Active Mirror Circle */}
             <div className="relative flex flex-col gap-1">
-              {/* Sliding Active Indicator Pill */}
+              {/* Sliding Active Circular Glass Indicator */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 top-0 h-10 w-10 rounded-xl border border-pearl-cyan/40 bg-gradient-to-br from-pearl-indigo/25 via-pearl-violet/20 to-pearl-cyan/25 shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                style={{ transform: `translate3d(0, ${activeIndex * 44}px, 0)` }}
+                className="pointer-events-none absolute left-0 top-0 h-10 w-10 rounded-full border transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{
+                  transform: `translate3d(0, ${activeIndex * 44}px, 0)`,
+                  borderColor: 'var(--nav-active-border)',
+                  background: 'var(--nav-active-bg)',
+                  boxShadow: 'var(--nav-active-glow)',
+                }}
               />
 
               {SPATIAL_SECTIONS.map((sec, idx) => {
@@ -333,12 +352,12 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                       aria-label={labelText}
                       onMouseEnter={() => {
                         setHoveredIdx(idx);
-                        audioEngine.playHoverChime(idx);
                       }}
                       onClick={() => handleJump(sec.id, idx)}
-                      className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-xl font-mono text-[11px] font-bold tracking-[0.04em] transition-colors ${
+                      style={isActive ? { color: 'var(--nav-active-ink)' } : undefined}
+                      className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full font-mono text-[11px] font-bold tracking-[0.04em] transition-colors ${
                         isActive
-                          ? 'text-pearl-ink'
+                          ? ''
                           : 'text-pearl-steel hover:text-pearl-ink'
                       }`}
                     >
@@ -383,8 +402,8 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                     ? 'Switch to Light Theme (Luminous Pearl)'
                     : 'Chuyển giao diện Sáng (Luminous Pearl)'
                   : lang === 'en'
-                    ? 'Switch to Dark Theme (Obsidian Aurora)'
-                    : 'Chuyển giao diện Tối (Obsidian Aurora)'
+                    ? 'Switch to Dark Theme (Abyssal Navy)'
+                    : 'Chuyển giao diện Tối (Abyssal Navy)'
               }
               className="vision-chip flex h-9 w-9 items-center justify-center rounded-xl text-pearl-cyan transition-[transform,border-color,color] hover:scale-105 hover:border-pearl-cyan/60"
             >
@@ -431,7 +450,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                 title={audioStatusLabel}
                 className={`vision-chip relative flex h-9 w-9 items-center justify-center rounded-xl transition-[transform,border-color,color] hover:scale-105 ${
                   audioEnabled
-                    ? 'border-pearl-cyan/55 text-pearl-cyan shadow-[0_0_14px_rgba(56,189,248,0.35)]'
+                    ? 'border-pearl-cyan/55 text-pearl-cyan shadow-[0_0_14px_var(--accent-glow-soft)]'
                     : 'text-pearl-steel hover:text-pearl-ink'
                 }`}
               >
@@ -459,7 +478,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                     {audioStatus === 'awaiting-gesture' && (
                       <span
                         aria-hidden="true"
-                        className="absolute -right-0.5 -top-0.5 h-2 w-2 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_8px_rgba(56,189,248,0.9)]"
+                        className="absolute -right-0.5 -top-0.5 h-2 w-2 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_8px_var(--accent-glow-strong)]"
                       />
                     )}
                   </>
@@ -498,7 +517,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                     onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
                     className="pearl-slider w-full"
                     style={{
-                      background: `linear-gradient(90deg, #818CF8 0%, #38BDF8 ${Math.round(
+                      background: `linear-gradient(90deg, var(--slider-fill-start) 0%, var(--slider-fill-end) ${Math.round(
                         (audioEnabled ? audioVolume : 0) * 100
                       )}%, var(--track-bg) ${Math.round((audioEnabled ? audioVolume : 0) * 100)}%)`,
                     }}

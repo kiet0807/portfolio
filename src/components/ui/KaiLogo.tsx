@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useLabStore } from '../../store/useLabStore';
 
 export interface KaiLogoProps {
   className?: string;
@@ -20,11 +21,13 @@ export function KaiLogo({
   animated = true,
   ariaLabel,
 }: KaiLogoProps) {
+  const theme = useLabStore((s) => s.theme);
   const uid = useId().replace(/:/g, '');
   const haloId = `kai-orb-halo-${uid}`;
   const coreId = `kai-orb-core-${uid}`;
 
-  const colorClass = tone === 'light' ? 'text-white' : 'text-pearl-ink';
+  const isDarkWorld = tone === 'light' || theme === 'dark';
+  const colorClass = tone === 'light' ? 'text-[#F8FAFC]' : 'text-pearl-ink';
 
   return (
     <svg
@@ -37,18 +40,37 @@ export function KaiLogo({
       aria-hidden={ariaLabel ? undefined : true}
     >
       <defs>
-        <radialGradient id={haloId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.62" />
-          <stop offset="45%" stopColor="#0EA5E9" stopOpacity="0.24" />
-          <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0" />
-        </radialGradient>
+        {isDarkWorld ? (
+          <>
+            <radialGradient id={haloId} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.62" />
+              <stop offset="48%" stopColor="#2563EB" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0" />
+            </radialGradient>
 
-        <radialGradient id={coreId} cx="46%" cy="52%" r="54%" fx="44%" fy="50%">
-          <stop offset="0%" stopColor="#9B8CFF" />
-          <stop offset="48%" stopColor="#6D83FF" />
-          <stop offset="84%" stopColor="#19D8FF" />
-          <stop offset="100%" stopColor="#5CEEFF" />
-        </radialGradient>
+            <radialGradient id={coreId} cx="45%" cy="46%" r="56%" fx="43%" fy="44%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="42%" stopColor="#BAE6FD" />
+              <stop offset="78%" stopColor="#38BDF8" />
+              <stop offset="100%" stopColor="#2563EB" />
+            </radialGradient>
+          </>
+        ) : (
+          <>
+            <radialGradient id={haloId} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.58" />
+              <stop offset="48%" stopColor="#1D4ED8" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0" />
+            </radialGradient>
+
+            <radialGradient id={coreId} cx="46%" cy="52%" r="54%" fx="44%" fy="50%">
+              <stop offset="0%" stopColor="#DBEAFE" />
+              <stop offset="44%" stopColor="#3B82F6" />
+              <stop offset="82%" stopColor="#1D4ED8" />
+              <stop offset="100%" stopColor="#1E3A8A" />
+            </radialGradient>
+          </>
+        )}
       </defs>
 
       <path d="M74 92H142V266L28 376L74 304V92Z" fill="currentColor" />
@@ -75,7 +97,7 @@ export function KaiLogo({
         cy="118"
         r="43"
         fill={`url(#${coreId})`}
-        stroke="#67F3FF"
+        stroke={isDarkWorld ? '#E0F2FE' : '#93C5FD'}
         strokeWidth="2.5"
       />
     </svg>

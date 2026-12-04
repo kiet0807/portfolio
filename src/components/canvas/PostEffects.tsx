@@ -31,8 +31,8 @@ export function PostEffects({ isMobile: _isMobile, lowQuality = false }: PostEff
       const dark = smoothDark.current;
       const qualityScale = lowQuality ? 0.65 : 1.0;
       bloomRef.current.intensity =
-        (THREE.MathUtils.lerp(0.22, 0.52, dark) + shockFlashRef.current * 0.32) * qualityScale;
-      bloomRef.current.luminanceMaterial.threshold = THREE.MathUtils.lerp(0.95, 0.68, dark);
+        (THREE.MathUtils.lerp(0.08, 0.52, dark) + shockFlashRef.current * 0.28) * qualityScale;
+      bloomRef.current.luminanceMaterial.threshold = THREE.MathUtils.lerp(1.08, 0.68, dark);
     }
   });
 

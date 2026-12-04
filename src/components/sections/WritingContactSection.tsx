@@ -5,7 +5,6 @@ import {
   BookOpen,
   Check,
   Clock,
-  Copy,
   FileDown,
   Github,
   Linkedin,
@@ -31,7 +30,6 @@ export function WritingContactSection() {
 
   const cardSpotlight = createSpotlightHandlers(2.5);
   const centerpieceSpotlight = createSpotlightHandlers(1.5);
-  const copyMagnetic = createMagneticHandlers(8);
   const cvMagnetic = createMagneticHandlers(7);
 
   const handleCopyEmail = async () => {
@@ -99,7 +97,6 @@ export function WritingContactSection() {
                     rel={internal ? undefined : 'noreferrer'}
                     data-no-hold="true"
                     data-cursor="READ"
-                    onMouseEnter={() => audioEngine.playHoverChime(idx)}
                     onClick={(event) => {
                       if (
                         internal &&
@@ -115,11 +112,15 @@ export function WritingContactSection() {
                       }
                     }}
                     {...cardSpotlight}
-                    className="vision-glass vision-spotlight vision-tilt-card group flex h-full flex-col justify-between rounded-[24px] p-6"
+                    className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[24px] p-6"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    />
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                        <span className="rounded-full bg-pearl-indigo/15 px-2.5 py-0.5 font-semibold text-pearl-cyan">
+                        <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-semibold">
                           {article.tag}
                         </span>
                         <span className="text-pearl-steel tabular-nums">
@@ -186,10 +187,13 @@ export function WritingContactSection() {
               >
                 <blockquote
                   data-no-hold="true"
-                  onMouseEnter={() => audioEngine.playHoverChime(idx)}
                   {...cardSpotlight}
-                  className="vision-glass vision-spotlight flex h-full flex-col justify-between rounded-[24px] p-6 sm:p-7"
+                  className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[24px] p-6 sm:p-7"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  />
                   <p className="text-[15px] leading-relaxed text-pearl-ink sm:text-base">
                     “{item.quote}”
                   </p>
@@ -211,12 +215,16 @@ export function WritingContactSection() {
           <div
             data-no-hold="true"
             {...centerpieceSpotlight}
-            className="vision-glass vision-spotlight pointer-events-auto rounded-[32px] p-8 text-center sm:p-12 lg:p-14"
+            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[32px] p-8 text-center sm:p-12 lg:p-14"
           >
+            <span
+              aria-hidden="true"
+              className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            />
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <span className="status-pill">{contact.eyebrow}</span>
-            <span className="vision-chip inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[11px] font-semibold text-pearl-ink">
-              <span className="h-2 w-2 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
+            <span className="collab-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[11px] font-semibold">
+              <span className="collab-dot h-2 w-2 animate-pulse-soft rounded-full" />
               {contact.availabilityBadge}
             </span>
           </div>
@@ -243,28 +251,32 @@ export function WritingContactSection() {
             ))}
           </div>
 
-          {/* Magnetic 1-Click Copy Email + Download CV (EN & VI) */}
+          {/* Zero-Snap Signature Email Capsule + Download CV (EN & VI) */}
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <button
               type="button"
               data-no-hold="true"
               data-cursor="COPY"
-              {...copyMagnetic}
               onClick={handleCopyEmail}
-              className="cta-primary inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold"
+              className="cta-capsule-hitbox group text-sm sm:text-[15px]"
             >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4" />
-                  <span>{contact.copiedEmail}</span>
-                </>
-              ) : (
-                <>
-                  <Mail className="h-4 w-4" />
-                  <span>{contact.email}</span>
-                  <Copy className="h-3.5 w-3.5 opacity-85" />
-                </>
-              )}
+              <span
+                aria-hidden="true"
+                className="cta-capsule-halo pointer-events-none absolute -inset-1 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
+              <span className="cta-capsule-visual">
+                <span aria-hidden="true" className="cta-capsule-sheen" />
+                <span className="relative z-10">
+                  {copied ? contact.copiedEmail : contact.email}
+                </span>
+                <span aria-hidden="true" className="cta-signature-badge">
+                  {copied ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Mail className="cta-signature-mail h-4 w-4" />
+                  )}
+                </span>
+              </span>
             </button>
 
             <a
@@ -273,8 +285,8 @@ export function WritingContactSection() {
               rel="noreferrer"
               data-no-hold="true"
               {...cvMagnetic}
-              onMouseEnter={() => audioEngine.playHoverChime(1)}
-              className="vision-glass inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold text-pearl-ink hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+              onClick={() => audioEngine.playClickChime(659.25)}
+              className="btn-secondary-spatial inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
             >
               <FileDown className="h-4 w-4 text-pearl-cyan" />
               <span>{contact.cvLabel}</span>
@@ -288,7 +300,8 @@ export function WritingContactSection() {
               target="_blank"
               rel="noreferrer"
               data-no-hold="true"
-              className="vision-chip inline-flex items-center gap-1.5 rounded-full px-4 py-3.5 font-mono text-xs font-semibold text-pearl-body hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+              onClick={() => audioEngine.playClickChime(659.25)}
+              className="btn-secondary-spatial inline-flex items-center gap-1.5 rounded-full px-4 py-3.5 font-mono text-xs font-semibold"
             >
               <FileDown className="h-3.5 w-3.5 text-pearl-cyan" />
               <span>CV ({lang === 'en' ? 'VI' : 'EN'})</span>

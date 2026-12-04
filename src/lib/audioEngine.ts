@@ -2,65 +2,20 @@ import { oceanAmbience } from '../audio/oceanAmbience';
 
 /**
  * Tactile Blown-Glass UI Synthesizer built directly on top of `oceanAmbience`'s shared AudioContext.
- * Zero external assets, zero duplicate AudioContexts.
+ * Zero external assets, zero duplicate AudioContexts, ZERO hover sounds.
  * Generates:
- *  - Delicate blown-glass hover & click harmonics (pentatonic crystal scale)
+ *  - Subtle blown-glass click harmonics ONLY on explicit user click actions
  *  - Tactile Click-and-Hold charge swell & Jet Propulsion Surge shimmer
  */
 class LabAudioEngine {
   private holdOsc: OscillatorNode | null = null;
   private holdGain: GainNode | null = null;
-  private lastHoverAt = 0;
 
   public setEnabled(next: boolean): void {
     oceanAmbience.setEnabled(next);
     if (!next) {
       this.stopHoldSwell(false);
     }
-  }
-
-  public playHoverChime(stepIndex = 0): void {
-    if (!oceanAmbience.isEnabled()) return;
-    const bus = oceanAmbience.getSharedBus();
-    if (!bus || bus.ctx.state !== 'running') return;
-
-    const nowMs = performance.now();
-    if (nowMs - this.lastHoverAt < 95) return;
-    this.lastHoverAt = nowMs;
-
-    const { ctx, masterGain } = bus;
-    const scale = [1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
-    const baseFreq = scale[Math.abs(stepIndex) % scale.length];
-    const t = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const overtone = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const overGain = ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(baseFreq, t);
-
-    overtone.type = 'sine';
-    overtone.frequency.setValueAtTime(baseFreq * 2.756, t);
-
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.022, t + 0.009);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-
-    overGain.gain.setValueAtTime(0.0001, t);
-    overGain.gain.linearRampToValueAtTime(0.007, t + 0.006);
-    overGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-
-    osc.connect(gain);
-    overtone.connect(overGain);
-    gain.connect(masterGain);
-    overGain.connect(masterGain);
-
-    osc.start(t);
-    overtone.start(t);
-    osc.stop(t + 0.27);
-    overtone.stop(t + 0.15);
   }
 
   public playClickChime(freq = 659.25): void {
@@ -158,7 +113,6 @@ class LabAudioEngine {
 
     if (playReleaseBurst && oceanAmbience.isEnabled()) {
       this.playClickChime(523.25);
-      window.setTimeout(() => this.playHoverChime(3), 85);
     }
   }
 }

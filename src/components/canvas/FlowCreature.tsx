@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { oceanAmbience } from '../../audio/oceanAmbience';
 import { scrollChoreography } from '../../lib/scrollChoreography';
-import { CRYSTAL_PRESETS, useLabStore } from '../../store/useLabStore';
+import { CRYSTAL_PRESETS, getActivePresetPalette, useLabStore } from '../../store/useLabStore';
 
 export interface FlowCreatureProps {
   isMobile: boolean;
@@ -249,6 +249,7 @@ const MANUBRIUM_VERTEX = /* glsl */ `
 const MANUBRIUM_FRAGMENT = /* glsl */ `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
+  uniform vec3 uColorC;
   uniform vec3 uVeinGlow;
   uniform float uDarkMix;
   uniform float uTime;
@@ -267,17 +268,29 @@ const MANUBRIUM_FRAGMENT = /* glsl */ `
     float pleats = 0.5 + 0.5 * cos(vUv.x * 6.2831853 * 22.0);
     float shimmer = 0.5 + 0.5 * sin(vUv.y * 16.0 - uTime * 1.6);
 
-    vec3 violetPearl = mix(vec3(0.76, 0.52, 0.99), vec3(0.96, 0.94, 1.0), 0.35 + pleats * 0.35);
-    vec3 tint = mix(uColorA, mix(uColorB, violetPearl, 0.55), vUv.y * 0.65 + (1.0 - pleats) * 0.25);
-    vec3 core = mix(tint, vec3(0.98, 0.99, 1.0), mix(0.42 + pleats * 0.32, 0.24 + pleats * 0.26, uDarkMix));
-    vec3 glass = mix(core, uVeinGlow, fresnel * 0.48 + shimmer * 0.14);
-    glass += mix(violetPearl, uVeinGlow, 0.45) * (0.28 + fresnel * 0.42) * uDarkMix;
+    // Light Mode: Semi-translucent Glacier Aqua -> Soft Periwinkle Silk (#0EA5E9 -> #60A5FA -> #818CF8)
+    vec3 glacierAqua = vec3(0.055, 0.647, 0.914); // #0EA5E9
+    vec3 skySilk = vec3(0.376, 0.647, 0.980);     // #60A5FA
+    vec3 periwinkleSoft = vec3(0.506, 0.549, 0.973); // #818CF8
+    vec3 lightCore = mix(glacierAqua, skySilk, smoothstep(0.08, 0.68, vUv.y));
+    lightCore = mix(lightCore, periwinkleSoft, vUv.y * 0.46 + (1.0 - pleats) * 0.24);
+    lightCore = mix(lightCore, vec3(0.878, 0.949, 0.996), pleats * 0.34 + shimmer * 0.12);
+    lightCore = mix(lightCore, vec3(0.008, 0.518, 0.780), fresnel * 0.32);
+
+    // Dark Mode: Luminous Warm Champagne Beige (#F7E4C1 -> #E6C384)
+    vec3 darkTint = mix(uColorC, uVeinGlow, vUv.y * 0.58 + (1.0 - pleats) * 0.30);
+    vec3 darkGlass = mix(darkTint, vec3(1.0, 0.98, 0.93), 0.30 + pleats * 0.32);
+    darkGlass = mix(darkGlass, uVeinGlow, fresnel * 0.46 + shimmer * 0.15);
+    darkGlass += mix(uColorC, uVeinGlow, 0.52) * (0.30 + fresnel * 0.48);
+
+    vec3 glass = mix(lightCore, darkGlass, uDarkMix);
 
     float topFade = smoothstep(0.0, 0.1, vUv.y);
     float botScallop = 1.0 - smoothstep(0.84 + 0.08 * sin(vUv.x * 6.2831853 * 12.0), 1.0, vUv.y);
-    float alpha = topFade * botScallop * (0.58 + fresnel * 0.30 + pleats * 0.14);
+    float baseAlpha = mix(0.54, 0.60, uDarkMix);
+    float alpha = topFade * botScallop * (baseAlpha + fresnel * 0.24 + pleats * 0.12);
 
-    gl_FragColor = vec4(glass, clamp(alpha, 0.0, 0.92));
+    gl_FragColor = vec4(glass, clamp(alpha, 0.0, 0.94));
   }
 `;
 
@@ -342,6 +355,7 @@ const SUB_UMBRELLA_VERTEX = /* glsl */ `
 const SUB_UMBRELLA_FRAGMENT = /* glsl */ `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
+  uniform vec3 uColorC;
   uniform vec3 uVeinGlow;
   uniform float uDarkMix;
   uniform float uPulse;
@@ -370,36 +384,49 @@ const SUB_UMBRELLA_FRAGMENT = /* glsl */ `
 
     vec3 keyDir = normalize(vec3(-0.28, -0.52, 0.80));
     vec3 rimDir = normalize(vec3(0.45, 0.35, 0.82));
-    float diff = 0.36 + 0.64 * max(0.0, dot(N, keyDir));
-    float spec = pow(max(0.0, dot(N, normalize(keyDir + V))), 34.0) * 0.68
-               + pow(max(0.0, dot(N, normalize(rimDir + V))), 24.0) * 0.32;
-
-    vec3 pearlWhite = vec3(0.95, 0.94, 1.0);
-    vec3 violetMid = mix(vec3(0.72, 0.36, 0.98), uColorB, 0.34);
-    vec3 indigoFold = mix(vec3(0.28, 0.20, 0.72), uColorA * 0.72, 0.30);
-    vec3 deepPlumRim = vec3(0.11, 0.04, 0.22);
-
-    vec3 valleyCol = mix(indigoFold * 0.82, violetMid * 0.78, smoothstep(0.22, 0.75, s));
-    vec3 crestCol = mix(pearlWhite, violetMid, smoothstep(0.18, 0.84, s));
-    vec3 vaultCol = mix(valleyCol, crestCol, ridgeMask) * diff;
+    float diff = 0.42 + 0.58 * max(0.0, dot(N, keyDir));
+    float spec = pow(max(0.0, dot(N, normalize(keyDir + V))), 38.0) * 0.58
+               + pow(max(0.0, dot(N, normalize(rimDir + V))), 26.0) * 0.26;
 
     float bioTravel = 0.62 + 0.38 * sin(s * 9.0 - uTime * 2.8);
-    vec3 ribGlowCol = mix(vec3(0.88, 0.70, 1.0), uVeinGlow, 0.42);
-    vaultCol += ribGlowCol * pow(primaryRib, 6.0) * (0.24 + uPulse * 0.52 + uDarkMix * 0.32) * bioTravel * smoothstep(0.16, 0.88, s);
-
-    float ringMuscle = 0.5 + 0.5 * sin(s * 28.0);
-    vaultCol += pearlWhite * (spec * (0.65 + ridgeMask * 0.45) + fineStriation * 0.04 + ringMuscle * 0.03);
-
     float lappetArch = 0.5 + 0.5 * cos(phi * 22.0);
-    float darkRimBand = smoothstep(0.81 - lappetArch * 0.06, 0.97, s);
-    vaultCol = mix(vaultCol, mix(deepPlumRim, indigoFold * 0.45, fresnel * 0.5), darkRimBand * 0.84);
-    vaultCol += mix(vec3(0.84, 0.56, 1.0), uVeinGlow, 0.45) * smoothstep(0.92, 0.99, s) * (0.35 + fresnel * 0.55);
+    float rimBand = smoothstep(0.80 - lappetArch * 0.06, 0.97, s);
+
+    // 1. Light Mode: Semi-Translucent Glacier Aqua -> Soft Periwinkle Silk (#0EA5E9 -> #60A5FA -> #818CF8) + Cerulean Rim (#0284C7)
+    vec3 glacierAqua = vec3(0.055, 0.647, 0.914);     // #0EA5E9
+    vec3 skySilk = vec3(0.376, 0.647, 0.980);         // #60A5FA
+    vec3 softPeriwinkle = vec3(0.506, 0.549, 0.973);  // #818CF8
+    vec3 ceruleanRimCol = vec3(0.008, 0.518, 0.780);  // #0284C7
+
+    vec3 lightCrest = mix(vec3(0.878, 0.949, 0.996), mix(skySilk, uColorC, 0.42), smoothstep(0.16, 0.80, s));
+    vec3 lightValley = mix(glacierAqua, softPeriwinkle, smoothstep(0.20, 0.82, s));
+    vec3 lightVault = mix(lightValley, lightCrest, ridgeMask) * (0.76 + 0.24 * diff);
+    lightVault = mix(lightVault, glacierAqua, pow(primaryRib, 5.0) * (0.24 + uPulse * 0.24) * bioTravel * smoothstep(0.16, 0.84, s));
+    lightVault += vec3(0.94, 0.98, 1.0) * spec * 0.34;
+    lightVault = mix(lightVault, mix(ceruleanRimCol, skySilk, 0.38), rimBand * 0.74);
+
+    // 2. Dark Mode: Luminous Warm Champagne Beige (#F7E4C1 -> #E6C384) inside Royal Sapphire Bell
+    vec3 pearlChampagne = vec3(1.0, 0.97, 0.91);
+    vec3 darkMid = mix(uColorC, uVeinGlow, 0.48);
+    vec3 darkFold = mix(vec3(0.08, 0.15, 0.32), uVeinGlow * 0.76, 0.58);
+    vec3 darkRim = vec3(0.05, 0.11, 0.26);
+
+    vec3 darkValley = mix(darkFold * 0.86, darkMid * 0.84, smoothstep(0.22, 0.75, s));
+    vec3 darkCrest = mix(pearlChampagne, darkMid, smoothstep(0.18, 0.84, s));
+    vec3 darkVault = mix(darkValley, darkCrest, ridgeMask) * diff;
+    darkVault += mix(uColorC, uVeinGlow, 0.54) * pow(primaryRib, 6.0) * (0.42 + uPulse * 0.54) * bioTravel * smoothstep(0.16, 0.88, s);
+    darkVault += pearlChampagne * (spec * (0.62 + ridgeMask * 0.42) + fineStriation * 0.04);
+    darkVault = mix(darkVault, mix(darkRim, darkFold * 0.52, fresnel * 0.55), rimBand * 0.76);
+    darkVault += mix(uColorB, uColorC, 0.45) * smoothstep(0.92, 0.99, s) * (0.34 + fresnel * 0.52);
+
+    vec3 vaultCol = mix(lightVault, darkVault, uDarkMix);
 
     float innerHole = smoothstep(0.14, 0.25, s);
     float outerClip = 1.0 - smoothstep(0.985, 1.0, s);
-    float alpha = innerHole * outerClip * (0.58 + ridgeMask * 0.26 + darkRimBand * 0.24 + fresnel * 0.14);
+    float baseAlpha = mix(0.52, 0.58, uDarkMix);
+    float alpha = innerHole * outerClip * (baseAlpha + ridgeMask * 0.22 + rimBand * 0.20 + fresnel * 0.14);
 
-    gl_FragColor = vec4(vaultCol, clamp(alpha, 0.0, 0.93));
+    gl_FragColor = vec4(vaultCol, clamp(alpha, 0.0, 0.94));
   }
 `;
 
@@ -582,29 +609,34 @@ const ORAL_ARM_FRAGMENT_SHADER = /* glsl */ `
     float travel = 0.5 + 0.5 * sin(t * 8.0 - uTime * 2.1 + vShift * 6.2831);
 
     float pleats = 0.5 + 0.5 * cos(normEdge * 7.8 + sin(t * 20.0 - uTime * 1.25) * 1.15);
-    vec3 pearlWhite = vec3(0.95, 0.97, 1.0);
-    vec3 indigoSilk = mix(uColorB, vec3(0.49, 0.42, 0.96), 0.42);
-
-    vec3 tint = mix(uColorA, indigoSilk, smoothstep(0.06, 0.76, t));
-    tint = mix(tint, uColorC, travel * 0.24 + pleats * 0.22);
-
-    vec3 ribbonBody = mix(
-      mix(tint * 0.82, pearlWhite, mix(0.46, 0.22, uDarkMix)),
-      pearlWhite,
-      (1.0 - normEdge) * mix(0.32, 0.16, uDarkMix) + fresnel * 0.26
-    );
-
     float marginGlow = smoothstep(0.46, 0.94, normEdge);
-    vec3 edgeLume = mix(indigoSilk, uVeinGlow, 0.65);
-    vec3 finalCol = mix(ribbonBody, edgeLume, marginGlow * 0.58 + uPulse * 0.18);
-    finalCol += mix(indigoSilk, uVeinGlow, 0.58) * (0.24 + marginGlow * 0.48 + travel * 0.18 + uPulse * 0.24) * uDarkMix;
+
+    // 1. Light Mode: Semi-Translucent Glacier Aqua -> Soft Periwinkle Silk Ribbons (#0EA5E9 -> #60A5FA -> #818CF8)
+    vec3 glacierAqua = vec3(0.055, 0.647, 0.914);    // #0EA5E9
+    vec3 skySilk = vec3(0.376, 0.647, 0.980);        // #60A5FA
+    vec3 softPeriwinkle = vec3(0.506, 0.549, 0.973); // #818CF8
+    vec3 ceruleanRuffle = vec3(0.008, 0.518, 0.780); // #0284C7
+    vec3 lightSilk = mix(glacierAqua, skySilk, smoothstep(0.06, 0.55, t));
+    lightSilk = mix(lightSilk, softPeriwinkle, smoothstep(0.42, 0.96, t) * 0.72 + (1.0 - pleats) * 0.16);
+    lightSilk = mix(lightSilk, vec3(0.878, 0.949, 0.996), (1.0 - normEdge) * 0.34 + travel * 0.14);
+    vec3 lightCol = mix(lightSilk, mix(ceruleanRuffle, softPeriwinkle, t * 0.55), marginGlow * 0.42 + fresnel * 0.20);
+
+    // 2. Dark Mode: Luminous Warm Champagne Beige (#F7E4C1 -> #E6C384) Silk Ribbons
+    vec3 pearlChampagne = vec3(1.0, 0.97, 0.92);
+    vec3 darkSilk = mix(uColorC, uVeinGlow, smoothstep(0.06, 0.78, t) * 0.68 + (1.0 - pleats) * 0.20);
+    vec3 darkBody = mix(mix(darkSilk * 0.86, pearlChampagne, 0.26), pearlChampagne, (1.0 - normEdge) * 0.22 + fresnel * 0.26);
+    vec3 darkCol = mix(darkBody, uVeinGlow, marginGlow * 0.56 + uPulse * 0.18);
+    darkCol += mix(uColorC, uVeinGlow, 0.56) * (0.28 + marginGlow * 0.50 + travel * 0.20 + uPulse * 0.26);
+
+    vec3 finalCol = mix(lightCol, darkCol, uDarkMix);
 
     float rootFade = smoothstep(0.0, 0.06, t);
-    float tipFade = pow(max(0.0, 1.0 - t), 0.92);
-    float edgeFeather = 1.0 - smoothstep(0.56, 1.0, normEdge);
+    float tipFade = pow(max(0.0, 1.0 - t), 0.90);
+    float edgeFeather = 1.0 - smoothstep(0.58, 1.0, normEdge);
+    float baseAlpha = mix(0.48, 0.44, uDarkMix);
 
-    float alpha = rootFade * tipFade * edgeFeather * (0.42 + fresnel * 0.26 + marginGlow * 0.20 + uPulse * 0.06);
-    gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.82));
+    float alpha = rootFade * tipFade * edgeFeather * (baseAlpha + fresnel * 0.24 + marginGlow * 0.20 + uPulse * 0.06);
+    gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.88));
   }
 `;
 
@@ -630,20 +662,31 @@ const FILAMENT_FRAGMENT_SHADER = /* glsl */ `
     float fresnel = pow(1.0 - ndv, 1.55);
     float shimmer = 0.5 + 0.5 * sin(t * 14.0 - uTime * 2.6 + vShift * 6.2831);
     float bioNodes = pow(0.5 + 0.5 * sin(t * 36.0 - uTime * 3.1 + vShift * 12.0), 4.0);
-
-    vec3 coreTint = mix(uColorA, uColorB, smoothstep(0.0, 0.78, t));
-    vec3 rimHalo = mix(coreTint, uVeinGlow, 0.62 + shimmer * 0.25);
     float edgeRim = smoothstep(0.24, 0.92, edgeDist);
 
-    vec3 finalCol = mix(mix(coreTint, vec3(0.98, 0.99, 1.0), 0.34), rimHalo, edgeRim);
-    finalCol += uVeinGlow * (0.34 + fresnel * 0.62 + edgeRim * 0.42 + bioNodes * 0.36 + uPulse * 0.32) * (0.42 + 0.58 * uDarkMix);
+    // 1. Light Mode: Crystal Glacier Aqua (#0EA5E9) -> Sky (#60A5FA) -> Soft Periwinkle (#818CF8) Filaments
+    vec3 glacierRoot = vec3(0.055, 0.647, 0.914);    // #0EA5E9
+    vec3 skyMid = vec3(0.376, 0.647, 0.980);         // #60A5FA
+    vec3 periwinkleTip = vec3(0.506, 0.549, 0.973);  // #818CF8
+    vec3 lightFilament = mix(glacierRoot, skyMid, smoothstep(0.04, 0.46, t));
+    lightFilament = mix(lightFilament, periwinkleTip, smoothstep(0.44, 0.95, t) * 0.78);
+    lightFilament = mix(lightFilament, vec3(0.780, 0.824, 0.996), bioNodes * 0.34 + shimmer * 0.14);
+
+    // 2. Dark Mode: Royal Sapphire Root -> Warm Champagne Bioluminescent Filaments (#F7E4C1 -> #E6C384)
+    vec3 darkCore = mix(uColorB, uColorC, smoothstep(0.0, 0.42, t));
+    darkCore = mix(darkCore, uVeinGlow, smoothstep(0.35, 0.92, t));
+    vec3 darkFilament = mix(mix(darkCore, vec3(1.0, 0.98, 0.93), 0.28), uVeinGlow, edgeRim * 0.65);
+    darkFilament += mix(uColorC, uVeinGlow, 0.55) * (0.34 + fresnel * 0.58 + edgeRim * 0.38 + bioNodes * 0.36 + uPulse * 0.30);
+
+    vec3 finalCol = mix(lightFilament, darkFilament, uDarkMix);
 
     float rootFade = smoothstep(0.0, 0.03, t);
-    float tipFade = pow(max(0.0, 1.0 - t), 0.76);
+    float tipFade = pow(max(0.0, 1.0 - t), 0.74);
     float edgeFeather = 1.0 - smoothstep(0.62, 1.0, edgeDist);
+    float baseAlpha = mix(0.58, 0.58, uDarkMix);
 
-    float alpha = rootFade * tipFade * edgeFeather * (0.58 + fresnel * 0.28 + bioNodes * 0.1 + uPulse * 0.1);
-    gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.92));
+    float alpha = rootFade * tipFade * edgeFeather * (baseAlpha + fresnel * 0.24 + bioNodes * 0.10 + uPulse * 0.08);
+    gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.94));
   }
 `;
 
@@ -1099,6 +1142,7 @@ function createStaticChainBatch(
     fragmentShader,
     transparent: true,
     depthWrite: false,
+    blending: THREE.NormalBlending,
     side: THREE.DoubleSide,
   });
 
@@ -1324,39 +1368,53 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
              float fresnel = pow(1.0 - ndv, 2.0);
 
              float domeGrad = clamp(radialU * 0.78 + (1.0 - ndv) * 0.28, 0.0, 1.0);
-             vec3 crystalTint = mix(uColorA, uColorB, smoothstep(0.18, 0.9, domeGrad));
-             crystalTint = mix(crystalTint, uColorC, fresnel * 0.36);
-
-             vec3 rainbow = 0.56 + 0.44 * cos(6.28318 * (fresnel * 1.15 + radialU * 0.45 + vec3(0.0, 0.33, 0.67)));
-             float dispersionWeight = mix(0.24, 0.62, uDiamondMix) * fresnel;
-
-             float tintDepth = mix(0.62, 0.22, uDiamondMix);
-             vec3 crystalCol = gl_FragColor.rgb * mix(vec3(1.0), mix(vec3(0.95), crystalTint * 1.14, 0.85), tintDepth);
-
-             float transLuma = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
-             float lightCore = 0.12 * smoothstep(0.1, 0.9, transLuma);
-             float darkBioCore = (0.28 + fresnel * 0.42 + (1.0 - radialU) * 0.16) * uDarkMix;
-             crystalCol += crystalTint * (lightCore * (1.0 - uDarkMix * 0.5) + darkBioCore) * (1.0 - uDiamondMix * 0.45);
-
-             float canalSurfaceMask = mix(0.46, 1.0, vOuterMask);
+             float canalSurfaceMask = mix(0.54, 1.0, vOuterMask);
              float canalTravel = 0.54 + 0.46 * sin(radialU * 8.2 - uTime * 3.15);
              float pulseSurge = smoothstep(0.05, 0.95, uPulse);
-             vec3 veinColor = mix(uVeinGlow, vec3(0.94, 0.99, 1.0), mix(0.40, 0.26, uDarkMix) + pulseSurge * 0.22);
-             float canalGain = (0.24 + uDarkMix * 0.44 + pulseSurge * (0.48 + uDarkMix * 0.46)) * canalTravel;
-             crystalCol += veinColor * veinGlow * canalGain * canalSurfaceMask;
-
-             crystalCol = mix(crystalCol, mix(crystalTint, rainbow, 0.52), rimHalo * (0.28 + uDarkMix * 0.26 + pulseSurge * 0.16) * canalSurfaceMask);
-             crystalCol += veinColor * rimHalo * (0.14 + pulseSurge * 0.34) * uDarkMix * canalSurfaceMask;
-             crystalCol += rainbow * dispersionWeight * vOuterMask * (0.58 + uDarkMix * 0.36);
-             crystalCol += vec3(0.96, 0.98, 1.0) * (flute - 0.5) * 0.04 * vOuterMask;
 
              vec3 lDir1 = normalize(vec3(-0.32, 0.82, 0.48));
              vec3 lDir2 = normalize(vec3(0.48, 0.62, 0.62));
-             float specArc = pow(max(0.0, dot(bN, normalize(lDir1 + bV))), 48.0) * 0.52
-                           + pow(max(0.0, dot(bN, normalize(lDir2 + bV))), 64.0) * 0.32;
-             crystalCol += mix(vec3(1.0), uVeinGlow, uDarkMix * 0.45) * specArc * (1.0 - uDarkMix * 0.42) * vOuterMask;
+             float specArc = pow(max(0.0, dot(bN, normalize(lDir1 + bV))), 54.0) * 0.52
+                           + pow(max(0.0, dot(bN, normalize(lDir2 + bV))), 72.0) * 0.34;
 
-             gl_FragColor.rgb = crystalCol;
+             // 1. LIGHT MODE: Crystal-Clear Sky Sapphire & Cerulean Water Droplet (#38BDF8 -> #2563EB)
+             //    + Crisp Turquoise-Cerulean Fresnel Rim (#0284C7) + Soft Periwinkle Nacre (#C7D2FE)
+             vec3 skySapphire = mix(vec3(0.220, 0.741, 0.973), uColorA, 0.45); // #38BDF8
+             vec3 ceruleanDeep = mix(vec3(0.145, 0.388, 0.922), uColorB, 0.45); // #2563EB
+             vec3 fresnelCerulean = vec3(0.008, 0.518, 0.780); // #0284C7
+             vec3 nacrePeriwinkle = vec3(0.780, 0.824, 0.996); // #C7D2FE
+             vec3 lightBellTint = mix(skySapphire, ceruleanDeep, smoothstep(0.14, 0.88, domeGrad));
+
+             vec3 lightGlass = gl_FragColor.rgb * mix(vec3(0.96, 0.99, 1.0), mix(vec3(0.84, 0.94, 1.0), lightBellTint * 1.12, 0.68), 0.36 + radialU * 0.24);
+             lightGlass = mix(lightGlass, lightBellTint, 0.18 + fresnel * 0.22);
+             lightGlass = mix(lightGlass, nacrePeriwinkle, (0.5 + 0.5 * sin(6.28318 * (fresnel * 1.05 + radialU * 0.38))) * fresnel * 0.32 * vOuterMask);
+             lightGlass = mix(lightGlass, fresnelCerulean, clamp(fresnel * 0.58 + rimHalo * 0.22, 0.0, 0.72) * vOuterMask);
+             // Delicate Glacier Aqua -> Soft Periwinkle inner sub-canals
+             vec3 lightAquaVein = mix(vec3(0.055, 0.647, 0.914), vec3(0.506, 0.549, 0.973), radialU);
+             lightGlass = mix(lightGlass, mix(lightAquaVein, nacrePeriwinkle, 0.35), (1.0 - vOuterMask) * (0.20 + pulseSurge * 0.12));
+             lightGlass = mix(lightGlass, mix(fresnelCerulean, lightAquaVein, 0.58), veinGlow * (0.28 + pulseSurge * 0.22) * canalTravel * canalSurfaceMask);
+             lightGlass += vec3(1.0) * specArc * 0.46 * vOuterMask;
+
+             // 2. DARK MODE: Royal Sapphire (#3B82F6) & Ice Cyan (#38BDF8) Dome + Warm Champagne (#F7E4C1 -> #E6C384) Veins
+             vec3 darkBellTint = mix(uColorA, uColorB, smoothstep(0.14, 0.88, domeGrad));
+             darkBellTint = mix(darkBellTint, uColorC, (1.0 - vOuterMask) * 0.32);
+             vec3 darkDichroic = mix(uColorB, uColorC, 0.5 + 0.5 * sin(6.28318 * (fresnel * 1.05 + radialU * 0.42)));
+             float dispersionWeight = mix(0.24, 0.62, uDiamondMix) * fresnel;
+             float tintDepth = mix(0.62, 0.22, uDiamondMix);
+
+             vec3 darkGlass = gl_FragColor.rgb * mix(vec3(1.0), mix(vec3(0.95), darkBellTint * 1.16, 0.86), tintDepth);
+             darkGlass += darkBellTint * (0.30 + fresnel * 0.46 + (1.0 - radialU) * 0.16) * (1.0 - uDiamondMix * 0.42);
+             vec3 darkChampagneVein = mix(uColorC, uVeinGlow, 0.50);
+             vec3 darkVeinCol = mix(darkChampagneVein, vec3(1.0, 0.98, 0.92), 0.24 + pulseSurge * 0.24);
+             float canalGain = (0.68 + pulseSurge * 0.92) * canalTravel;
+             darkGlass += darkVeinCol * veinGlow * canalGain * canalSurfaceMask;
+             darkGlass = mix(darkGlass, mix(darkBellTint, darkDichroic, 0.48), rimHalo * (0.48 + pulseSurge * 0.16) * canalSurfaceMask);
+             darkGlass += darkVeinCol * rimHalo * (0.16 + pulseSurge * 0.30) * canalSurfaceMask;
+             darkGlass += darkDichroic * dispersionWeight * vOuterMask * 0.88;
+             darkGlass += vec3(0.94, 0.98, 1.0) * (flute - 0.5) * 0.04 * vOuterMask;
+             darkGlass += mix(vec3(1.0), uColorB, 0.32) * specArc * 0.62 * vOuterMask;
+
+             gl_FragColor.rgb = mix(lightGlass, darkGlass, uDarkMix);
            }`
         );
     },
@@ -1367,9 +1425,10 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
-          uColorA: { value: new THREE.Color('#38BDF8') },
-          uColorB: { value: new THREE.Color('#818CF8') },
-          uVeinGlow: { value: new THREE.Color('#7DD3FC') },
+          uColorA: { value: new THREE.Color('#3B82F6') },
+          uColorB: { value: new THREE.Color('#38BDF8') },
+          uColorC: { value: new THREE.Color('#F7E4C1') },
+          uVeinGlow: { value: new THREE.Color('#E6C384') },
           uDarkMix: { value: useLabStore.getState().theme === 'dark' ? 1.0 : 0.0 },
           uTime: { value: 0 },
         },
@@ -1377,6 +1436,7 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
         fragmentShader: MANUBRIUM_FRAGMENT,
         transparent: true,
         depthWrite: false,
+        blending: THREE.NormalBlending,
         side: THREE.DoubleSide,
       }),
     []
@@ -1386,9 +1446,10 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
-          uColorA: { value: new THREE.Color('#38BDF8') },
-          uColorB: { value: new THREE.Color('#818CF8') },
-          uVeinGlow: { value: new THREE.Color('#7DD3FC') },
+          uColorA: { value: new THREE.Color('#3B82F6') },
+          uColorB: { value: new THREE.Color('#38BDF8') },
+          uColorC: { value: new THREE.Color('#F7E4C1') },
+          uVeinGlow: { value: new THREE.Color('#E6C384') },
           uDarkMix: { value: useLabStore.getState().theme === 'dark' ? 1.0 : 0.0 },
           uPulse: { value: 0 },
           uTime: { value: 0 },
@@ -1401,6 +1462,7 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
         fragmentShader: SUB_UMBRELLA_FRAGMENT,
         transparent: true,
         depthWrite: false,
+        blending: THREE.NormalBlending,
         side: THREE.DoubleSide,
       }),
     []
@@ -1462,7 +1524,7 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
     const { mouse, isHolding, scrollVelocity, labParams, theme, introPhase } = useLabStore.getState();
-    const preset = CRYSTAL_PRESETS[labParams.colorPreset];
+    const preset = getActivePresetPalette(CRYSTAL_PRESETS[labParams.colorPreset], theme);
 
     smoothDark.current = THREE.MathUtils.damp(smoothDark.current, theme === 'dark' ? 1 : 0, 4.8, dt);
 
@@ -1702,6 +1764,11 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
       const mat = canopyMatRef.current;
       mat.ior = smoothIor.current;
       mat.roughness = smoothRoughness.current;
+      if (isMobile) {
+        mat.opacity = THREE.MathUtils.lerp(0.78, 0.78, smoothDark.current);
+      } else {
+        mat.attenuationDistance = THREE.MathUtils.lerp(1.48, 1.55, smoothDark.current);
+      }
       if ('chromaticAberration' in mat) {
         mat.chromaticAberration = smoothDispersion.current;
       }
@@ -1754,12 +1821,14 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
     }
     (manubriumMat.uniforms.uColorA.value as THREE.Color).lerp(cPrimary.current, colorAlpha);
     (manubriumMat.uniforms.uColorB.value as THREE.Color).lerp(cSecondary.current, colorAlpha);
+    (manubriumMat.uniforms.uColorC.value as THREE.Color).lerp(cTertiary.current, colorAlpha);
     (manubriumMat.uniforms.uVeinGlow.value as THREE.Color).lerp(cVeinGlow.current, colorAlpha);
     manubriumMat.uniforms.uDarkMix.value = smoothDark.current;
     manubriumMat.uniforms.uTime.value = t;
 
     (subUmbrellaMat.uniforms.uColorA.value as THREE.Color).lerp(cPrimary.current, colorAlpha);
     (subUmbrellaMat.uniforms.uColorB.value as THREE.Color).lerp(cSecondary.current, colorAlpha);
+    (subUmbrellaMat.uniforms.uColorC.value as THREE.Color).lerp(cTertiary.current, colorAlpha);
     (subUmbrellaMat.uniforms.uVeinGlow.value as THREE.Color).lerp(cVeinGlow.current, colorAlpha);
     subUmbrellaMat.uniforms.uDarkMix.value = smoothDark.current;
     subUmbrellaMat.uniforms.uPulse.value = pulseNorm;
@@ -1840,22 +1909,22 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
               canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
             }}
             onBeforeCompile={handleCanopyBeforeCompile}
-            customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v5-gpu-mobile'}
+            customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v8-aqua-periwinkle-mobile'}
             bumpMap={veinAtlas.bumpTex}
             bumpScale={0.012}
             transparent
-            opacity={0.62}
+            opacity={0.78}
             depthWrite={false}
             ior={1.38}
-            roughness={0.05}
+            roughness={0.12}
             metalness={0.04}
-            clearcoat={0.85}
-            clearcoatRoughness={0.06}
-            iridescence={1}
+            clearcoat={1.0}
+            clearcoatRoughness={0.08}
+            iridescence={1.0}
             iridescenceIOR={1.4}
             iridescenceThicknessRange={[160, 560]}
-            color="#BAE6FD"
-            envMapIntensity={0.72}
+            color="#DBEAFE"
+            envMapIntensity={0.78}
           />
         ) : (
           <MeshTransmissionMaterial
@@ -1863,7 +1932,7 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
               canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
             }}
             onBeforeCompile={handleCanopyBeforeCompile}
-            customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v5-gpu'}
+            customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v8-aqua-periwinkle'}
             bumpMap={veinAtlas.bumpTex}
             bumpScale={0.012}
             transmission={1}
@@ -1884,7 +1953,7 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
             iridescenceIOR={1.4}
             iridescenceThicknessRange={[160, 560]}
             attenuationDistance={1.6}
-            attenuationColor="#BAE6FD"
+            attenuationColor="#60A5FA"
             color="#FFFFFF"
             envMapIntensity={0.58}
           />
