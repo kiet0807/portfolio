@@ -1,88 +1,54 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import {
-  Bloom,
-  ChromaticAberration,
-  EffectComposer,
-  ToneMapping,
-} from '@react-three/postprocessing';
-import {
-  ToneMappingMode,
-  type BloomEffect,
-  type ChromaticAberrationEffect,
-} from 'postprocessing';
+import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing';
+import { ToneMappingMode, type BloomEffect } from 'postprocessing';
 import * as THREE from 'three';
 import { useLabStore } from '../../store/useLabStore';
 
 interface PostEffectsProps {
   isMobile: boolean;
+  lowQuality?: boolean;
 }
 
-const INITIAL_CA_OFFSET = new THREE.Vector2(0.00024, 0.00024);
-
-export function PostEffects({ isMobile }: PostEffectsProps) {
-  const caRef = useRef<ChromaticAberrationEffect | null>(null);
+export function PostEffects({ isMobile: _isMobile, lowQuality = false }: PostEffectsProps) {
   const bloomRef = useRef<BloomEffect | null>(null);
-
-  const smoothOffset = useRef(0.00024);
   const smoothDark = useRef(useLabStore.getState().theme === 'dark' ? 1 : 0);
   const lastShockwaveRef = useRef(0);
   const shockFlashRef = useRef(0);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    const { isHolding, labParams, theme, shockwaveTick, introPhase } = useLabStore.getState();
+    const { theme, shockwaveTick } = useLabStore.getState();
 
     if (shockwaveTick !== lastShockwaveRef.current) {
       lastShockwaveRef.current = shockwaveTick;
       shockFlashRef.current = 1.0;
     }
     shockFlashRef.current = THREE.MathUtils.damp(shockFlashRef.current, 0, 3.2, dt);
-
     smoothDark.current = THREE.MathUtils.damp(smoothDark.current, theme === 'dark' ? 1 : 0, 4.5, dt);
-    const dark = smoothDark.current;
-    const dollyBoost = introPhase === 'dolly' ? 0.0014 : 0;
-
-    const targetShift =
-      0.00018 +
-      labParams.chromaticAberration * 0.00072 +
-      (isHolding ? 0.0014 : 0) +
-      shockFlashRef.current * 0.0028 +
-      dollyBoost;
-
-    smoothOffset.current = THREE.MathUtils.damp(smoothOffset.current, targetShift, 6.5, dt);
-
-    if (caRef.current) {
-      caRef.current.offset.set(smoothOffset.current, smoothOffset.current * 0.85);
-    }
 
     if (bloomRef.current) {
-      // Smoothly elevate glowing crystal & jellyfish bioluminescence in Obsidian Aurora Dark Mode
-      // without ever blowing out into muddy white clipping!
+      const dark = smoothDark.current;
+      const qualityScale = lowQuality ? 0.65 : 1.0;
       bloomRef.current.intensity =
-        THREE.MathUtils.lerp(0.22, 0.56, dark) + shockFlashRef.current * 0.35;
+        (THREE.MathUtils.lerp(0.22, 0.52, dark) + shockFlashRef.current * 0.32) * qualityScale;
       bloomRef.current.luminanceMaterial.threshold = THREE.MathUtils.lerp(0.95, 0.68, dark);
     }
   });
 
+  // Zero-MSAA, half-res 3-level mipmapBlur Bloom + Neutral ToneMapping (statically mounted: 0 shader recompiles!)
   return (
-    <EffectComposer multisampling={isMobile ? 0 : 2} enableNormalPass={false}>
+    <EffectComposer multisampling={0} enableNormalPass={false}>
       <Bloom
         ref={(instance) => {
           bloomRef.current = instance as unknown as BloomEffect | null;
         }}
         mipmapBlur
+        levels={3}
+        resolutionScale={0.5}
         luminanceThreshold={0.68}
         luminanceSmoothing={0.32}
-        intensity={0.56}
-      />
-      <ChromaticAberration
-        ref={(instance) => {
-          caRef.current = instance as unknown as ChromaticAberrationEffect | null;
-        }}
-        offset={INITIAL_CA_OFFSET}
-        radialModulation
-        modulationOffset={0.42}
+        intensity={0.52}
       />
       <ToneMapping mode={ToneMappingMode.NEUTRAL} />
     </EffectComposer>

@@ -6,6 +6,7 @@ import { jellyfishLivePos } from './FlowCreature';
 
 const TEX_WIDTH = 3072;
 const TEX_HEIGHT = 768;
+const NO_RAYCAST = () => null;
 
 interface BandAtlas {
   primaryTex: THREE.CanvasTexture;
@@ -326,6 +327,7 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
         position={[0, 0.28, -2.4]}
         material={upperMat}
         frustumCulled={false}
+        raycast={NO_RAYCAST}
       >
         <planeGeometry args={[planeWidth, planeHeight]} />
       </mesh>
@@ -335,6 +337,7 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
         position={[0, -0.82, -2.75]}
         material={lowerMat}
         frustumCulled={false}
+        raycast={NO_RAYCAST}
       >
         <planeGeometry args={[planeWidth * 0.92, planeHeight * 0.85]} />
       </mesh>

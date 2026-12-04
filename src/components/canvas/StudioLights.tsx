@@ -8,6 +8,8 @@ interface StudioLightsProps {
   isMobile: boolean;
 }
 
+const NO_RAYCAST = () => null;
+
 const ENV_DOME_VERTEX = /* glsl */ `
   varying vec3 vWorldDir;
   void main() {
@@ -154,9 +156,9 @@ export function StudioLights({ isMobile }: StudioLightsProps) {
         color="#E879F9"
       />
 
-      <Environment resolution={isMobile ? 64 : 256} frames={1}>
-        <mesh scale={40} material={domeMaterial}>
-          <sphereGeometry args={[1, 48, 32]} />
+      <Environment resolution={isMobile ? 64 : 128} frames={1}>
+        <mesh scale={40} material={domeMaterial} raycast={NO_RAYCAST}>
+          <sphereGeometry args={[1, 32, 24]} />
         </mesh>
       </Environment>
     </>

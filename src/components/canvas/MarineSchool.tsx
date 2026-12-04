@@ -7,6 +7,7 @@ import { jellyfishLivePos } from './FlowCreature';
 
 const DESKTOP_FISH_COUNT = 22;
 const MOBILE_FISH_COUNT = 12;
+const NO_RAYCAST = () => null;
 
 interface FishSpec {
   bandRadius: number;
@@ -85,11 +86,11 @@ function createAerodynamicFishGeometry(): THREE.BufferGeometry {
   };
 
   // -------------------------------------------------------------------------
-  // 1. Smooth High-Res Organic Fusiform Body (nose z = +0.54 -> peduncle z = -0.44)
-  //    C∞ continuous rounded snout & back arch, zero low-poly facets or kinks!
+  // 1. Smooth Organic Fusiform Body (nose z = +0.54 -> peduncle z = -0.44)
+  //    Optimized 20 × 14 mesh (~64% fewer tris across 22 instanced fish, silky curved silhouette!)
   // -------------------------------------------------------------------------
-  const rings = 34;
-  const segs = 24;
+  const rings = 20;
+  const segs = 14;
   const zNose = 0.54;
   const zPeduncle = -0.44;
   const bodyStartIdx = 0;
@@ -181,9 +182,9 @@ function createAerodynamicFishGeometry(): THREE.BufferGeometry {
   };
 
   // -------------------------------------------------------------------------
-  // 2. Soft Crescent Forked Caudal (Tail) Fin (z = -0.40 -> -0.92, 14x16 smooth mesh)
+  // 2. Soft Crescent Forked Caudal (Tail) Fin (z = -0.40 -> -0.92, 8x10 smooth mesh)
   // -------------------------------------------------------------------------
-  addFinGrid(14, 16, (u, v) => {
+  addFinGrid(8, 10, (u, v) => {
     const sy = (v - 0.5) * 2.0; // -1 .. +1
     const absSy = Math.abs(sy);
 
@@ -199,9 +200,9 @@ function createAerodynamicFishGeometry(): THREE.BufferGeometry {
   });
 
   // -------------------------------------------------------------------------
-  // 3. Flowing Swept Dorsal Crest Fin (y > 0, z = +0.18 -> -0.34, 12x6 smooth mesh)
+  // 3. Flowing Swept Dorsal Crest Fin (y > 0, z = +0.18 -> -0.34, 6x4 smooth mesh)
   // -------------------------------------------------------------------------
-  addFinGrid(12, 6, (u, v) => {
+  addFinGrid(6, 4, (u, v) => {
     const zRoot = THREE.MathUtils.lerp(0.18, -0.30, u);
     const sweepBack = Math.pow(v, 1.15) * (0.16 + u * 0.11);
     const z = zRoot - sweepBack;
@@ -214,9 +215,9 @@ function createAerodynamicFishGeometry(): THREE.BufferGeometry {
   });
 
   // -------------------------------------------------------------------------
-  // 4. Delicate Ventral / Anal Ribbon Fin (y < 0, z = -0.05 -> -0.38, 8x4 smooth mesh)
+  // 4. Delicate Ventral / Anal Ribbon Fin (y < 0, z = -0.05 -> -0.38, 5x3 smooth mesh)
   // -------------------------------------------------------------------------
-  addFinGrid(8, 4, (u, v) => {
+  addFinGrid(5, 3, (u, v) => {
     const zRoot = THREE.MathUtils.lerp(-0.05, -0.35, u);
     const z = zRoot - Math.pow(v, 1.15) * 0.095;
     const baseY = -0.102 * (1 - u * 0.62);
@@ -227,10 +228,10 @@ function createAerodynamicFishGeometry(): THREE.BufferGeometry {
   });
 
   // -------------------------------------------------------------------------
-  // 5. Thin Sweeping Hydrofoil Pectoral Fins (Left & Right, 10x6 smooth mesh)
+  // 5. Thin Sweeping Hydrofoil Pectoral Fins (Left & Right, 6x4 smooth mesh)
   // -------------------------------------------------------------------------
   for (const side of [-1, 1] as const) {
-    addFinGrid(10, 6, (u, v) => {
+    addFinGrid(6, 4, (u, v) => {
       const tipTaper = 1.0 - Math.pow(v, 1.2) * 0.34;
       const wingSpan = 0.29 * Math.sin(u * Math.PI * 0.5) * tipTaper;
       const x = side * (0.068 + wingSpan);
@@ -958,6 +959,7 @@ export function MarineSchool({ isMobile }: { isMobile: boolean }) {
       ref={meshRef}
       args={[geometry, material, count]}
       frustumCulled={false}
+      raycast={NO_RAYCAST}
       renderOrder={3}
     />
   );

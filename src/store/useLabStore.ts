@@ -234,6 +234,17 @@ if (typeof document !== 'undefined') {
   syncDocumentTheme('dark');
 }
 
+// Lightweight zero-React-re-render listener channel ONLY for LeftSpatialNav's GPU scaleY laser beam!
+type ScrollProgressListener = (progress: number) => void;
+const scrollProgressListeners = new Set<ScrollProgressListener>();
+
+export function subscribeScrollProgress(listener: ScrollProgressListener): () => void {
+  scrollProgressListeners.add(listener);
+  return () => {
+    scrollProgressListeners.delete(listener);
+  };
+}
+
 export const useLabStore = create<LabStoreState>((set, get) => ({
   lang: 'en',
   theme: 'dark',
@@ -308,14 +319,22 @@ export const useLabStore = create<LabStoreState>((set, get) => ({
       introReplayTick: state.introReplayTick + 1,
     })),
 
-  setScrollState: (rawProgress, scrollVelocity) =>
-    set({
-      scrollProgress: Math.max(0, Math.min(1, rawProgress)),
-      scrollVelocity,
-    }),
+  // Zero-GC in-place scroll telemetry: NEVER wakes React/Zustand subscribers on scroll ticks!
+  // Only notifies LeftSpatialNav's direct DOM ref `scaleY(...)` listener.
+  setScrollState: (rawProgress, scrollVelocity) => {
+    const state = get();
+    const clamped = Math.max(0, Math.min(1, rawProgress));
+    const changed = state.scrollProgress !== clamped;
+    state.scrollProgress = clamped;
+    state.scrollVelocity = scrollVelocity;
+    if (changed) {
+      scrollProgressListeners.forEach((cb) => cb(clamped));
+    }
+  },
 
   setActiveSection: (activeSection) =>
     set((state) => {
+      if (state.activeSection === activeSection) return state;
       const nextPreset =
         state.hoveredColorPreset ??
         state.manualColorPreset ??

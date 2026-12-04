@@ -43,19 +43,26 @@ export function initSmoothScroll(): () => void {
   }
 
   let lenisEventSeq = 0;
+  let cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+  const updateCachedMaxScroll = () => {
+    cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  };
+
+  window.addEventListener('resize', updateCachedMaxScroll, { passive: true });
+  ScrollTrigger.addEventListener('refresh', updateCachedMaxScroll);
 
   const syncFromWindow = (velocity = 0) => {
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const y = window.scrollY || document.documentElement.scrollTop || 0;
-    useLabStore.getState().setScrollState(y / maxScroll, velocity);
+    useLabStore.getState().setScrollState(y / cachedMaxScroll, velocity);
   };
 
   if (lenis) {
     lenis.on('scroll', (event: Lenis) => {
       lenisEventSeq += 1;
       ScrollTrigger.update();
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      useLabStore.getState().setScrollState(event.scroll / maxScroll, event.velocity);
+      const limit = event.limit > 0 ? event.limit : cachedMaxScroll;
+      useLabStore.getState().setScrollState(event.scroll / limit, event.velocity);
     });
   }
 
@@ -118,6 +125,8 @@ export function initSmoothScroll(): () => void {
     sectionTriggers.forEach((st) => st.kill());
     destroyChoreography();
     window.removeEventListener('scroll', onNativeScroll);
+    window.removeEventListener('resize', updateCachedMaxScroll);
+    ScrollTrigger.removeEventListener('refresh', updateCachedMaxScroll);
     if (lenis) {
       gsap.ticker.remove(tickerCallback);
       lenis.destroy();

@@ -1,4 +1,5 @@
-import { Component, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Component, Suspense, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useLabStore } from '../../store/useLabStore';
@@ -10,6 +11,50 @@ import { Kinetic3DText } from './Kinetic3DText';
 import { MarineSchool } from './MarineSchool';
 import { PostEffects } from './PostEffects';
 import { StudioLights } from './StudioLights';
+
+interface PerfDiagSnapshot {
+  calls: number;
+  triangles: number;
+  dpr: number;
+  lowQuality: boolean;
+  fpsEstimate: number;
+  useFrameAvgMs: number;
+  useFrameMaxMs: number;
+}
+
+const _frameTimer = {
+  t0: 0,
+  sumMs: 0,
+  maxMs: 0,
+  samples: 0,
+  lastAvgMs: 0,
+  lastMaxMs: 0,
+};
+
+function UseFrameTimerStart() {
+  useFrame(() => {
+    _frameTimer.t0 = performance.now();
+  });
+  return null;
+}
+
+function UseFrameTimerEnd() {
+  useFrame(() => {
+    if (_frameTimer.t0 > 0) {
+      const dtMs = performance.now() - _frameTimer.t0;
+      _frameTimer.sumMs += dtMs;
+      if (dtMs > _frameTimer.maxMs) _frameTimer.maxMs = dtMs;
+      _frameTimer.samples += 1;
+    }
+  });
+  return null;
+}
+
+declare global {
+  interface Window {
+    __PERF_DIAG__?: PerfDiagSnapshot;
+  }
+}
 
 const _darkBgColor = new THREE.Color('#050814');
 const _lightBgColor = new THREE.Color('#F8FAFF');
@@ -44,6 +89,65 @@ function ThemeAtmosphereController() {
   return <fog attach="fog" args={['#050814', 11, 30]} />;
 }
 
+/**
+ * Syncs native renderer toneMapping whenever PostEffects toggles dynamically in adaptive lowQuality mode,
+ * publishes lightweight `window.__PERF_DIAG__` snapshots every 500ms, and enforces the <52 FPS adaptive guard.
+ */
+function AdaptivePerfGuard({
+  lowQuality,
+  onLowFps,
+}: {
+  lowQuality: boolean;
+  onLowFps: () => void;
+}) {
+  const { gl } = useThree();
+  const accumTime = useRef(0);
+  const accumFrames = useRef(0);
+  const below52Streak = useRef(0);
+
+  useFrame((_, delta) => {
+    accumTime.current += delta;
+    accumFrames.current += 1;
+
+    if (accumTime.current >= 0.5) {
+      const fps = accumFrames.current / Math.max(0.001, accumTime.current);
+      if (_frameTimer.samples > 0) {
+        _frameTimer.lastAvgMs = _frameTimer.sumMs / _frameTimer.samples;
+        _frameTimer.lastMaxMs = _frameTimer.maxMs;
+        _frameTimer.sumMs = 0;
+        _frameTimer.maxMs = 0;
+        _frameTimer.samples = 0;
+      }
+      if (typeof window !== 'undefined') {
+        window.__PERF_DIAG__ = {
+          calls: gl.info.render.calls,
+          triangles: gl.info.render.triangles,
+          dpr: Number(gl.getPixelRatio().toFixed(2)),
+          lowQuality,
+          fpsEstimate: Number(fps.toFixed(1)),
+          useFrameAvgMs: Number(_frameTimer.lastAvgMs.toFixed(3)),
+          useFrameMaxMs: Number(_frameTimer.lastMaxMs.toFixed(3)),
+        };
+      }
+
+      if (!lowQuality && fps < 52 && useLabStore.getState().introPhase === 'done') {
+        below52Streak.current += 1;
+        if (below52Streak.current >= 4) {
+          below52Streak.current = 0;
+          onLowFps();
+        }
+      } else {
+        below52Streak.current = 0;
+      }
+
+      accumTime.current = 0;
+      accumFrames.current = 0;
+    }
+  });
+
+  return null;
+}
+
 function SceneWarmupSignal({ isMobile }: { isMobile: boolean }) {
   const { gl, scene, camera } = useThree();
   const framesRef = useRef(0);
@@ -53,8 +157,6 @@ function SceneWarmupSignal({ isMobile }: { isMobile: boolean }) {
   useFrame(() => {
     if (signaledRef.current) return;
     framesRef.current += 1;
-    // Precompile mounted WebGL shaders once on Desktop during CinematicIntro;
-    // skip synchronous full-scene gl.compile on iOS/mobile to avoid WebKit GPU watchdog spikes!
     if (!isMobile && !compiledRef.current && framesRef.current >= 2) {
       compiledRef.current = true;
       try {
@@ -148,14 +250,21 @@ function detectWebGLSupport(): boolean {
 }
 
 export function Scene() {
-  // Detect mobile/iOS synchronously on first render so iPhone NEVER mounts Desktop FBOs then double-allocates!
   const [isMobile, setIsMobile] = useState(() => detectMobileDevice());
   const [webglSupported] = useState(() => detectWebGLSupport());
   const [contextLost, setContextLost] = useState(false);
+  const [adaptiveDpr, setAdaptiveDpr] = useState<[number, number] | number>(() =>
+    detectMobileDevice() ? [1, 1.2] : [1, 1.35]
+  );
+  const [lowQuality, setLowQuality] = useState(false);
   const cleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    const updateViewport = () => setIsMobile(detectMobileDevice());
+    const updateViewport = () => {
+      const mob = detectMobileDevice();
+      setIsMobile(mob);
+      setAdaptiveDpr(mob ? [1, 1.2] : [1, 1.35]);
+    };
     window.addEventListener('resize', updateViewport);
     return () => {
       window.removeEventListener('resize', updateViewport);
@@ -164,7 +273,16 @@ export function Scene() {
     };
   }, []);
 
-  // Safe graceful fallback for In-App WebViews (Zalo / Messenger / LinkedIn) where WebGL is disabled
+  const handleDecline = useCallback(() => {
+    setAdaptiveDpr(1);
+    setLowQuality(true);
+  }, []);
+
+  const handleIncline = useCallback(() => {
+    setAdaptiveDpr(isMobile ? [1, 1.2] : [1, 1.35]);
+    setLowQuality(false);
+  }, [isMobile]);
+
   if (!webglSupported) {
     return <DualThemeFallback />;
   }
@@ -173,13 +291,13 @@ export function Scene() {
     <WebGLErrorBoundary>
       {contextLost && <DualThemeFallback />}
       <div
-        className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden ${
+        className={`pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden ${
           contextLost ? 'invisible' : ''
         }`}
         aria-hidden="true"
       >
         <Canvas
-          dpr={isMobile ? [1, 1.25] : [1, 1.5]}
+          dpr={adaptiveDpr}
           performance={{ min: isMobile ? 0.65 : 0.75 }}
           camera={{ position: [1.32, 0.82, 1.5], fov: 68, near: 0.1, far: 60 }}
           onCreated={({ gl }) => {
@@ -199,7 +317,8 @@ export function Scene() {
             };
           }}
           gl={{
-            antialias: isMobile,
+            antialias: true,
+            stencil: false,
             powerPreference: isMobile ? 'default' : 'high-performance',
             alpha: false,
             toneMapping: isMobile ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping,
@@ -207,6 +326,20 @@ export function Scene() {
           }}
         >
           <color attach="background" args={['#050814']} />
+          <UseFrameTimerStart />
+          <PerformanceMonitor
+            flipflops={2}
+            bounds={(refreshrate) => [
+              Math.min(52, refreshrate * 0.86),
+              Math.min(58, refreshrate * 0.96),
+            ]}
+            onDecline={handleDecline}
+            onIncline={handleIncline}
+          />
+          <AdaptivePerfGuard
+            lowQuality={lowQuality}
+            onLowFps={handleDecline}
+          />
           <ThemeAtmosphereController />
           <CameraRig isMobile={isMobile} />
           <AuroraPearlDome />
@@ -215,9 +348,10 @@ export function Scene() {
             <DeepSeaWhalePod isMobile={isMobile} />
             <Kinetic3DText isMobile={isMobile} />
             <MarineSchool isMobile={isMobile} />
-            <HeroModel isMobile={isMobile} />
-            {!isMobile && <PostEffects isMobile={false} />}
+            <HeroModel isMobile={isMobile} lowQuality={lowQuality} />
+            {!isMobile && <PostEffects isMobile={false} lowQuality={lowQuality} />}
             <SceneWarmupSignal isMobile={isMobile} />
+            <UseFrameTimerEnd />
           </Suspense>
         </Canvas>
       </div>

@@ -8,7 +8,11 @@ import { CRYSTAL_PRESETS, useLabStore } from '../../store/useLabStore';
 
 export interface FlowCreatureProps {
   isMobile: boolean;
+  lowQuality?: boolean;
 }
+
+/** Disable R3F pointer raycasting on all procedural jellyfish meshes (0ms pointermove overhead). */
+const NO_RAYCAST = () => null;
 
 /**
  * Zero-GC live world position of the swimming crystal jellyfish,
@@ -30,28 +34,13 @@ interface MeridianRowSpec {
   readonly isPole: boolean;
 }
 
-interface CanopyGeometryData {
-  geometry: THREE.BufferGeometry;
-  radialSegments: number;
-  heightSegments: number;
-  meridianTable: MeridianRowSpec[];
-}
-
-interface ElasticaState {
+interface RestElasticaProfile {
   count: number;
-  arcLength: number;
-  ds: number;
   theta: Float64Array;
-  omega: Float64Array;
-  thetaRest: Float64Array;
   r: Float64Array;
   y: Float64Array;
-  prevR: Float64Array;
-  prevY: Float64Array;
   mouthRadius: number;
-  openMouthRadius: number;
   mouthY: number;
-  closureRate: number;
 }
 
 interface ChainSpec {
@@ -62,21 +51,14 @@ interface ChainSpec {
   baseWidth: number;
   nodeCount: number;
   phaseOffset: number;
-  freqScale: number;
   colorShift: number;
   curlSign: number;
   isOralArm: boolean;
 }
 
-interface BatchedChainSim {
-  specs: ChainSpec[];
-  nodes: Float32Array;
-  prevNodes: Float32Array;
-  nodeOffsets: Int32Array;
+interface StaticChainBatch {
   geometry: THREE.BufferGeometry;
   material: THREE.ShaderMaterial;
-  colsPerNode: number;
-  initialized: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -88,8 +70,13 @@ function smoothstepJS(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+function smootherstep01(x: number): number {
+  const t = x <= 0 ? 0 : x >= 1 ? 1 : x;
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
 /**
- * Generates a pure 1024x1024 seamless polar bioluminescent vein & crystal relief atlas:
+ * Generates a pure seamless polar bioluminescent vein & crystal relief atlas ONCE at init:
  * - R channel: 16 primary + 16 secondary luminous glowing radial veins (crown -> scalloped rim)
  * - G channel: delicate crystalline rim aura band + fine glass fluting
  * - Paired bumpMap for silky refractive lens ripples — ZERO dark smudges or spots!
@@ -127,15 +114,12 @@ function createBioluminescentVeinAtlas(isMobile: boolean): {
       const u = Math.min(1.15, dist / maxR);
       const phi = Math.atan2(dy, dx);
 
-      // Gentle sinusoidal organic sway along radial bioluminescent canals
       const organicPhi = phi + Math.sin(u * 8.5 + phi * 3.0) * 0.016 * u;
 
-      // 16 distinct bioluminescent radial canals (crisp core + soft gelatinous scattering halo)
       const canalWave = Math.abs(Math.cos(organicPhi * 8));
       const canalCore = Math.pow(canalWave, 22);
       const canalHalo = Math.pow(canalWave, 6.5) * 0.36;
 
-      // Delicate marginal branchlets splitting near the scalloped rim (u > 0.68)
       const branchMask = smoothstepJS(0.66, 0.88, u);
       const secondaryCanals =
         Math.pow(Math.abs(Math.cos(organicPhi * 16 + Math.PI / 16)), 32) * (0.28 + 0.42 * branchMask);
@@ -143,12 +127,10 @@ function createBioluminescentVeinAtlas(isMobile: boolean): {
       const canalEnvelope = smoothstepJS(0.05, 0.19, u) * (1 - smoothstepJS(0.96, 1.03, u));
       const veinGlow = Math.min(1, (canalCore + canalHalo + secondaryCanals) * canalEnvelope);
 
-      // Luminous scalloped rim halo hugging the 22 crystal lappets + thin circular ring canal
       const ringCanal = Math.exp(-Math.pow((u - 0.89) * 26.0, 2)) * 0.68;
       const lappetGlow =
         (0.55 + 0.45 * Math.cos(phi * 22)) * smoothstepJS(0.76, 0.96, u) + ringCanal;
 
-      // Delicate concentric pearl ripples + anatomical 4-fold inner gonad-clover crown aura
       const flute = 0.5 + 0.5 * Math.cos(phi * 64);
       const cloverSym = 0.55 + 0.45 * Math.cos(phi * 4 + u * 2.2);
       const crownRing = Math.exp(-Math.pow((u - 0.27) * 8.2, 2)) * 0.62 * cloverSym;
@@ -174,7 +156,7 @@ function createBioluminescentVeinAtlas(isMobile: boolean): {
   const veinTex = new THREE.CanvasTexture(vCanvas);
   veinTex.wrapS = THREE.ClampToEdgeWrapping;
   veinTex.wrapT = THREE.ClampToEdgeWrapping;
-  veinTex.anisotropy = isMobile ? 2 : 8;
+  veinTex.anisotropy = isMobile ? 2 : 4;
   veinTex.needsUpdate = true;
 
   bCtx.putImageData(bImg, 0, 0);
@@ -194,7 +176,60 @@ function createBioluminescentVeinAtlas(isMobile: boolean): {
 }
 
 // ---------------------------------------------------------------------------
-// Luminous Translucent 3-Tier Subumbrella Shaders (Crystal Pearl × Aurora)
+// Static Rest Meridian Profile (Computed ONCE at init — ZERO per-frame CPU mesh writes!)
+// ---------------------------------------------------------------------------
+
+const BIO_PERIOD = 4.2;
+const ELASTICA_NODES = 28;
+const MERIDIAN_ARC_LENGTH = 1.54;
+const REF_RADIUS = 1.24;
+
+function evalMuscleActivation(phase: number): number {
+  const angle = phase * Math.PI * 2;
+  const skewed = angle + 0.74 * Math.sin(angle);
+  const wave = 0.5 * (1.0 - Math.cos(skewed));
+  return Math.pow(Math.max(0, wave), 1.38);
+}
+
+function createRestElasticaProfile(): RestElasticaProfile {
+  const count = ELASTICA_NODES;
+  const ds = MERIDIAN_ARC_LENGTH / (count - 1);
+  const theta = new Float64Array(count);
+  const r = new Float64Array(count);
+  const y = new Float64Array(count);
+
+  for (let i = 0; i < count; i++) {
+    const s = i / (count - 1);
+    theta[i] = 0.24 * Math.sin(s * Math.PI * 0.5) + 1.56 * Math.pow(s, 3.85);
+  }
+
+  r[0] = 0;
+  y[0] = 0;
+  for (let i = 1; i < count; i++) {
+    const midTheta = 0.5 * (theta[i - 1] + theta[i]);
+    const nextR = r[i - 1] + ds * Math.cos(midTheta) * 1.08;
+    const nextY = y[i - 1] - ds * Math.sin(midTheta) * 0.88;
+    r[i] = i >= 2 ? Math.max(0.09, nextR) : Math.max(0.0001, nextR);
+    y[i] = nextY;
+  }
+
+  const yShift = -y[Math.floor(count * 0.45)] * 0.6;
+  for (let i = 0; i < count; i++) {
+    y[i] += yShift;
+  }
+
+  return {
+    count,
+    theta,
+    r,
+    y,
+    mouthRadius: r[count - 1],
+    mouthY: y[count - 1],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 100% GPU Vertex Shaders (Bell Canopy, 22-Pleat Sub-Umbrella, Oral Arms & Filaments)
 // ---------------------------------------------------------------------------
 
 const MANUBRIUM_VERTEX = /* glsl */ `
@@ -246,14 +281,20 @@ const MANUBRIUM_FRAGMENT = /* glsl */ `
   }
 `;
 
-// ---------------------------------------------------------------------------
-// Dedicated Sculpted 22-Pleat Sub-Umbrella Ribbed Vault Shader (Underside View!)
-// Recreates deep violet-indigo-pearlescent sculpted radial muscle folds & dark scalloped rim
-// ---------------------------------------------------------------------------
-
+/**
+ * GPU-Deformed 22-Pleat Sub-Umbrella Vault Vertex Shader:
+ * Shares the EXACT bell contraction, traveling wave lag, lappet flutter & lateral bend
+ * with the outer Crystal Canopy shader so both layers move in sub-millimeter lockstep on VRAM!
+ */
 const SUB_UMBRELLA_VERTEX = /* glsl */ `
   attribute float aRadialS;
   attribute float aRibCrest;
+
+  uniform float uTime;
+  uniform float uContract;
+  uniform float uRimLag;
+  uniform float uBioPhaseRad;
+  uniform vec2 uBioBend;
 
   varying vec2 vUv;
   varying vec3 vNormalView;
@@ -265,8 +306,34 @@ const SUB_UMBRELLA_VERTEX = /* glsl */ `
     vUv = uv;
     vRadialS = aRadialS;
     vRibCrest = aRibCrest;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormalView = normalize(normalMatrix * normal);
+
+    float bS = clamp(aRadialS, 0.0, 1.0);
+    float bPhi = uv.x * 6.2831853;
+    float bMuscle = smoothstep(0.18, 0.78, bS);
+    float bRim = smoothstep(0.62, 1.0, bS);
+    float bWaveLag = 0.5 + 0.5 * sin(uBioPhaseRad - bS * 1.45);
+    float bSqueeze = uContract * (0.68 + 0.32 * bWaveLag) * bMuscle + uRimLag * 0.14 * bRim;
+    float bRadScale = clamp(1.0 - bSqueeze * 0.195, 0.74, 1.09);
+    float bVertLift = uContract * (0.092 * (1.0 - bS * 1.42) - 0.062 * bRim) + uRimLag * 0.042 * bRim;
+
+    float bCosP = cos(bPhi);
+    float bSinP = sin(bPhi);
+    float bFlutter = sin(bPhi * 11.0 + sin(bPhi * 3.0 + uTime * 0.35) * 0.14)
+                   * (0.007 + uContract * 0.006) * bRim;
+
+    vec3 pos = position;
+    pos.x = pos.x * bRadScale + bCosP * bFlutter + uBioBend.x * (bS * bS) * 0.2;
+    pos.z = pos.z * bRadScale + bSinP * bFlutter + uBioBend.y * (bS * bS) * 0.2;
+    pos.y = pos.y + bVertLift + bFlutter * 0.35;
+
+    vec3 norm = normal;
+    norm.x /= bRadScale;
+    norm.z /= bRadScale;
+    norm.y += bSqueeze * 0.14 * bRim;
+    norm = normalize(norm);
+
+    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    vNormalView = normalize(normalMatrix * norm);
     vViewDir = normalize(-mvPos.xyz);
     gl_Position = projectionMatrix * mvPos;
   }
@@ -293,51 +360,41 @@ const SUB_UMBRELLA_FRAGMENT = /* glsl */ `
     float ndv = abs(dot(N, V));
     float fresnel = pow(1.0 - ndv, 1.75);
 
-    // 22 sculpted radial muscle folds radiating from transparent collar to scalloped outer lappets
     float phi = vUv.x * 6.2831853;
     float s = clamp(vRadialS, 0.0, 1.0);
 
-    // Dual-frequency organic muscle pleating (22 primary sculpted ribs + fine radial striation)
     float primaryRib = 0.5 + 0.5 * cos(phi * 22.0 + sin(s * 6.5 + uTime * 0.5) * 0.08);
     float sharpCrest = pow(primaryRib, 2.2);
     float fineStriation = 0.5 + 0.5 * cos(phi * 66.0);
     float ridgeMask = clamp(vRibCrest * 0.55 + sharpCrest * 0.45, 0.0, 1.0);
 
-    // Studio underside lighting so every sculpted radial rib catches 3D relief highlights & valley shadow!
     vec3 keyDir = normalize(vec3(-0.28, -0.52, 0.80));
     vec3 rimDir = normalize(vec3(0.45, 0.35, 0.82));
     float diff = 0.36 + 0.64 * max(0.0, dot(N, keyDir));
     float spec = pow(max(0.0, dot(N, normalize(keyDir + V))), 34.0) * 0.68
                + pow(max(0.0, dot(N, normalize(rimDir + V))), 24.0) * 0.32;
 
-    // Signature Reference Palette: Pearl-White Center -> Violet / Orchid / Indigo Ribs -> Deep Velvet Rim!
     vec3 pearlWhite = vec3(0.95, 0.94, 1.0);
     vec3 violetMid = mix(vec3(0.72, 0.36, 0.98), uColorB, 0.34);
     vec3 indigoFold = mix(vec3(0.28, 0.20, 0.72), uColorA * 0.72, 0.30);
     vec3 deepPlumRim = vec3(0.11, 0.04, 0.22);
 
-    // Rich shading contrast between glowing raised pleat crests and deeper translucent indigo valleys
     vec3 valleyCol = mix(indigoFold * 0.82, violetMid * 0.78, smoothstep(0.22, 0.75, s));
     vec3 crestCol = mix(pearlWhite, violetMid, smoothstep(0.18, 0.84, s));
     vec3 vaultCol = mix(valleyCol, crestCol, ridgeMask) * diff;
 
-    // Traveling bioluminescent pulse along radial muscle ribs
     float bioTravel = 0.62 + 0.38 * sin(s * 9.0 - uTime * 2.8);
     vec3 ribGlowCol = mix(vec3(0.88, 0.70, 1.0), uVeinGlow, 0.42);
     vaultCol += ribGlowCol * pow(primaryRib, 6.0) * (0.24 + uPulse * 0.52 + uDarkMix * 0.32) * bioTravel * smoothstep(0.16, 0.88, s);
 
-    // Subtle concentric silk rings + iridescent pearl sheen
     float ringMuscle = 0.5 + 0.5 * sin(s * 28.0);
     vaultCol += pearlWhite * (spec * (0.65 + ridgeMask * 0.45) + fineStriation * 0.04 + ringMuscle * 0.03);
 
-    // Deep velvety dark-plum scalloped margin ring around the outer lappet rim (matching reference photo!)
     float lappetArch = 0.5 + 0.5 * cos(phi * 22.0);
     float darkRimBand = smoothstep(0.81 - lappetArch * 0.06, 0.97, s);
     vaultCol = mix(vaultCol, mix(deepPlumRim, indigoFold * 0.45, fresnel * 0.5), darkRimBand * 0.84);
-    // Crisp luminous violet-cyan hairline accent tracing the very edge of the dark scalloped lappets
     vaultCol += mix(vec3(0.84, 0.56, 1.0), uVeinGlow, 0.45) * smoothstep(0.92, 0.99, s) * (0.35 + fresnel * 0.55);
 
-    // Smooth collar root opening (reveals central manubrium collar cleanly!) & crisp outer edge
     float innerHole = smoothstep(0.14, 0.25, s);
     float outerClip = 1.0 - smoothstep(0.985, 1.0, s);
     float alpha = innerHole * outerClip * (0.58 + ridgeMask * 0.26 + darkRimBand * 0.24 + fresnel * 0.14);
@@ -346,20 +403,153 @@ const SUB_UMBRELLA_FRAGMENT = /* glsl */ `
   }
 `;
 
-const SILK_VERTEX_SHADER = /* glsl */ `
+/**
+ * 100% GPU Vertex Shader for 5 Frilled Oral Arms & 22 Optical-Fiber Marginal Filaments:
+ * Computes synchronized bell-rim anchor, local-space inertial fluid drag (`uTrailDrag`),
+ * multi-harmonic traveling S-waves, J-hook curled trailing tips, finite-difference ribbon tangent,
+ * twisted parallel frame, and 3D frill ruffle camber — ZERO CPU vertex loop, ZERO PCIe uploads!
+ */
+const TENTACLE_GPU_VERTEX_SHADER = /* glsl */ `
+  attribute vec3 aRootPos;
+  attribute vec4 aChainMeta;  // x: frac, y: attachAngle, z: phaseOffset, w: curlSign
+  attribute vec4 aRibbonSpec; // x: length, y: baseWidth, z: colU (-1..1), w: isOralArm (1 or 0)
   attribute float aShift;
+
+  uniform float uTime;
+  uniform float uContract;
+  uniform float uRimLag;
+  uniform float uBioPhaseRad;
+  uniform float uPulse;
+  uniform float uJet;
+  uniform vec2 uBioBend;
+  uniform vec3 uTrailDrag;
+
   varying vec2 vUv;
   varying vec3 vNormalView;
   varying vec3 vViewDir;
   varying float vShift;
 
+  vec3 evalChainCenter(
+    float frac,
+    vec3 rootPos,
+    float attachAngle,
+    float phase,
+    float curlSign,
+    float len,
+    float isOral
+  ) {
+    float anchorS = mix(0.96, 0.86, isOral);
+    float bMuscle = smoothstep(0.18, 0.78, anchorS);
+    float bRim = smoothstep(0.62, 1.0, anchorS);
+    float bWaveLag = 0.5 + 0.5 * sin(uBioPhaseRad - anchorS * 1.45);
+    float bSqueeze = uContract * (0.68 + 0.32 * bWaveLag) * bMuscle + uRimLag * 0.14 * bRim;
+    float bRadScale = clamp(1.0 - bSqueeze * 0.195, 0.74, 1.09);
+    float bVertLift = uContract * (0.092 * (1.0 - anchorS * 1.42) - 0.062 * bRim) + uRimLag * 0.042 * bRim;
+    float bendMult = isOral > 0.5 ? 0.08 : 0.2;
+
+    vec3 root = vec3(
+      rootPos.x * bRadScale + uBioBend.x * (anchorS * anchorS) * bendMult,
+      rootPos.y + bVertLift,
+      rootPos.z * bRadScale + uBioBend.y * (anchorS * anchorS) * bendMult
+    );
+
+    float cosA = cos(attachAngle);
+    float sinA = sin(attachAngle);
+    vec3 radDir = vec3(cosA, 0.0, sinA);
+    vec3 tanDir = vec3(-sinA, 0.0, cosA);
+
+    float dragCurve = pow(max(0.0001, frac), 1.32);
+    float jetStretch = 1.0 + uPulse * 0.055 + uJet * 0.14;
+    vec3 dragOffset = uTrailDrag * dragCurve * (isOral > 0.5 ? 0.78 : 1.08);
+
+    float downY;
+    float radWave;
+    float tanWave;
+
+    if (isOral > 0.5) {
+      float w1 = uTime * 1.35 - frac * 5.2 + phase;
+      float w2 = uTime * 0.92 - frac * 3.1 + phase * 1.3;
+      radWave = (sin(w1) * 0.14 + sin(w2) * 0.065) * pow(max(0.0001, frac), 0.85) - uPulse * 0.045 * frac;
+      tanWave = (cos(w1 * 0.84) * 0.13 + sin(w2 * 1.15) * 0.055 * curlSign) * pow(max(0.0001, frac), 0.9);
+      downY = -frac * len * 0.96 * jetStretch;
+    } else {
+      float outwardArch = sin(frac * 3.1415926) * 0.22 + smoothstep(0.0, 0.35, frac) * (1.0 - frac) * 0.16;
+      float w1 = frac * 6.0 - uTime * 1.28 + phase;
+      float w2 = frac * 4.4 - uTime * 0.95 + phase * 0.7;
+      float tipT = max(0.0, (frac - 0.62) / 0.38);
+      float jHookLift = pow(tipT, 1.85) * 0.36;
+      float jHookCurl = pow(tipT, 1.55) * 0.28 * curlSign;
+
+      radWave = outwardArch + sin(w1) * (0.08 + frac * 0.17) - uPulse * 0.075 * frac;
+      tanWave = cos(w2) * (0.09 + frac * 0.13) * curlSign + jHookCurl;
+      downY = -frac * len * 0.86 * jetStretch + jHookLift;
+    }
+
+    return root + vec3(0.0, downY, 0.0) + radDir * radWave + tanDir * tanWave + dragOffset;
+  }
+
   void main() {
+    float frac = aChainMeta.x;
+    float attachAngle = aChainMeta.y;
+    float phase = aChainMeta.z;
+    float curlSign = aChainMeta.w;
+    float len = aRibbonSpec.x;
+    float baseWidth = aRibbonSpec.y;
+    float colU = aRibbonSpec.z;
+    float isOral = aRibbonSpec.w;
+
+    vec3 center = evalChainCenter(frac, aRootPos, attachAngle, phase, curlSign, len, isOral);
+    vec3 prevP = evalChainCenter(max(0.0, frac - 0.025), aRootPos, attachAngle, phase, curlSign, len, isOral);
+    vec3 nextP = evalChainCenter(min(1.0, frac + 0.025), aRootPos, attachAngle, phase, curlSign, len, isOral);
+
+    vec3 tangent = nextP - prevP;
+    float tLen = length(tangent);
+    tangent = tLen > 0.0001 ? tangent / tLen : vec3(0.0, -1.0, 0.0);
+
+    vec3 refRad = vec3(cos(attachAngle), 0.0, sin(attachAngle));
+    vec3 frameN = refRad - tangent * dot(refRad, tangent);
+    if (dot(frameN, frameN) < 0.0004) {
+      frameN = cross(vec3(1.0, 0.0, 0.0), tangent);
+    }
+    frameN = normalize(frameN);
+    vec3 frameB = normalize(cross(tangent, frameN));
+
+    float twist = isOral > 0.5
+      ? frac * 5.4 + sin(uTime * 0.7 + phase + frac * 3.2) * 0.62
+      : frac * 1.2 + phase;
+    float cosTw = cos(twist);
+    float sinTw = sin(twist);
+
+    vec3 sideDir = frameN * cosTw + frameB * sinTw;
+    vec3 binormDir = -frameN * sinTw + frameB * cosTw;
+
+    float ruffle = isOral > 0.5
+      ? 0.86 + 0.26 * sin(frac * 25.0 - uTime * 1.9 + phase) + 0.12 * cos(frac * 43.0 + phase)
+      : 1.0;
+    float taper = pow(max(0.0, 1.0 - frac), isOral > 0.5 ? 0.84 : 1.15);
+    float halfW = max(0.0022, baseWidth * taper * ruffle);
+
+    vec3 localPos;
+    vec3 localNorm;
+
+    if (isOral > 0.5) {
+      float absU = abs(colU);
+      float frillCurl = sin(frac * 32.0 - uTime * 2.1 + phase) * halfW * 0.36;
+      float midCamber = halfW * 0.34;
+      float zArch = (1.0 - absU) * midCamber + (absU > 0.6 ? frillCurl * sign(colU) : -midCamber * 0.25);
+      localPos = center + sideDir * (colU * halfW) + binormDir * zArch;
+      localNorm = normalize(binormDir + sideDir * (colU * 0.42));
+    } else {
+      localPos = center + sideDir * (colU * halfW);
+      localNorm = binormDir;
+    }
+
     vUv = uv;
     vShift = aShift;
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    vNormalView = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPosition.xyz);
-    gl_Position = projectionMatrix * mvPosition;
+    vec4 mvPos = modelViewMatrix * vec4(localPos, 1.0);
+    vNormalView = normalize(normalMatrix * localNorm);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
   }
 `;
 
@@ -382,7 +572,6 @@ const ORAL_ARM_FRAGMENT_SHADER = /* glsl */ `
     float centeredX = (vUv.x - 0.5) * 2.0;
     float edgeDist = abs(centeredX);
 
-    // Smooth, organic undulating gossamer ruffle boundary (zero harsh polygonal edge!)
     float frillWave = 0.80 + 0.16 * sin(t * 28.0 - uTime * 1.75 + vShift * 6.2831 + centeredX * 1.9)
                            + 0.06 * cos(t * 54.0 - uTime * 0.9 + vShift * 9.5);
     float normEdge = edgeDist / max(0.08, frillWave);
@@ -392,7 +581,6 @@ const ORAL_ARM_FRAGMENT_SHADER = /* glsl */ `
     float fresnel = pow(1.0 - ndv, 1.65);
     float travel = 0.5 + 0.5 * sin(t * 8.0 - uTime * 2.1 + vShift * 6.2831);
 
-    // Soft silk pleats transitioning from pearlescent core to translucent indigo-iris veil
     float pleats = 0.5 + 0.5 * cos(normEdge * 7.8 + sin(t * 20.0 - uTime * 1.25) * 1.15);
     vec3 pearlWhite = vec3(0.95, 0.97, 1.0);
     vec3 indigoSilk = mix(uColorB, vec3(0.49, 0.42, 0.96), 0.42);
@@ -415,7 +603,6 @@ const ORAL_ARM_FRAGMENT_SHADER = /* glsl */ `
     float tipFade = pow(max(0.0, 1.0 - t), 0.92);
     float edgeFeather = 1.0 - smoothstep(0.56, 1.0, normEdge);
 
-    // Dreamy gossamer transparency: airy center, silky translucent edge rim
     float alpha = rootFade * tipFade * edgeFeather * (0.42 + fresnel * 0.26 + marginGlow * 0.20 + uPulse * 0.06);
     gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.82));
   }
@@ -444,7 +631,6 @@ const FILAMENT_FRAGMENT_SHADER = /* glsl */ `
     float shimmer = 0.5 + 0.5 * sin(t * 14.0 - uTime * 2.6 + vShift * 6.2831);
     float bioNodes = pow(0.5 + 0.5 * sin(t * 36.0 - uTime * 3.1 + vShift * 12.0), 4.0);
 
-    // Optical-fiber marginal filament with pronounced Fresnel rim glow & traveling bioluminescent pearls
     vec3 coreTint = mix(uColorA, uColorB, smoothstep(0.0, 0.78, t));
     vec3 rimHalo = mix(coreTint, uVeinGlow, 0.62 + shimmer * 0.25);
     float edgeRim = smoothstep(0.24, 0.92, edgeDist);
@@ -462,198 +648,10 @@ const FILAMENT_FRAGMENT_SHADER = /* glsl */ `
 `;
 
 // ---------------------------------------------------------------------------
-// 28-Node Viscoelastic Elastica Umbrella Solver (Wide Scalloped Crystal Bell)
+// Static VRAM BufferGeometry Builders (Built ONCE at init — 0 runtime mutations!)
 // ---------------------------------------------------------------------------
 
-const BIO_PERIOD = 4.2;
-const ELASTICA_NODES = 28;
-const MERIDIAN_ARC_LENGTH = 1.54;
-const REF_RADIUS = 1.24;
-
-function smootherstep01(x: number): number {
-  const t = x <= 0 ? 0 : x >= 1 ? 1 : x;
-  return t * t * t * (t * (t * 6 - 15) + 10);
-}
-
-function evalMuscleActivation(phase: number): number {
-  const angle = phase * Math.PI * 2;
-  const skewed = angle + 0.74 * Math.sin(angle);
-  const wave = 0.5 * (1.0 - Math.cos(skewed));
-  return Math.pow(Math.max(0, wave), 1.38);
-}
-
-function integrateElasticaKinematics(el: ElasticaState): void {
-  const { count, ds, theta, r, y } = el;
-  r[0] = 0;
-  y[0] = 0;
-
-  for (let i = 1; i < count; i++) {
-    const midTheta = 0.5 * (theta[i - 1] + theta[i]);
-    const nextR = r[i - 1] + ds * Math.cos(midTheta) * 1.08;
-    const nextY = y[i - 1] - ds * Math.sin(midTheta) * 0.88;
-    r[i] = i >= 2 ? Math.max(0.09, nextR) : Math.max(0.0001, nextR);
-    y[i] = nextY;
-  }
-
-  const yShift = -y[Math.floor(count * 0.45)] * 0.6;
-  for (let i = 0; i < count; i++) {
-    y[i] += yShift;
-  }
-}
-
-function createElasticaState(): ElasticaState {
-  const count = ELASTICA_NODES;
-  const arcLength = MERIDIAN_ARC_LENGTH;
-  const ds = arcLength / (count - 1);
-
-  const theta = new Float64Array(count);
-  const omega = new Float64Array(count);
-  const thetaRest = new Float64Array(count);
-  const r = new Float64Array(count);
-  const y = new Float64Array(count);
-  const prevR = new Float64Array(count);
-  const prevY = new Float64Array(count);
-
-  for (let i = 0; i < count; i++) {
-    const s = i / (count - 1);
-    thetaRest[i] = 0.24 * Math.sin(s * Math.PI * 0.5) + 1.56 * Math.pow(s, 3.85);
-    theta[i] = thetaRest[i];
-    omega[i] = 0;
-  }
-
-  const state: ElasticaState = {
-    count,
-    arcLength,
-    ds,
-    theta,
-    omega,
-    thetaRest,
-    r,
-    y,
-    prevR,
-    prevY,
-    mouthRadius: 1.25,
-    openMouthRadius: 1.25,
-    mouthY: -0.35,
-    closureRate: 0,
-  };
-
-  integrateElasticaKinematics(state);
-  state.openMouthRadius = state.r[count - 1];
-  state.mouthRadius = state.openMouthRadius;
-  state.mouthY = state.y[count - 1];
-  prevR.set(r);
-  prevY.set(y);
-
-  return state;
-}
-
-function stepElasticaSolver(
-  el: ElasticaState,
-  dt: number,
-  activation: number,
-  swimSpeed: number,
-  contractionBlend: number
-): void {
-  const subSteps = 4;
-  const subDt = dt / subSteps;
-  const { count, theta, omega, thetaRest, r, y, prevR, prevY } = el;
-  const invCountMinus1 = 1 / (count - 1);
-  const prevMouthR = r[count - 1];
-
-  for (let step = 0; step < subSteps; step++) {
-    for (let i = 0; i < count; i++) {
-      prevR[i] = r[i];
-      prevY[i] = y[i];
-    }
-
-    for (let i = 1; i < count; i++) {
-      const s = i * invCountMinus1;
-      const th = theta[i];
-      const om = omega[i];
-
-      const thPrev = theta[i - 1];
-      const thNext = i < count - 1 ? theta[i + 1] : th;
-      const laplacian = thPrev - 2 * th + thNext;
-
-      const omPrev = omega[i - 1];
-      const omNext = i < count - 1 ? omega[i + 1] : om;
-      const omLaplacian = omPrev - 2 * om + omNext;
-
-      let kBend: number;
-      if (s < 0.34) {
-        kBend = 560;
-      } else if (s <= 0.8) {
-        const u = (s - 0.34) / 0.46;
-        kBend = THREE.MathUtils.lerp(440, 350, u);
-      } else {
-        const u = (s - 0.8) / 0.2;
-        kBend = THREE.MathUtils.lerp(350, 240, u);
-      }
-
-      const muscleEnter = smootherstep01((s - 0.38) / 0.18);
-      const muscleExit = 1.0 - smootherstep01((s - 0.78) / 0.1);
-      const muscleMask = muscleEnter * muscleExit;
-
-      const targetTheta = thetaRest[i] + muscleMask * activation * 0.38;
-
-      let kTarget: number;
-      if (s < 0.34) {
-        kTarget = 270;
-      } else if (s <= 0.82) {
-        const bellySpring = THREE.MathUtils.lerp(84, 134, contractionBlend);
-        kTarget = bellySpring * (1.0 - smootherstep01((s - 0.76) / 0.08));
-      } else {
-        kTarget = 24;
-      }
-
-      const vR = (r[i] - prevR[i]) / Math.max(subDt, 0.0001);
-      const vY = (y[i] - prevY[i]) / Math.max(subDt, 0.0001);
-      const nR = Math.sin(th);
-      const nY = Math.cos(th);
-      const vNormal = vR * nR + (vY + swimSpeed * 0.38) * nY;
-
-      const dragExposure = smootherstep01((s - 0.7) / 0.3);
-      const dragTorque =
-        dragExposure * 38.0 * vNormal * (1.0 + Math.min(1.8, Math.abs(vNormal)));
-
-      const kViscoBend = s > 0.78 ? 5.5 : 7.4;
-      const linearDamp = s > 0.78 ? 5.6 : 10.0;
-
-      const alpha =
-        kBend * laplacian +
-        kViscoBend * omLaplacian +
-        kTarget * (targetTheta - th) +
-        dragTorque -
-        linearDamp * om;
-
-      const nextOm = THREE.MathUtils.clamp(om + alpha * subDt, -13, 13);
-      const nextTh = THREE.MathUtils.clamp(th + nextOm * subDt, -0.1, 2.22);
-
-      omega[i] = nextOm;
-      theta[i] = nextTh;
-    }
-
-    integrateElasticaKinematics(el);
-  }
-
-  const newMouthR = r[count - 1];
-  const rawClosureRate = Math.max(0, (prevMouthR - newMouthR) / Math.max(dt, 0.001));
-  el.closureRate = THREE.MathUtils.damp(el.closureRate, rawClosureRate, 10, dt);
-  el.mouthRadius = newMouthR;
-  el.mouthY = y[count - 1];
-}
-
-// ---------------------------------------------------------------------------
-// Watertight Crystal Canopy with Polar UVs & 22 Scalloped Rim Lobes
-// ---------------------------------------------------------------------------
-
-function meridianFromRow(iy: number, heightSegments: number): {
-  s: number;
-  wallSign: number;
-  lipAngle: number;
-  isPole: boolean;
-} {
+function meridianFromRow(iy: number, heightSegments: number): MeridianRowSpec {
   const v = iy / heightSegments;
   if (iy === 0) return { s: 0, wallSign: 1, lipAngle: 0, isPole: true };
   if (iy === heightSegments) return { s: 0, wallSign: -1, lipAngle: 0, isPole: true };
@@ -672,77 +670,27 @@ function meridianFromRow(iy: number, heightSegments: number): {
   return { s: THREE.MathUtils.clamp(1 - uIn, 0, 1), wallSign: -1, lipAngle: 0, isPole: false };
 }
 
-function createCanopyGeometry(isMobile: boolean): CanopyGeometryData {
-  const radialSegments = isMobile ? 88 : 154;
-  const heightSegments = isMobile ? 36 : 62;
-  const vertexCount = (radialSegments + 1) * (heightSegments + 1);
+/**
+ * Static Watertight Crystal Canopy BufferGeometry (`88 × 36` Desktop / `66 × 26` Mobile).
+ * 88 = 4 × 22 aligns every scalloped rim lappet cleanly on integer peaks & troughs!
+ */
+function createStaticCanopyGeometry(isMobile: boolean, el: RestElasticaProfile): THREE.BufferGeometry {
+  const radialSegments = isMobile ? 66 : 88;
+  const heightSegments = isMobile ? 26 : 36;
+  const rowStride = radialSegments + 1;
+  const vertexCount = rowStride * (heightSegments + 1);
 
   const positions = new Float32Array(vertexCount * 3);
-  const normals = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
   const outerMask = new Float32Array(vertexCount);
-
-  const meridianTable: MeridianRowSpec[] = [];
-  for (let iy = 0; iy <= heightSegments; iy++) {
-    meridianTable.push(meridianFromRow(iy, heightSegments));
-  }
-
-  let uvPtr = 0;
-  let maskPtr = 0;
-  for (let iy = 0; iy <= heightSegments; iy++) {
-    const { s, wallSign } = meridianTable[iy];
-    const polarR = s * 0.475;
-    const isOuter = wallSign >= 0 ? 1.0 : 0.0;
-    for (let ix = 0; ix <= radialSegments; ix++) {
-      const phi = (ix / radialSegments) * Math.PI * 2;
-      uvs[uvPtr++] = 0.5 + Math.cos(phi) * polarR;
-      uvs[uvPtr++] = 0.5 + Math.sin(phi) * polarR;
-      outerMask[maskPtr++] = isOuter;
-    }
-  }
-
-  const indices: number[] = [];
-  const rowStride = radialSegments + 1;
-  for (let iy = 0; iy < heightSegments; iy++) {
-    for (let ix = 0; ix < radialSegments; ix++) {
-      const a = iy * rowStride + ix;
-      const b = a + 1;
-      const c = (iy + 1) * rowStride + ix;
-      const d = c + 1;
-      indices.push(a, b, c);
-      indices.push(b, d, c);
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  geometry.setAttribute('aOuterMask', new THREE.BufferAttribute(outerMask, 1));
-  geometry.setIndex(indices);
-
-  return { geometry, radialSegments, heightSegments, meridianTable };
-}
-
-function buildCanopyFromElastica(
-  data: CanopyGeometryData,
-  el: ElasticaState,
-  time: number,
-  bendX: number,
-  bendZ: number,
-  distortion: number
-): void {
-  const { geometry, radialSegments, heightSegments, meridianTable } = data;
-  const posAttr = geometry.attributes.position as THREE.BufferAttribute;
-  const positions = posAttr.array as Float32Array;
-  const rowStride = radialSegments + 1;
+  const bellMeta = new Float32Array(vertexCount * 3); // x: s, y: phi, z: wallSign
 
   const lastIdx = el.count - 1;
   const rimFullThick = 0.018 * REF_RADIUS;
   const rimHalfThick = rimFullThick * 0.5;
 
   for (let iy = 0; iy <= heightSegments; iy++) {
-    const row = meridianTable[iy];
+    const row = meridianFromRow(iy, heightSegments);
     const s = row.s;
     const wallSign = row.wallSign;
     const lipAngle = row.lipAngle;
@@ -780,13 +728,11 @@ function buildCanopyFromElastica(
       offsetY = normY * wallSign * halfThick;
     }
 
-    const flexWeight = s * s;
-    const flexX = bendX * flexWeight * 0.2;
-    const flexZ = bendZ * flexWeight * 0.2;
-
+    const polarR = s * 0.475;
+    const isOuter = wallSign >= 0 ? 1.0 : 0.0;
     const lappetMask = smootherstep01((s - 0.76) / 0.24);
     const furrowMask = wallSign >= 0 ? Math.sin(s * Math.PI) * smootherstep01(s / 0.2) : 0;
-    const microWeight = Math.pow(Math.max(0, s), 1.65);
+    const innerPleatMask = wallSign < 0 ? smootherstep01((s - 0.18) / 0.14) * Math.sin(s * Math.PI) : 0;
 
     for (let ix = 0; ix <= radialSegments; ix++) {
       const u = ix / radialSegments;
@@ -794,7 +740,7 @@ function buildCanopyFromElastica(
       const cosP = Math.cos(phi);
       const sinP = Math.sin(phi);
 
-      const halfAngle = 11 * phi + Math.sin(3 * phi + time * 0.35) * 0.14;
+      const halfAngle = 11 * phi + Math.sin(3 * phi) * 0.14;
       const sSin = Math.sin(halfAngle);
       const roundedArch = Math.sqrt(sSin * sSin + 0.035) - 0.55;
       const organicVar = Math.sin(7 * phi + 0.8) * 0.008 + Math.cos(15 * phi) * 0.004;
@@ -802,33 +748,54 @@ function buildCanopyFromElastica(
       const crenulation = (roundedArch * 0.042 + organicVar) * lappetMask;
       const lappetPuff = roundedArch * 0.018 * lappetMask;
       const radialFurrow = -Math.pow(Math.abs(Math.cos(8 * phi)), 12.0) * 0.008 * furrowMask;
-      // Sculpt crisp 22-pleat radial muscle folds directly into the inner sub-umbrella ceiling too!
-      const innerPleatMask = wallSign < 0 ? smootherstep01((s - 0.18) / 0.14) * Math.sin(s * Math.PI) : 0;
       const innerRadialPleats = Math.cos(22 * phi) * 0.026 * innerPleatMask;
 
-      const organicRipple =
-        Math.sin(cosP * 2.1 + time * 0.8) *
-        Math.cos(sinP * 2.1 - time * 0.68) *
-        (0.005 + distortion * 0.009) *
-        microWeight;
-
-      const normalDisp = lappetPuff + radialFurrow + innerRadialPleats + organicRipple;
+      const normalDisp = lappetPuff + radialFurrow + innerRadialPleats;
       const centerR = baseR + tanR * crenulation + normR * normalDisp;
       const centerY = baseY + tanY * crenulation + normY * normalDisp;
 
       const rFinal = isPole ? 0.0001 : Math.max(0.0001, centerR + offsetR);
       const yFinal = centerY + offsetY;
 
-      const ptr = (iy * rowStride + ix) * 3;
-      positions[ptr] = cosP * rFinal + flexX;
-      positions[ptr + 1] = yFinal;
-      positions[ptr + 2] = sinP * rFinal + flexZ;
+      const vIdx = iy * rowStride + ix;
+      const p3 = vIdx * 3;
+      const p2 = vIdx * 2;
+
+      positions[p3] = cosP * rFinal;
+      positions[p3 + 1] = yFinal;
+      positions[p3 + 2] = sinP * rFinal;
+
+      uvs[p2] = 0.5 + cosP * polarR;
+      uvs[p2 + 1] = 0.5 + sinP * polarR;
+
+      outerMask[vIdx] = isOuter;
+      bellMeta[p3] = s;
+      bellMeta[p3 + 1] = phi;
+      bellMeta[p3 + 2] = wallSign === 0 ? 1.0 : wallSign;
     }
   }
 
-  posAttr.needsUpdate = true;
-  geometry.computeVertexNormals();
+  const indices: number[] = [];
+  for (let iy = 0; iy < heightSegments; iy++) {
+    for (let ix = 0; ix < radialSegments; ix++) {
+      const a = iy * rowStride + ix;
+      const b = a + 1;
+      const c = (iy + 1) * rowStride + ix;
+      const d = c + 1;
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
 
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setAttribute('aOuterMask', new THREE.BufferAttribute(outerMask, 1));
+  geometry.setAttribute('aBellMeta', new THREE.BufferAttribute(bellMeta, 3));
+  geometry.setIndex(indices);
+
+  // Compute & weld smooth seam normals EXACTLY ONCE at initialization (0 runtime normal rebuilds!)
+  geometry.computeVertexNormals();
   const normAttr = geometry.attributes.normal as THREE.BufferAttribute;
   const normals = normAttr.array as Float32Array;
 
@@ -855,17 +822,15 @@ function buildCanopyFromElastica(
     normals[first + 1] = normals[last + 1] = ny / len;
     normals[first + 2] = normals[last + 2] = nz / len;
   }
-
   normAttr.needsUpdate = true;
+  geometry.computeBoundingSphere();
+
+  return geometry;
 }
 
-// ---------------------------------------------------------------------------
-// Tier 1 Anatomy: Fluted Translucent Crystal Manubrium Collar
-// ---------------------------------------------------------------------------
-
 function createManubriumGeometry(): THREE.BufferGeometry {
-  const segX = 48;
-  const segY = 18;
+  const segX = 40;
+  const segY = 14;
   const geo = new THREE.CylinderGeometry(0.46, 0.52, 0.42, segX, segY, true);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const uv = geo.attributes.uv as THREE.BufferAttribute;
@@ -888,79 +853,24 @@ function createManubriumGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-// ---------------------------------------------------------------------------
-// Tier 1B Anatomy: Sculpted 22-Pleat Sub-Umbrella Ribbed Vault (Underside Cavity)
-// ---------------------------------------------------------------------------
-
-interface SubUmbrellaVaultData {
-  geometry: THREE.BufferGeometry;
-  radialSegments: number;
-  ringSegments: number;
-}
-
-function createSubUmbrellaVaultGeometry(isMobile: boolean): SubUmbrellaVaultData {
-  const radialSegments = isMobile ? 96 : 154; // 7 vertices per pleat across 22 sculpted ribs!
-  const ringSegments = isMobile ? 20 : 30;
-  const vertexCount = (radialSegments + 1) * (ringSegments + 1);
+/**
+ * Static Sculpted 22-Pleat Sub-Umbrella Vault (`88 × 18` Desktop / `66 × 14` Mobile).
+ * Normals baked & welded ONCE at init; animated 100% in `SUB_UMBRELLA_VERTEX`.
+ */
+function createStaticSubUmbrellaVaultGeometry(
+  isMobile: boolean,
+  el: RestElasticaProfile
+): THREE.BufferGeometry {
+  const radialSegments = isMobile ? 66 : 88;
+  const ringSegments = isMobile ? 14 : 18;
+  const stride = radialSegments + 1;
+  const vertexCount = stride * (ringSegments + 1);
 
   const positions = new Float32Array(vertexCount * 3);
-  const normals = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
   const radialS = new Float32Array(vertexCount);
   const ribCrest = new Float32Array(vertexCount);
 
-  let ptr2 = 0;
-  let ptr1 = 0;
-  for (let iy = 0; iy <= ringSegments; iy++) {
-    const v = iy / ringSegments;
-    const s = 0.15 + v * 0.84; // collar edge -> scalloped outer rim
-    for (let ix = 0; ix <= radialSegments; ix++) {
-      const u = ix / radialSegments;
-      const phi = u * Math.PI * 2;
-      uvs[ptr2++] = u;
-      uvs[ptr2++] = v;
-      radialS[ptr1] = s;
-      ribCrest[ptr1] = 0.5 + 0.5 * Math.cos(phi * 22);
-      ptr1++;
-    }
-  }
-
-  const indices: number[] = [];
-  const stride = radialSegments + 1;
-  for (let iy = 0; iy < ringSegments; iy++) {
-    for (let ix = 0; ix < radialSegments; ix++) {
-      const a = iy * stride + ix;
-      const b = a + 1;
-      const c = (iy + 1) * stride + ix;
-      const d = c + 1;
-      // Underside facing winding (normal pointing down into the bell cavity!)
-      indices.push(a, c, b);
-      indices.push(b, c, d);
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  geometry.setAttribute('aRadialS', new THREE.BufferAttribute(radialS, 1));
-  geometry.setAttribute('aRibCrest', new THREE.BufferAttribute(ribCrest, 1));
-  geometry.setIndex(indices);
-
-  return { geometry, radialSegments, ringSegments };
-}
-
-function updateSubUmbrellaVaultFromElastica(
-  data: SubUmbrellaVaultData,
-  el: ElasticaState,
-  time: number,
-  bendX: number,
-  bendZ: number
-): void {
-  const { geometry, radialSegments, ringSegments } = data;
-  const posAttr = geometry.attributes.position as THREE.BufferAttribute;
-  const positions = posAttr.array as Float32Array;
-  const stride = radialSegments + 1;
   const lastIdx = el.count - 1;
 
   for (let iy = 0; iy <= ringSegments; iy++) {
@@ -980,13 +890,8 @@ function updateSubUmbrellaVaultFromElastica(
     const normR = Math.sin(segTheta);
     const normY = Math.cos(segTheta);
 
-    // Hug cleanly just inside the inner canopy wall so sculpted ribs catch full underside light
     const fullThick = (0.105 * Math.pow(Math.max(0, 1 - s * s), 1.5) + 0.018) * REF_RADIUS;
     const innerOffset = -(fullThick * 0.5 + 0.014);
-    const flexW = s * s;
-    const flexX = bendX * flexW * 0.2;
-    const flexZ = bendZ * flexW * 0.2;
-
     const pleatEnv = smootherstep01((s - 0.16) / 0.16) * (0.35 + 0.65 * Math.sin(s * Math.PI));
     const lappetMask = smootherstep01((s - 0.74) / 0.26);
 
@@ -996,11 +901,10 @@ function updateSubUmbrellaVaultFromElastica(
       const cosP = Math.cos(phi);
       const sinP = Math.sin(phi);
 
-      // 22 deep sculpted radial pleats + matching 22 scalloped rim arches!
-      const ribWave = Math.cos(22 * phi + Math.sin(s * 5.0 + time * 0.45) * 0.06);
+      const ribWave = Math.cos(22 * phi + Math.sin(s * 5.0) * 0.06);
       const ribSculpt = ribWave * 0.044 * pleatEnv;
 
-      const halfAngle = 11 * phi + Math.sin(3 * phi + time * 0.35) * 0.14;
+      const halfAngle = 11 * phi + Math.sin(3 * phi) * 0.14;
       const sSin = Math.sin(halfAngle);
       const roundedArch = Math.sqrt(sSin * sSin + 0.035) - 0.55;
       const crenulation = roundedArch * 0.04 * lappetMask;
@@ -1009,17 +913,41 @@ function updateSubUmbrellaVaultFromElastica(
       const rFinal = Math.max(0.05, baseR + tanR * crenulation + normR * dispNormal);
       const yFinal = baseY + tanY * crenulation + normY * dispNormal;
 
-      const ptr = (iy * stride + ix) * 3;
-      positions[ptr] = cosP * rFinal + flexX;
-      positions[ptr + 1] = yFinal;
-      positions[ptr + 2] = sinP * rFinal + flexZ;
+      const vIdx = iy * stride + ix;
+      const p3 = vIdx * 3;
+      const p2 = vIdx * 2;
+
+      positions[p3] = cosP * rFinal;
+      positions[p3 + 1] = yFinal;
+      positions[p3 + 2] = sinP * rFinal;
+
+      uvs[p2] = u;
+      uvs[p2 + 1] = v;
+      radialS[vIdx] = s;
+      ribCrest[vIdx] = 0.5 + 0.5 * Math.cos(phi * 22);
     }
   }
 
-  posAttr.needsUpdate = true;
-  geometry.computeVertexNormals();
+  const indices: number[] = [];
+  for (let iy = 0; iy < ringSegments; iy++) {
+    for (let ix = 0; ix < radialSegments; ix++) {
+      const a = iy * stride + ix;
+      const b = a + 1;
+      const c = (iy + 1) * stride + ix;
+      const d = c + 1;
+      indices.push(a, c, b);
+      indices.push(b, c, d);
+    }
+  }
 
-  // Weld radial seam normals (ix = 0 & ix = radialSegments)
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setAttribute('aRadialS', new THREE.BufferAttribute(radialS, 1));
+  geometry.setAttribute('aRibCrest', new THREE.BufferAttribute(ribCrest, 1));
+  geometry.setIndex(indices);
+
+  geometry.computeVertexNormals();
   const normAttr = geometry.attributes.normal as THREE.BufferAttribute;
   const normals = normAttr.array as Float32Array;
   for (let iy = 0; iy <= ringSegments; iy++) {
@@ -1034,80 +962,97 @@ function updateSubUmbrellaVaultFromElastica(
     normals[first + 2] = normals[last + 2] = nz / len;
   }
   normAttr.needsUpdate = true;
+  geometry.computeBoundingSphere();
+
+  return geometry;
 }
 
-// ---------------------------------------------------------------------------
-// Tiers 2 & 3 Anatomy: 5 Frilled Oral Arms + 22 S/J-Curved Crystal Filaments
-// ---------------------------------------------------------------------------
-
-function createBatchedChainSim(
+/**
+ * Static VRAM Tentacle Ribbon Batch (5 Frilled Oral Arms OR 22 Marginal Filaments):
+ * Zero runtime CPU vertex loops — entire undulating fluid trail runs inside `TENTACLE_GPU_VERTEX_SHADER`.
+ */
+function createStaticChainBatch(
   specs: ChainSpec[],
   colsPerNode: number,
   fragmentShader: string,
-  el: ElasticaState,
-  initialY: number
-): BatchedChainSim {
+  el: RestElasticaProfile
+): StaticChainBatch {
   let totalNodes = 0;
-  const nodeOffsets = new Int32Array(specs.length);
-
   for (let c = 0; c < specs.length; c++) {
-    nodeOffsets[c] = totalNodes;
     totalNodes += specs[c].nodeCount;
   }
 
-  const nodes = new Float32Array(totalNodes * 3);
-  const prevNodes = new Float32Array(totalNodes * 3);
-
   const totalVerts = totalNodes * colsPerNode;
   const positions = new Float32Array(totalVerts * 3);
-  const normals = new Float32Array(totalVerts * 3);
+  const rootPositions = new Float32Array(totalVerts * 3);
+  const chainMeta = new Float32Array(totalVerts * 4);
+  const ribbonSpec = new Float32Array(totalVerts * 4);
   const uvs = new Float32Array(totalVerts * 2);
   const shifts = new Float32Array(totalVerts);
   const indices: number[] = [];
 
   const lastElIdx = el.count - 1;
+  let nodeOffset = 0;
 
   for (let c = 0; c < specs.length; c++) {
     const spec = specs[c];
-    const baseNode = nodeOffsets[c];
-    const segLen = spec.length / (spec.nodeCount - 1);
-
-    const sampleIdx = Math.min(lastElIdx, Math.round(spec.attachS * lastElIdx));
-    const initR = spec.isOralArm ? el.mouthRadius * spec.radialRatio : el.r[sampleIdx] * 0.96;
-    const initLocalY = spec.isOralArm ? el.mouthY * 0.95 : el.y[sampleIdx];
     const cosA = Math.cos(spec.attachAngle);
     const sinA = Math.sin(spec.attachAngle);
-    const ax = cosA * initR;
-    const az = sinA * initR;
+
+    let rootX: number;
+    let rootY: number;
+    let rootZ: number;
+
+    if (spec.isOralArm) {
+      const rAttach = el.mouthRadius * spec.radialRatio;
+      rootX = cosA * rAttach;
+      rootY = el.mouthY * 0.95;
+      rootZ = sinA * rAttach;
+    } else {
+      const fIdx = spec.attachS * lastElIdx;
+      const i0 = Math.min(lastElIdx - 1, Math.floor(fIdx));
+      const fracEl = fIdx - i0;
+      const rRim = (el.r[i0] + (el.r[i0 + 1] - el.r[i0]) * fracEl) * spec.radialRatio;
+      const yRim = el.y[i0] + (el.y[i0 + 1] - el.y[i0]) * fracEl;
+      rootX = cosA * rRim;
+      rootY = yRim;
+      rootZ = sinA * rRim;
+    }
 
     for (let k = 0; k < spec.nodeCount; k++) {
-      const nodeIdx = baseNode + k;
+      const nodeIdx = nodeOffset + k;
       const frac = k / (spec.nodeCount - 1);
-
-      const sWave = spec.isOralArm
-        ? Math.sin(frac * 4.5 + spec.phaseOffset) * 0.06 * frac
-        : Math.sin(frac * Math.PI * 1.7 + spec.phaseOffset * 0.4) * 0.25 * frac +
-          Math.pow(Math.max(0, frac - 0.55), 2.0) * 0.42 * spec.curlSign;
-      const jLift = spec.isOralArm ? 0 : Math.pow(Math.max(0, frac - 0.7), 2.1) * 0.45;
-
-      const px = ax + cosA * sWave - sinA * (sWave * 0.45 * spec.curlSign);
-      const py = initialY + initLocalY - k * segLen * (spec.isOralArm ? 1.0 : 0.85) + jLift;
-      const pz = az + sinA * sWave + cosA * (sWave * 0.45 * spec.curlSign);
-
-      nodes[nodeIdx * 3] = px;
-      nodes[nodeIdx * 3 + 1] = py;
-      nodes[nodeIdx * 3 + 2] = pz;
-
-      prevNodes[nodeIdx * 3] = px;
-      prevNodes[nodeIdx * 3 + 1] = py;
-      prevNodes[nodeIdx * 3 + 2] = pz;
-
       const vBase = nodeIdx * colsPerNode;
+
       for (let col = 0; col < colsPerNode; col++) {
         const u = colsPerNode === 1 ? 0.5 : col / (colsPerNode - 1);
+        const colU = u * 2 - 1;
         const vIdx = vBase + col;
-        uvs[vIdx * 2] = u;
-        uvs[vIdx * 2 + 1] = frac;
+        const p3 = vIdx * 3;
+        const p4 = vIdx * 4;
+        const p2 = vIdx * 2;
+
+        // Rest bounding position (actual animated vertex is computed in vertex shader!)
+        positions[p3] = rootX;
+        positions[p3 + 1] = rootY - frac * spec.length;
+        positions[p3 + 2] = rootZ;
+
+        rootPositions[p3] = rootX;
+        rootPositions[p3 + 1] = rootY;
+        rootPositions[p3 + 2] = rootZ;
+
+        chainMeta[p4] = frac;
+        chainMeta[p4 + 1] = spec.attachAngle;
+        chainMeta[p4 + 2] = spec.phaseOffset;
+        chainMeta[p4 + 3] = spec.curlSign;
+
+        ribbonSpec[p4] = spec.length;
+        ribbonSpec[p4 + 1] = spec.baseWidth;
+        ribbonSpec[p4 + 2] = colU;
+        ribbonSpec[p4 + 3] = spec.isOralArm ? 1.0 : 0.0;
+
+        uvs[p2] = u;
+        uvs[p2 + 1] = frac;
         shifts[vIdx] = spec.colorShift;
       }
 
@@ -1120,14 +1065,19 @@ function createBatchedChainSim(
         }
       }
     }
+
+    nodeOffset += spec.nodeCount;
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geometry.setAttribute('aRootPos', new THREE.BufferAttribute(rootPositions, 3));
+  geometry.setAttribute('aChainMeta', new THREE.BufferAttribute(chainMeta, 4));
+  geometry.setAttribute('aRibbonSpec', new THREE.BufferAttribute(ribbonSpec, 4));
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geometry.setAttribute('aShift', new THREE.BufferAttribute(shifts, 1));
   geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
 
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -1135,51 +1085,50 @@ function createBatchedChainSim(
       uColorB: { value: new THREE.Color('#818CF8') },
       uColorC: { value: new THREE.Color('#FFFFFF') },
       uVeinGlow: { value: new THREE.Color('#7DD3FC') },
-      uDarkMix: { value: 1.0 },
+      uDarkMix: { value: useLabStore.getState().theme === 'dark' ? 1.0 : 0.0 },
       uPulse: { value: 0 },
       uTime: { value: 0 },
+      uContract: { value: 0 },
+      uRimLag: { value: 0 },
+      uBioPhaseRad: { value: 0 },
+      uJet: { value: 0 },
+      uBioBend: { value: new THREE.Vector2(0, 0) },
+      uTrailDrag: { value: new THREE.Vector3(0, 0, 0) },
     },
-    vertexShader: SILK_VERTEX_SHADER,
+    vertexShader: TENTACLE_GPU_VERTEX_SHADER,
     fragmentShader,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
 
-  return {
-    specs,
-    nodes,
-    prevNodes,
-    nodeOffsets,
-    geometry,
-    material,
-    colsPerNode,
-    initialized: false,
-  };
+  return { geometry, material };
 }
 
-function buildOralArmsBatch(isMobile: boolean, el: ElasticaState): BatchedChainSim {
+function buildStaticOralArmsBatch(isMobile: boolean, el: RestElasticaProfile): StaticChainBatch {
   const specs: ChainSpec[] = [];
   const count = 5;
   for (let i = 0; i < count; i++) {
     specs.push({
       attachAngle: (i / count) * Math.PI * 2 + 0.28,
-      attachS: 0.9,
+      attachS: 0.86,
       radialRatio: 0.18,
       length: 2.75 + (i % 3) * 0.24,
       baseWidth: 0.19,
-      nodeCount: isMobile ? 16 : 24,
+      nodeCount: isMobile ? 16 : 22,
       phaseOffset: i * 1.26,
-      freqScale: 0.9 + (i % 3) * 0.1,
       colorShift: i / count,
       curlSign: i % 2 === 0 ? 1 : -1,
       isOralArm: true,
     });
   }
-  return createBatchedChainSim(specs, 5, ORAL_ARM_FRAGMENT_SHADER, el, 0.5);
+  return createStaticChainBatch(specs, 5, ORAL_ARM_FRAGMENT_SHADER, el);
 }
 
-function buildMarginalFilamentsBatch(isMobile: boolean, el: ElasticaState): BatchedChainSim {
+function buildStaticMarginalFilamentsBatch(
+  isMobile: boolean,
+  el: RestElasticaProfile
+): StaticChainBatch {
   const specs: ChainSpec[] = [];
   const count = isMobile ? 16 : 22;
   for (let i = 0; i < count; i++) {
@@ -1191,25 +1140,18 @@ function buildMarginalFilamentsBatch(isMobile: boolean, el: ElasticaState): Batc
       baseWidth: 0.02 + (i % 3) * 0.004,
       nodeCount: isMobile ? 14 : 18,
       phaseOffset: i * 0.91 + 0.35,
-      freqScale: 0.95 + (i % 4) * 0.14,
       colorShift: i / count,
       curlSign: i % 2 === 0 ? 1 : -1,
       isOralArm: false,
     });
   }
-  return createBatchedChainSim(specs, 2, FILAMENT_FRAGMENT_SHADER, el, 0.5);
+  return createStaticChainBatch(specs, 2, FILAMENT_FRAGMENT_SHADER, el);
 }
 
 // ---------------------------------------------------------------------------
-// Zero-GC Scratch Objects
+// Zero-GC Scratch Objects (Lightweight Steering + Local Fluid Wake Vector Only)
 // ---------------------------------------------------------------------------
 
-const _localAnchor = new THREE.Vector3();
-const _worldAnchor = new THREE.Vector3();
-const _worldRadial = new THREE.Vector3();
-const _worldTangential = new THREE.Vector3();
-const _headQuat = new THREE.Quaternion();
-const _swimBack = new THREE.Vector3();
 const _targetPos = new THREE.Vector3();
 const _toTarget = new THREE.Vector3();
 const _desiredHeading = new THREE.Vector3();
@@ -1217,367 +1159,39 @@ const _turnAxis = new THREE.Vector3();
 const _upAxis = new THREE.Vector3(0, 1, 0);
 const _lookQuat = new THREE.Quaternion();
 const _bankQuat = new THREE.Quaternion();
-
-const _prevTan = new THREE.Vector3();
-const _currTan = new THREE.Vector3();
-const _ptNormal = new THREE.Vector3();
-const _ptBinormal = new THREE.Vector3();
-const _ptRot = new THREE.Quaternion();
-
-function stepAndBuildBatchedChains(
-  sim: BatchedChainSim,
-  el: ElasticaState,
-  headMatrix: THREE.Matrix4,
-  headQuat: THREE.Quaternion,
-  swimBack: THREE.Vector3,
-  dt: number,
-  time: number,
-  thrust: number,
-  recoverySlack: number,
-  jetBurst: number,
-  scrollSlipY: number,
-  scaleFactor: number,
-  bendX: number,
-  bendZ: number
-): void {
-  const { specs, nodes, prevNodes, nodeOffsets, geometry, colsPerNode } = sim;
-  const posAttr = geometry.attributes.position as THREE.BufferAttribute;
-  const normAttr = geometry.attributes.normal as THREE.BufferAttribute;
-  const posArr = posAttr.array as Float32Array;
-  const normArr = normAttr.array as Float32Array;
-
-  const tanDamp = Math.exp(-1.7 * dt);
-  const normDamp = Math.exp(-9.2 * dt);
-  const dtSq = dt * dt;
-  const lastElIdx = el.count - 1;
-
-  if (!sim.initialized) {
-    for (let c = 0; c < specs.length; c++) {
-      const spec = specs[c];
-      const baseNode = nodeOffsets[c];
-      const nCount = spec.nodeCount;
-      const segLen = (spec.length * scaleFactor) / (nCount - 1);
-      const cosA = Math.cos(spec.attachAngle);
-      const sinA = Math.sin(spec.attachAngle);
-
-      if (spec.isOralArm) {
-        _localAnchor.set(
-          cosA * el.mouthRadius * spec.radialRatio,
-          el.mouthY * 0.95,
-          sinA * el.mouthRadius * spec.radialRatio
-        );
-      } else {
-        const sampleIdx = Math.min(lastElIdx, Math.round(spec.attachS * lastElIdx));
-        _localAnchor.set(
-          cosA * el.r[sampleIdx] * spec.radialRatio,
-          el.y[sampleIdx],
-          sinA * el.r[sampleIdx] * spec.radialRatio
-        );
-      }
-      _worldAnchor.copy(_localAnchor).applyMatrix4(headMatrix);
-      _worldRadial.set(cosA, 0, sinA).applyQuaternion(headQuat).normalize();
-      _worldTangential.set(-sinA, 0, cosA).applyQuaternion(headQuat).normalize();
-
-      for (let k = 0; k < nCount; k++) {
-        const ptr = (baseNode + k) * 3;
-        const frac = k / (nCount - 1);
-        const sWave = spec.isOralArm
-          ? Math.sin(frac * 4.2 + spec.phaseOffset) * 0.05 * frac
-          : Math.sin(frac * Math.PI * 1.65 + spec.phaseOffset * 0.4) * 0.24 * frac * scaleFactor +
-            Math.pow(Math.max(0, frac - 0.58), 2.0) * 0.36 * spec.curlSign * scaleFactor;
-        const jLift = spec.isOralArm
-          ? 0
-          : Math.pow(Math.max(0, frac - 0.72), 2.1) * 0.38 * scaleFactor;
-
-        const px =
-          _worldAnchor.x + _worldRadial.x * sWave + _worldTangential.x * (sWave * 0.4 * spec.curlSign);
-        const py = _worldAnchor.y - k * segLen * (spec.isOralArm ? 1.0 : 0.86) + jLift;
-        const pz =
-          _worldAnchor.z + _worldRadial.z * sWave + _worldTangential.z * (sWave * 0.4 * spec.curlSign);
-
-        nodes[ptr] = prevNodes[ptr] = px;
-        nodes[ptr + 1] = prevNodes[ptr + 1] = py;
-        nodes[ptr + 2] = prevNodes[ptr + 2] = pz;
-      }
-    }
-    sim.initialized = true;
-  }
-
-  for (let c = 0; c < specs.length; c++) {
-    const spec = specs[c];
-    const baseNode = nodeOffsets[c];
-    const nCount = spec.nodeCount;
-    const segLen = (spec.length * scaleFactor) / (nCount - 1);
-
-    const cosA = Math.cos(spec.attachAngle);
-    const sinA = Math.sin(spec.attachAngle);
-
-    if (spec.isOralArm) {
-      const rAttach = el.mouthRadius * spec.radialRatio;
-      const yAttach = el.mouthY * 0.95;
-      _localAnchor.set(cosA * rAttach + bendX * 0.08, yAttach, sinA * rAttach + bendZ * 0.08);
-    } else {
-      const fIdx = spec.attachS * lastElIdx;
-      const i0 = Math.min(lastElIdx - 1, Math.floor(fIdx));
-      const fracEl = fIdx - i0;
-      const rRim = (el.r[i0] + (el.r[i0 + 1] - el.r[i0]) * fracEl) * spec.radialRatio;
-      const yRim = el.y[i0] + (el.y[i0 + 1] - el.y[i0]) * fracEl;
-      const flexW = spec.attachS * spec.attachS;
-      _localAnchor.set(cosA * rRim + bendX * flexW * 0.2, yRim, sinA * rRim + bendZ * flexW * 0.2);
-    }
-
-    _worldAnchor.copy(_localAnchor).applyMatrix4(headMatrix);
-    const rootPtr = baseNode * 3;
-    nodes[rootPtr] = _worldAnchor.x;
-    nodes[rootPtr + 1] = _worldAnchor.y;
-    nodes[rootPtr + 2] = _worldAnchor.z;
-    prevNodes[rootPtr] = _worldAnchor.x;
-    prevNodes[rootPtr + 1] = _worldAnchor.y;
-    prevNodes[rootPtr + 2] = _worldAnchor.z;
-
-    _worldRadial.set(cosA, 0, sinA).applyQuaternion(headQuat).normalize();
-    _worldTangential.set(-sinA, 0, cosA).applyQuaternion(headQuat).normalize();
-
-    for (let k = 1; k < nCount; k++) {
-      const idx = (baseNode + k) * 3;
-      const pIdx = (baseNode + k - 1) * 3;
-      const frac = k / (nCount - 1);
-
-      const cx = nodes[idx];
-      const cy = nodes[idx + 1];
-      const cz = nodes[idx + 2];
-
-      let tx = cx - nodes[pIdx];
-      let ty = cy - nodes[pIdx + 1];
-      let tz = cz - nodes[pIdx + 2];
-      const tLen = Math.hypot(tx, ty, tz) || 1;
-      tx /= tLen;
-      ty /= tLen;
-      tz /= tLen;
-
-      const dx = cx - prevNodes[idx];
-      const dy = cy - prevNodes[idx + 1];
-      const dz = cz - prevNodes[idx + 2];
-
-      prevNodes[idx] = cx;
-      prevNodes[idx + 1] = cy;
-      prevNodes[idx + 2] = cz;
-
-      const vDotT = dx * tx + dy * ty + dz * tz;
-      const vTanX = tx * vDotT;
-      const vTanY = ty * vDotT;
-      const vTanZ = tz * vDotT;
-
-      const dampedDx = vTanX * tanDamp + (dx - vTanX) * normDamp;
-      const dampedDy = vTanY * tanDamp + (dy - vTanY) * normDamp;
-      const dampedDz = vTanZ * tanDamp + (dz - vTanZ) * normDamp;
-
-      const turbPhase = time * (1.25 * spec.freqScale) - frac * 5.6 + spec.phaseOffset;
-
-      let ax: number;
-      let ay: number;
-      let az: number;
-
-      if (spec.isOralArm) {
-        const armSway = Math.sin(turbPhase) * (0.14 + frac * 0.26);
-        const armCross = Math.cos(turbPhase * 0.82) * (0.12 + frac * 0.24);
-        const jetStream = (0.55 + thrust * 0.95 + jetBurst * 1.4) * (0.5 + 0.5 * frac);
-
-        ax = swimBack.x * jetStream + _worldRadial.x * armSway * 0.45 + _worldTangential.x * armCross;
-        ay = swimBack.y * jetStream - 1.35 + scrollSlipY * 0.55 + recoverySlack * 0.12 * (1 - frac);
-        az = swimBack.z * jetStream + _worldRadial.z * armSway * 0.45 + _worldTangential.z * armCross;
-      } else {
-        const outwardArch = Math.max(0, 1.0 - frac * 2.0) * 1.45 + 0.42 * Math.sin(frac * Math.PI);
-        const sCurveRad = Math.sin(frac * 6.5 - time * 1.15 + spec.phaseOffset) * (0.62 + frac * 1.0);
-        const sCurveTan =
-          Math.cos(frac * 5.4 - time * 0.95 + spec.phaseOffset) * 0.74 * spec.curlSign;
-        const jHookTipLift = frac > 0.65 ? Math.pow((frac - 0.65) / 0.35, 1.55) * 2.45 : 0.0;
-        const jHookTipCurl =
-          frac > 0.65 ? Math.pow((frac - 0.65) / 0.35, 1.35) * 1.55 * spec.curlSign : 0.0;
-
-        const radForce = outwardArch + sCurveRad - thrust * 0.5 * frac;
-        const tanForce = sCurveTan + jHookTipCurl;
-        const downGravity = (0.58 + thrust * 0.88 + jetBurst * 1.35) * (1.0 - frac * 0.42);
-
-        ax = swimBack.x * downGravity + _worldRadial.x * radForce + _worldTangential.x * tanForce;
-        ay =
-          swimBack.y * downGravity -
-          0.26 +
-          jHookTipLift +
-          scrollSlipY +
-          recoverySlack * 0.2 * (1 - frac);
-        az = swimBack.z * downGravity + _worldRadial.z * radForce + _worldTangential.z * tanForce;
-      }
-
-      nodes[idx] = cx + dampedDx + ax * dtSq;
-      nodes[idx + 1] = cy + dampedDy + ay * dtSq;
-      nodes[idx + 2] = cz + dampedDz + az * dtSq;
-    }
-
-    for (let iter = 0; iter < 3; iter++) {
-      for (let k = 1; k < nCount; k++) {
-        const idx = (baseNode + k) * 3;
-        const pIdx = (baseNode + k - 1) * 3;
-
-        const rx = nodes[idx] - nodes[pIdx];
-        const ry = nodes[idx + 1] - nodes[pIdx + 1];
-        const rz = nodes[idx + 2] - nodes[pIdx + 2];
-        const dist = Math.hypot(rx, ry, rz);
-
-        if (dist > 0.00001) {
-          const corr = (dist - segLen) / dist;
-          if (k === 1) {
-            nodes[idx] -= rx * corr;
-            nodes[idx + 1] -= ry * corr;
-            nodes[idx + 2] -= rz * corr;
-          } else {
-            nodes[pIdx] += rx * corr * 0.22;
-            nodes[pIdx + 1] += ry * corr * 0.22;
-            nodes[pIdx + 2] += rz * corr * 0.22;
-            nodes[idx] -= rx * corr * 0.78;
-            nodes[idx + 1] -= ry * corr * 0.78;
-            nodes[idx + 2] -= rz * corr * 0.78;
-          }
-        }
-      }
-    }
-
-    const n0 = baseNode * 3;
-    const n1 = (baseNode + 1) * 3;
-    _prevTan.set(
-      nodes[n1] - nodes[n0],
-      nodes[n1 + 1] - nodes[n0 + 1],
-      nodes[n1 + 2] - nodes[n0 + 2]
-    );
-    if (_prevTan.lengthSq() < 1e-8) _prevTan.set(0, -1, 0);
-    else _prevTan.normalize();
-
-    const dotRN = _worldRadial.dot(_prevTan);
-    _ptNormal.copy(_worldRadial).addScaledVector(_prevTan, -dotRN);
-    if (_ptNormal.lengthSq() < 0.0001) {
-      _ptNormal.set(1, 0, 0).cross(_prevTan);
-    }
-    _ptNormal.normalize();
-
-    for (let k = 0; k < nCount; k++) {
-      const nodeIdx = baseNode + k;
-      const ptr = nodeIdx * 3;
-      const frac = k / (nCount - 1);
-
-      const px = nodes[ptr];
-      const py = nodes[ptr + 1];
-      const pz = nodes[ptr + 2];
-
-      if (k === 0) {
-        _currTan.copy(_prevTan);
-      } else if (k < nCount - 1) {
-        const nextPtr = (nodeIdx + 1) * 3;
-        const prevPtr = (nodeIdx - 1) * 3;
-        _currTan.set(
-          nodes[nextPtr] - nodes[prevPtr],
-          nodes[nextPtr + 1] - nodes[prevPtr + 1],
-          nodes[nextPtr + 2] - nodes[prevPtr + 2]
-        );
-        if (_currTan.lengthSq() < 1e-8) _currTan.copy(_prevTan);
-        else _currTan.normalize();
-      } else {
-        const prevPtr = (nodeIdx - 1) * 3;
-        _currTan.set(px - nodes[prevPtr], py - nodes[prevPtr + 1], pz - nodes[prevPtr + 2]);
-        if (_currTan.lengthSq() < 1e-8) _currTan.copy(_prevTan);
-        else _currTan.normalize();
-      }
-
-      if (k > 0) {
-        const dotTT = THREE.MathUtils.clamp(_prevTan.dot(_currTan), -1, 1);
-        if (dotTT < 0.99999 && dotTT > -0.99999) {
-          _ptRot.setFromUnitVectors(_prevTan, _currTan);
-          _ptNormal.applyQuaternion(_ptRot);
-        }
-        const orthoDot = _ptNormal.dot(_currTan);
-        _ptNormal.addScaledVector(_currTan, -orthoDot).normalize();
-        _prevTan.copy(_currTan);
-      }
-
-      _ptBinormal.crossVectors(_currTan, _ptNormal).normalize();
-
-      const twist = spec.isOralArm
-        ? frac * 5.4 + Math.sin(time * 0.7 + spec.phaseOffset + frac * 3.2) * 0.62
-        : frac * 1.2 + spec.phaseOffset;
-      const cosTw = Math.cos(twist);
-      const sinTw = Math.sin(twist);
-
-      const sx = _ptNormal.x * cosTw + _ptBinormal.x * sinTw;
-      const sy = _ptNormal.y * cosTw + _ptBinormal.y * sinTw;
-      const sz = _ptNormal.z * cosTw + _ptBinormal.z * sinTw;
-
-      const bx = -_ptNormal.x * sinTw + _ptBinormal.x * cosTw;
-      const by = -_ptNormal.y * sinTw + _ptBinormal.y * cosTw;
-      const bz = -_ptNormal.z * sinTw + _ptBinormal.z * cosTw;
-
-      const ruffle = spec.isOralArm
-        ? 0.86 +
-          0.26 * Math.sin(frac * 25.0 - time * 1.9 + spec.phaseOffset) +
-          0.12 * Math.cos(frac * 43.0 + spec.phaseOffset)
-        : 1.0;
-      const taper = Math.pow(Math.max(0, 1 - frac), spec.isOralArm ? 0.84 : 1.15);
-      const halfW = Math.max(0.0022, spec.baseWidth * scaleFactor * taper * ruffle);
-
-      const vPtr = nodeIdx * colsPerNode * 3;
-
-      if (colsPerNode === 5) {
-        const frillCurl = Math.sin(frac * 32.0 - time * 2.1 + spec.phaseOffset) * halfW * 0.36;
-        const midCamber = halfW * 0.34;
-        for (let col = 0; col < 5; col++) {
-          const u = (col / 4) * 2 - 1;
-          const absU = Math.abs(u);
-          const zArch =
-            (1 - absU) * midCamber + (absU > 0.6 ? frillCurl * Math.sign(u) : -midCamber * 0.25);
-          const cPtr = vPtr + col * 3;
-          posArr[cPtr] = px + sx * (u * halfW) + bx * zArch;
-          posArr[cPtr + 1] = py + sy * (u * halfW) + by * zArch;
-          posArr[cPtr + 2] = pz + sz * (u * halfW) + bz * zArch;
-
-          normArr[cPtr] = bx + sx * (u * 0.42);
-          normArr[cPtr + 1] = by + sy * (u * 0.42);
-          normArr[cPtr + 2] = bz + sz * (u * 0.42);
-        }
-      } else {
-        posArr[vPtr] = px - sx * halfW;
-        posArr[vPtr + 1] = py - sy * halfW;
-        posArr[vPtr + 2] = pz - sz * halfW;
-
-        posArr[vPtr + 3] = px + sx * halfW;
-        posArr[vPtr + 4] = py + sy * halfW;
-        posArr[vPtr + 5] = pz + sz * halfW;
-
-        normArr[vPtr] = bx;
-        normArr[vPtr + 1] = by;
-        normArr[vPtr + 2] = bz;
-
-        normArr[vPtr + 3] = bx;
-        normArr[vPtr + 4] = by;
-        normArr[vPtr + 5] = bz;
-      }
-    }
-  }
-
-  posAttr.needsUpdate = true;
-  normAttr.needsUpdate = true;
-}
+const _invHeadQuat = new THREE.Quaternion();
+const _localDragTarget = new THREE.Vector3();
 
 // ---------------------------------------------------------------------------
-// Main Crystal Bioluminescent FlowCreature Component (ZERO dark spots!)
+// Main 100% GPU-Deformed Crystal Bioluminescent FlowCreature Component
 // ---------------------------------------------------------------------------
 
-export function FlowCreature({ isMobile }: FlowCreatureProps) {
+export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps) {
   const headGroupRef = useRef<THREE.Group>(null);
   const canopyMatRef = useRef<TransmissionMaterialHandle | null>(null);
   const manubriumMeshRef = useRef<THREE.Mesh>(null);
 
-  const elastica = useMemo(() => createElasticaState(), []);
+  const restElastica = useMemo(() => createRestElasticaProfile(), []);
   const veinAtlas = useMemo(() => createBioluminescentVeinAtlas(isMobile), [isMobile]);
   const manubriumGeo = useMemo(() => createManubriumGeometry(), []);
+  const canopyGeo = useMemo(
+    () => createStaticCanopyGeometry(isMobile, restElastica),
+    [isMobile, restElastica]
+  );
+  const subUmbrellaGeo = useMemo(
+    () => createStaticSubUmbrellaVaultGeometry(isMobile, restElastica),
+    [isMobile, restElastica]
+  );
+  const oralArms = useMemo(
+    () => buildStaticOralArmsBatch(isMobile, restElastica),
+    [isMobile, restElastica]
+  );
+  const filaments = useMemo(
+    () => buildStaticMarginalFilamentsBatch(isMobile, restElastica),
+    [isMobile, restElastica]
+  );
 
+  // Shared GPU Uniforms driven by ultra-lightweight scalars (< 0.08ms/frame JS!)
   const crystalUniforms = useMemo(
     () => ({
       uVeinMap: { value: veinAtlas.veinTex },
@@ -1589,6 +1203,11 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
       uDarkMix: { value: useLabStore.getState().theme === 'dark' ? 1.0 : 0.0 },
       uPulse: { value: 0.0 },
       uTime: { value: 0.0 },
+      uContract: { value: 0.0 },
+      uRimLag: { value: 0.0 },
+      uBioPhaseRad: { value: 0.0 },
+      uBioDistortion: { value: 0.34 },
+      uBioBend: { value: new THREE.Vector2(0, 0) },
     }),
     [veinAtlas.veinTex]
   );
@@ -1604,18 +1223,74 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
       shader.uniforms.uDarkMix = crystalUniforms.uDarkMix;
       shader.uniforms.uPulse = crystalUniforms.uPulse;
       shader.uniforms.uTime = crystalUniforms.uTime;
+      shader.uniforms.uContract = crystalUniforms.uContract;
+      shader.uniforms.uRimLag = crystalUniforms.uRimLag;
+      shader.uniforms.uBioPhaseRad = crystalUniforms.uBioPhaseRad;
+      shader.uniforms.uBioDistortion = crystalUniforms.uBioDistortion;
+      shader.uniforms.uBioBend = crystalUniforms.uBioBend;
 
       shader.vertexShader =
-        `attribute float aOuterMask;\nvarying vec2 vBioUv;\nvarying float vOuterMask;\nvarying vec3 vBioNormalView;\nvarying vec3 vBioViewDir;\n` +
-        shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-           vBioUv = uv;
-           vOuterMask = aOuterMask;
-           vec4 bioMv = modelViewMatrix * vec4(position, 1.0);
-           vBioNormalView = normalize(normalMatrix * normal);
-           vBioViewDir = normalize(-bioMv.xyz);`
-        );
+        `attribute float aOuterMask;
+         attribute vec3 aBellMeta;
+         uniform float uTime;
+         uniform float uContract;
+         uniform float uRimLag;
+         uniform float uBioPhaseRad;
+         uniform float uBioDistortion;
+         uniform vec2 uBioBend;
+         varying vec2 vBioUv;
+         varying float vOuterMask;
+         varying vec3 vBioNormalView;
+         varying vec3 vBioViewDir;\n` +
+        shader.vertexShader
+          .replace(
+            '#include <beginnormal_vertex>',
+            `#include <beginnormal_vertex>
+             {
+               float bS = clamp(aBellMeta.x, 0.0, 1.0);
+               float bMuscle = smoothstep(0.18, 0.78, bS);
+               float bRim = smoothstep(0.62, 1.0, bS);
+               float bWaveLag = 0.5 + 0.5 * sin(uBioPhaseRad - bS * 1.45);
+               float bSqueeze = uContract * (0.68 + 0.32 * bWaveLag) * bMuscle + uRimLag * 0.14 * bRim;
+               float bRadScale = clamp(1.0 - bSqueeze * 0.195, 0.74, 1.09);
+               objectNormal.x /= bRadScale;
+               objectNormal.z /= bRadScale;
+               objectNormal.y -= bSqueeze * 0.14 * bRim * aBellMeta.z;
+               objectNormal = normalize(objectNormal);
+             }`
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+             {
+               float bS = clamp(aBellMeta.x, 0.0, 1.0);
+               float bPhi = aBellMeta.y;
+               float bMuscle = smoothstep(0.18, 0.78, bS);
+               float bRim = smoothstep(0.62, 1.0, bS);
+               float bWaveLag = 0.5 + 0.5 * sin(uBioPhaseRad - bS * 1.45);
+               float bSqueeze = uContract * (0.68 + 0.32 * bWaveLag) * bMuscle + uRimLag * 0.14 * bRim;
+               float bRadScale = clamp(1.0 - bSqueeze * 0.195, 0.74, 1.09);
+               float bVertLift = uContract * (0.092 * (1.0 - bS * 1.42) - 0.062 * bRim) + uRimLag * 0.042 * bRim;
+
+               float bCosP = cos(bPhi);
+               float bSinP = sin(bPhi);
+               float bMicroW = pow(max(0.0001, bS), 1.65);
+               float bRipple = sin(bCosP * 2.1 + uTime * 0.8) * cos(bSinP * 2.1 - uTime * 0.68)
+                             * (0.005 + uBioDistortion * 0.009) * bMicroW;
+               float bFlutter = sin(bPhi * 11.0 + sin(bPhi * 3.0 + uTime * 0.35) * 0.14)
+                              * (0.007 + uContract * 0.006) * bRim;
+
+               transformed.x = transformed.x * bRadScale + bCosP * (bRipple + bFlutter) + uBioBend.x * (bS * bS) * 0.2;
+               transformed.z = transformed.z * bRadScale + bSinP * (bRipple + bFlutter) + uBioBend.y * (bS * bS) * 0.2;
+               transformed.y = transformed.y + bVertLift + bFlutter * 0.35;
+
+               vBioUv = uv;
+               vOuterMask = aOuterMask;
+               vec4 bioMv = modelViewMatrix * vec4(transformed, 1.0);
+               vBioNormalView = normalize(normalMatrix * objectNormal);
+               vBioViewDir = normalize(-bioMv.xyz);
+             }`
+          );
 
       shader.fragmentShader =
         `uniform sampler2D uVeinMap;
@@ -1648,27 +1323,21 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
              float ndv = abs(dot(bN, bV));
              float fresnel = pow(1.0 - ndv, 2.0);
 
-             // Pure crystal 2-tone internal luminescence + prismatic rainbow dispersion at curved rims!
              float domeGrad = clamp(radialU * 0.78 + (1.0 - ndv) * 0.28, 0.0, 1.0);
              vec3 crystalTint = mix(uColorA, uColorB, smoothstep(0.18, 0.9, domeGrad));
              crystalTint = mix(crystalTint, uColorC, fresnel * 0.36);
 
-             // Subtle rainbow spectral dispersion shimmer along high-curvature edges (extra vivid in Diamond preset!)
              vec3 rainbow = 0.56 + 0.44 * cos(6.28318 * (fresnel * 1.15 + radialU * 0.45 + vec3(0.0, 0.33, 0.67)));
              float dispersionWeight = mix(0.24, 0.62, uDiamondMix) * fresnel;
 
-             // Pure translucent crystal refraction filter
              float tintDepth = mix(0.62, 0.22, uDiamondMix);
              vec3 crystalCol = gl_FragColor.rgb * mix(vec3(1.0), mix(vec3(0.95), crystalTint * 1.14, 0.85), tintDepth);
 
-             // Luminous inner core scattering — significantly richer bioluminescence in Obsidian Aurora Dark Mode!
              float transLuma = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
              float lightCore = 0.12 * smoothstep(0.1, 0.9, transLuma);
              float darkBioCore = (0.28 + fresnel * 0.42 + (1.0 - radialU) * 0.16) * uDarkMix;
              crystalCol += crystalTint * (lightCore * (1.0 - uDarkMix * 0.5) + darkBioCore) * (1.0 - uDiamondMix * 0.45);
 
-             // Glowing 16 bioluminescent radial canals — brighten sharply on contraction pulse, soften on glide!
-             // Also softly visible from underside subumbrella for Low-Angle Upward Tilt shots.
              float canalSurfaceMask = mix(0.46, 1.0, vOuterMask);
              float canalTravel = 0.54 + 0.46 * sin(radialU * 8.2 - uTime * 3.15);
              float pulseSurge = smoothstep(0.05, 0.95, uPulse);
@@ -1676,13 +1345,11 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
              float canalGain = (0.24 + uDarkMix * 0.44 + pulseSurge * (0.48 + uDarkMix * 0.46)) * canalTravel;
              crystalCol += veinColor * veinGlow * canalGain * canalSurfaceMask;
 
-             // Scalloped luminous rim halo + prismatic rainbow edge dispersion
              crystalCol = mix(crystalCol, mix(crystalTint, rainbow, 0.52), rimHalo * (0.28 + uDarkMix * 0.26 + pulseSurge * 0.16) * canalSurfaceMask);
              crystalCol += veinColor * rimHalo * (0.14 + pulseSurge * 0.34) * uDarkMix * canalSurfaceMask;
              crystalCol += rainbow * dispersionWeight * vOuterMask * (0.58 + uDarkMix * 0.36);
              crystalCol += vec3(0.96, 0.98, 1.0) * (flute - 0.5) * 0.04 * vOuterMask;
 
-             // Soft curved liquid-diamond specular highlights (attenuated in Dark Mode to prevent harsh white glare bars!)
              vec3 lDir1 = normalize(vec3(-0.32, 0.82, 0.48));
              vec3 lDir2 = normalize(vec3(0.48, 0.62, 0.62));
              float specArc = pow(max(0.0, dot(bN, normalize(lDir1 + bV))), 48.0) * 0.52
@@ -1725,6 +1392,10 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
           uDarkMix: { value: useLabStore.getState().theme === 'dark' ? 1.0 : 0.0 },
           uPulse: { value: 0 },
           uTime: { value: 0 },
+          uContract: { value: 0 },
+          uRimLag: { value: 0 },
+          uBioPhaseRad: { value: 0 },
+          uBioBend: { value: new THREE.Vector2(0, 0) },
         },
         vertexShader: SUB_UMBRELLA_VERTEX,
         fragmentShader: SUB_UMBRELLA_FRAGMENT,
@@ -1735,40 +1406,20 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     []
   );
 
-  const canopyData = useMemo(() => {
-    const data = createCanopyGeometry(isMobile);
-    buildCanopyFromElastica(data, elastica, 0, 0, 0, 0.34);
-    data.geometry.computeBoundingSphere();
-    return data;
-  }, [isMobile, elastica]);
-
-  const subUmbrellaData = useMemo(() => {
-    const data = createSubUmbrellaVaultGeometry(isMobile);
-    updateSubUmbrellaVaultFromElastica(data, elastica, 0, 0, 0);
-    data.geometry.computeBoundingSphere();
-    return data;
-  }, [isMobile, elastica]);
-
-  const oralArms = useMemo(() => buildOralArmsBatch(isMobile, elastica), [isMobile, elastica]);
-  const filaments = useMemo(
-    () => buildMarginalFilamentsBatch(isMobile, elastica),
-    [isMobile, elastica]
-  );
-
   useEffect(() => {
     return () => {
       veinAtlas.dispose();
       manubriumGeo.dispose();
       manubriumMat.dispose();
-      subUmbrellaData.geometry.dispose();
+      subUmbrellaGeo.dispose();
       subUmbrellaMat.dispose();
-      canopyData.geometry.dispose();
+      canopyGeo.dispose();
       oralArms.geometry.dispose();
       oralArms.material.dispose();
       filaments.geometry.dispose();
       filaments.material.dispose();
     };
-  }, [veinAtlas, manubriumGeo, manubriumMat, subUmbrellaData, subUmbrellaMat, canopyData, oralArms, filaments]);
+  }, [veinAtlas, manubriumGeo, manubriumMat, subUmbrellaGeo, subUmbrellaMat, canopyGeo, oralArms, filaments]);
 
   const creaturePos = useRef(new THREE.Vector3(1.78, 0.82, 0.0));
   const creatureVel = useRef(new THREE.Vector3(0.01, 0.03, 0));
@@ -1777,9 +1428,11 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
   const bankAngle = useRef(0);
   const smoothBendX = useRef(0);
   const smoothBendZ = useRef(0);
+  const smoothTrailDrag = useRef(new THREE.Vector3(0, 0, 0));
 
   const bioPhase = useRef(0.02);
-  const prevBioAct = useRef(0);
+  const smoothContract = useRef(0);
+  const smoothRimLag = useRef(0);
   const smoothMouseX = useRef(0);
   const smoothMouseY = useRef(0);
   const lastMouseX = useRef(0);
@@ -1813,7 +1466,6 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
 
     smoothDark.current = THREE.MathUtils.damp(smoothDark.current, theme === 'dark' ? 1 : 0, 4.8, dt);
 
-    // Fire a powerful, graceful bell expansion surge right as Cinematic Intro transitions into Hyper-Dolly Pullback!
     if (prevIntroPhase.current !== 'dolly' && introPhase === 'dolly') {
       jetBurst.current = 1.15;
       bioPhase.current = 0.16;
@@ -1845,24 +1497,29 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     const hold = smoothHold.current;
     const jet = jetBurst.current;
 
-    // Live `Jellyfish Pulse` slider scales both stroke cadence and contraction vibrancy!
+    // 1D Bio-Pulsation Oscillator (< 0.002ms CPU; drives 100% GPU Vertex Shaders!)
     const pulseControl = THREE.MathUtils.clamp(labParams.pulseSpeed, 0.4, 2.2);
     const baseFreq = (1 / BIO_PERIOD) * pulseControl;
     const cycleRate = isHolding ? baseFreq * 0.16 : baseFreq * (1 + jet * 0.22);
     bioPhase.current = (bioPhase.current + dt * cycleRate) % 1;
 
     const bioAct = evalMuscleActivation(bioPhase.current) * (0.75 + 0.35 * pulseControl);
-    const actSlope = (bioAct - prevBioAct.current) / Math.max(dt, 0.001);
-    prevBioAct.current = bioAct;
-
-    const contractionBlend = THREE.MathUtils.clamp(actSlope * 0.65 + 0.45 + hold * 0.5, 0, 1);
-    const effectiveActivation = Math.max(bioAct, hold * 1.15);
-    const recoverySlack = THREE.MathUtils.clamp(-actSlope * 0.85, 0, 1);
-
-    const currentSpeed = creatureVel.current.length();
-    stepElasticaSolver(elastica, dt, effectiveActivation, currentSpeed, contractionBlend);
-
-    const activeClosureThrust = THREE.MathUtils.clamp(elastica.closureRate * 1.35, 0, 1.35);
+    const targetContract = Math.min(1.25, Math.max(bioAct, hold * 1.15) + jet * 0.24);
+    const prevContract = smoothContract.current;
+    smoothContract.current = THREE.MathUtils.damp(
+      smoothContract.current,
+      targetContract,
+      targetContract > prevContract ? 8.2 : 3.2,
+      dt
+    );
+    const contractRate = (smoothContract.current - prevContract) / Math.max(dt, 0.004);
+    smoothRimLag.current = THREE.MathUtils.damp(
+      smoothRimLag.current,
+      THREE.MathUtils.clamp(-contractRate * 0.36, -0.75, 0.75),
+      4.8,
+      dt
+    );
+    const activeClosureThrust = THREE.MathUtils.clamp(Math.max(0, contractRate) * 0.72, 0, 1.35);
 
     const stageX = scrollChoreography.anchorX * (isMobile ? 0.35 : 1.0);
     const stageY = scrollChoreography.anchorY;
@@ -1908,7 +1565,6 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
 
     const uprightWeight = 0.94 - hold * 0.22;
     const targetWeight = Math.min(0.2, distToTarget * 0.24) + hold * 0.38;
-    // Expressive tilt choreography (e.g. Section 02 leans crown back `tiltX = -0.46` so ribbed underside faces upward lens!)
     _desiredHeading
       .set(scrollChoreography.tiltZ, uprightWeight, scrollChoreography.tiltX)
       .addScaledVector(_toTarget, targetWeight)
@@ -1993,12 +1649,26 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     );
     const activeScale = (isMobile ? 0.62 : 0.78) * smoothChoreoScale.current;
     jellyfishLivePos.copy(creaturePos.current);
+
     if (headGroupRef.current) {
       headGroupRef.current.position.copy(creaturePos.current);
       headGroupRef.current.quaternion.copy(currentQuat.current);
       headGroupRef.current.scale.setScalar(activeScale);
-      headGroupRef.current.updateMatrixWorld(true);
     }
+
+    // Transform world velocity + scroll slip into jellyfish local space for GPU tentacle inertia!
+    const scrollSlipY = THREE.MathUtils.clamp(scrollVelocity * 0.014, -0.55, 0.55);
+    _invHeadQuat.copy(currentQuat.current).invert();
+    _localDragTarget
+      .set(
+        -creatureVel.current.x * 1.45 - smoothBendX.current * 0.65,
+        -creatureVel.current.y * 0.85 + scrollSlipY,
+        -creatureVel.current.z * 1.45 - smoothBendZ.current * 0.65
+      )
+      .applyQuaternion(_invHeadQuat);
+    smoothTrailDrag.current.x = THREE.MathUtils.damp(smoothTrailDrag.current.x, _localDragTarget.x, 3.8, dt);
+    smoothTrailDrag.current.y = THREE.MathUtils.damp(smoothTrailDrag.current.y, _localDragTarget.y, 4.2, dt);
+    smoothTrailDrag.current.z = THREE.MathUtils.damp(smoothTrailDrag.current.z, _localDragTarget.z, 3.8, dt);
 
     const targetIor = labParams.ior + hold * 0.24 + jet * 0.12;
     const targetDispersion =
@@ -2007,41 +1677,9 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     const targetRoughness = Math.max(0.02, labParams.roughness - hold * 0.02);
 
     smoothIor.current = THREE.MathUtils.damp(smoothIor.current, targetIor, 5.5, dt);
-    smoothDispersion.current = THREE.MathUtils.damp(
-      smoothDispersion.current,
-      targetDispersion,
-      6,
-      dt
-    );
-    smoothDistortion.current = THREE.MathUtils.damp(
-      smoothDistortion.current,
-      targetDistortion,
-      5.5,
-      dt
-    );
-    smoothRoughness.current = THREE.MathUtils.damp(
-      smoothRoughness.current,
-      targetRoughness,
-      5.5,
-      dt
-    );
-
-    buildCanopyFromElastica(
-      canopyData,
-      elastica,
-      t,
-      smoothBendX.current,
-      smoothBendZ.current,
-      smoothDistortion.current
-    );
-
-    updateSubUmbrellaVaultFromElastica(
-      subUmbrellaData,
-      elastica,
-      t,
-      smoothBendX.current,
-      smoothBendZ.current
-    );
+    smoothDispersion.current = THREE.MathUtils.damp(smoothDispersion.current, targetDispersion, 6, dt);
+    smoothDistortion.current = THREE.MathUtils.damp(smoothDistortion.current, targetDistortion, 5.5, dt);
+    smoothRoughness.current = THREE.MathUtils.damp(smoothRoughness.current, targetRoughness, 5.5, dt);
 
     const colorAlpha = 1 - Math.exp(-5.0 * dt);
     cPrimary.current.set(preset.primary);
@@ -2050,13 +1688,12 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     cAttenuation.current.set(preset.attenuation);
     cVeinGlow.current.set(preset.veinGlow);
 
-    const mouthRatio = THREE.MathUtils.clamp(
-      elastica.mouthRadius / Math.max(0.01, elastica.openMouthRadius),
-      0.6,
-      1.06
-    );
+    const contract = smoothContract.current;
+    const rimLag = smoothRimLag.current;
+    const bioPhaseRad = bioPhase.current * Math.PI * 2;
+    const mouthRatio = THREE.MathUtils.clamp(1.0 - contract * 0.175, 0.74, 1.06);
     const pulseNorm = THREE.MathUtils.clamp(
-      (1 - mouthRatio) * 0.85 + activeClosureThrust * 0.5 + hold * 0.8,
+      contract * 0.55 + activeClosureThrust * 0.45 + hold * 0.65,
       0,
       1.3
     );
@@ -2072,13 +1709,17 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
         mat.distortion = smoothDistortion.current;
       }
       if ('temporalDistortion' in mat) {
-        mat.temporalDistortion = 0.12 + hold * 0.25 + jet * 0.16;
+        mat.temporalDistortion = lowQuality ? 0.0 : 0.12 + hold * 0.25 + jet * 0.16;
+      }
+      if ('anisotropicBlur' in mat) {
+        mat.anisotropicBlur = lowQuality ? 0.0 : 0.16;
       }
       if (mat.attenuationColor) {
         mat.attenuationColor.lerp(cAttenuation.current, colorAlpha);
       }
     }
 
+    // Push ONLY lightweight uniforms to GPU shaders (ZERO vertex buffer updates!)
     crystalUniforms.uColorA.value.lerp(cPrimary.current, colorAlpha);
     crystalUniforms.uColorB.value.lerp(cSecondary.current, colorAlpha);
     crystalUniforms.uColorC.value.lerp(cTertiary.current, colorAlpha);
@@ -2092,8 +1733,12 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     crystalUniforms.uDarkMix.value = smoothDark.current;
     crystalUniforms.uPulse.value = pulseNorm;
     crystalUniforms.uTime.value = t;
+    crystalUniforms.uContract.value = contract;
+    crystalUniforms.uRimLag.value = rimLag;
+    crystalUniforms.uBioPhaseRad.value = bioPhaseRad;
+    crystalUniforms.uBioDistortion.value = smoothDistortion.current;
+    crystalUniforms.uBioBend.value.set(smoothBendX.current, smoothBendZ.current);
 
-    // Bio-reactive acoustic coupling: feed jellyfish contraction pulse, hold state, & jet thrust (~12 Hz throttle)
     if (t - lastAudioSyncRef.current > 0.085) {
       lastAudioSyncRef.current = t;
       oceanAmbience.updateJellyfishPulse(
@@ -2104,7 +1749,7 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     }
 
     if (manubriumMeshRef.current) {
-      manubriumMeshRef.current.position.y = elastica.mouthY - 0.12;
+      manubriumMeshRef.current.position.y = restElastica.mouthY - 0.12 - contract * 0.05;
       manubriumMeshRef.current.scale.set(mouthRatio, 1.0 + (1 - mouthRatio) * 0.2, mouthRatio);
     }
     (manubriumMat.uniforms.uColorA.value as THREE.Color).lerp(cPrimary.current, colorAlpha);
@@ -2119,151 +1764,132 @@ export function FlowCreature({ isMobile }: FlowCreatureProps) {
     subUmbrellaMat.uniforms.uDarkMix.value = smoothDark.current;
     subUmbrellaMat.uniforms.uPulse.value = pulseNorm;
     subUmbrellaMat.uniforms.uTime.value = t;
-
-    if (!headGroupRef.current) return;
-    const headMatrix = headGroupRef.current.matrixWorld;
-    _headQuat.copy(currentQuat.current);
-    _swimBack.copy(currentHeading.current).negate();
-    const scrollSlipY = THREE.MathUtils.clamp(scrollVelocity * 0.012, -0.45, 0.45);
-
-    (oralArms.material.uniforms.uColorA.value as THREE.Color).lerp(cPrimary.current, colorAlpha);
-    (oralArms.material.uniforms.uColorB.value as THREE.Color).lerp(cSecondary.current, colorAlpha);
-    (oralArms.material.uniforms.uColorC.value as THREE.Color).lerp(cTertiary.current, colorAlpha);
-    (oralArms.material.uniforms.uVeinGlow.value as THREE.Color).lerp(cVeinGlow.current, colorAlpha);
-    oralArms.material.uniforms.uDarkMix.value = smoothDark.current;
-    oralArms.material.uniforms.uTime.value = t;
-    oralArms.material.uniforms.uPulse.value = pulseNorm;
-
-    (filaments.material.uniforms.uColorA.value as THREE.Color).lerp(cPrimary.current, colorAlpha);
-    (filaments.material.uniforms.uColorB.value as THREE.Color).lerp(cSecondary.current, colorAlpha);
-    (filaments.material.uniforms.uColorC.value as THREE.Color).lerp(cTertiary.current, colorAlpha);
-    (filaments.material.uniforms.uVeinGlow.value as THREE.Color).lerp(cVeinGlow.current, colorAlpha);
-    filaments.material.uniforms.uDarkMix.value = smoothDark.current;
-    filaments.material.uniforms.uTime.value = t;
-    filaments.material.uniforms.uPulse.value = pulseNorm;
-
-    stepAndBuildBatchedChains(
-      oralArms,
-      elastica,
-      headMatrix,
-      _headQuat,
-      _swimBack,
-      dt,
-      t,
-      activeClosureThrust,
-      recoverySlack,
-      jet,
-      scrollSlipY,
-      activeScale,
+    subUmbrellaMat.uniforms.uContract.value = contract;
+    subUmbrellaMat.uniforms.uRimLag.value = rimLag;
+    subUmbrellaMat.uniforms.uBioPhaseRad.value = bioPhaseRad;
+    (subUmbrellaMat.uniforms.uBioBend.value as THREE.Vector2).set(
       smoothBendX.current,
       smoothBendZ.current
     );
 
-    stepAndBuildBatchedChains(
-      filaments,
-      elastica,
-      headMatrix,
-      _headQuat,
-      _swimBack,
-      dt,
-      t,
-      activeClosureThrust,
-      recoverySlack,
-      jet,
-      scrollSlipY,
-      activeScale,
-      smoothBendX.current,
-      smoothBendZ.current
-    );
+    const syncTentacleUniforms = (u: Record<string, THREE.IUniform>) => {
+      (u.uColorA.value as THREE.Color).lerp(cPrimary.current, colorAlpha);
+      (u.uColorB.value as THREE.Color).lerp(cSecondary.current, colorAlpha);
+      (u.uColorC.value as THREE.Color).lerp(cTertiary.current, colorAlpha);
+      (u.uVeinGlow.value as THREE.Color).lerp(cVeinGlow.current, colorAlpha);
+      u.uDarkMix.value = smoothDark.current;
+      u.uTime.value = t;
+      u.uPulse.value = pulseNorm;
+      u.uContract.value = contract;
+      u.uRimLag.value = rimLag;
+      u.uBioPhaseRad.value = bioPhaseRad;
+      u.uJet.value = jet;
+      (u.uBioBend.value as THREE.Vector2).set(smoothBendX.current, smoothBendZ.current);
+      (u.uTrailDrag.value as THREE.Vector3).copy(smoothTrailDrag.current);
+    };
+
+    syncTentacleUniforms(oralArms.material.uniforms);
+    syncTentacleUniforms(filaments.material.uniforms);
   });
 
+  // Static compiled transmission FBO (256px + 2 samples, backside=false):
+  // NEVER mutates GLSL #define SAMPLES or reallocates FBO at runtime -> 0ms stall on PerformanceMonitor changes!
   return (
-    <group>
-      <group ref={headGroupRef} position={[1.78, 0.82, 0.0]}>
-        {/* Tier 1: Luminous Crystal Fluted Manubrium Collar */}
-        <mesh
-          ref={manubriumMeshRef}
-          geometry={manubriumGeo}
-          material={manubriumMat}
-          position={[0, -0.46, 0]}
-          frustumCulled={false}
-          renderOrder={4}
-        />
+    <group ref={headGroupRef} position={[1.78, 0.82, 0.0]}>
+      {/* Tier 1: Luminous Crystal Fluted Manubrium Collar */}
+      <mesh
+        ref={manubriumMeshRef}
+        geometry={manubriumGeo}
+        material={manubriumMat}
+        position={[0, -0.46, 0]}
+        frustumCulled={false}
+        raycast={NO_RAYCAST}
+        renderOrder={4}
+      />
 
-        {/* Tier 1B: Sculpted 22-Pleat Ribbed Sub-Umbrella Vault (Visible Upward Underside View!) */}
-        <mesh
-          geometry={subUmbrellaData.geometry}
-          material={subUmbrellaMat}
-          frustumCulled={false}
-          renderOrder={5}
-        />
+      {/* Tier 1B: Sculpted 22-Pleat Ribbed Sub-Umbrella Vault (100% GPU Vertex Shader) */}
+      <mesh
+        geometry={subUmbrellaGeo}
+        material={subUmbrellaMat}
+        frustumCulled={false}
+        raycast={NO_RAYCAST}
+        renderOrder={5}
+      />
 
-        {/* Pure Prismatic Crystal Bell — Desktop MeshTransmissionMaterial; Mobile Zero-FBO Bioluminescent Physical Glass (prevents iOS Safari WebKit FBO OOM!) */}
-        <mesh geometry={canopyData.geometry} frustumCulled={false} renderOrder={6}>
-          {isMobile ? (
-            <meshPhysicalMaterial
-              ref={(instance) => {
-                canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
-              }}
-              onBeforeCompile={handleCanopyBeforeCompile}
-              customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v4-bio-mobile'}
-              bumpMap={veinAtlas.bumpTex}
-              bumpScale={0.012}
-              transparent
-              opacity={0.62}
-              depthWrite={false}
-              ior={1.38}
-              roughness={0.05}
-              metalness={0.04}
-              clearcoat={0.85}
-              clearcoatRoughness={0.06}
-              iridescence={1}
-              iridescenceIOR={1.4}
-              iridescenceThicknessRange={[160, 560]}
-              color="#BAE6FD"
-              envMapIntensity={0.72}
-            />
-          ) : (
-            <MeshTransmissionMaterial
-              ref={(instance) => {
-                canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
-              }}
-              onBeforeCompile={handleCanopyBeforeCompile}
-              customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v4-bio'}
-              bumpMap={veinAtlas.bumpTex}
-              bumpScale={0.012}
-              transmission={1}
-              thickness={1.08}
-              backside={true}
-              backsideThickness={0.48}
-              backsideEnvMapIntensity={0.45}
-              samples={4}
-              resolution={512}
-              backsideResolution={256}
-              ior={1.38}
-              chromaticAberration={0.32}
-              anisotropy={0.22}
-              distortion={0.34}
-              distortionScale={0.42}
-              temporalDistortion={0.12}
-              roughness={0.04}
-              clearcoat={0.75}
-              clearcoatRoughness={0.06}
-              iridescence={1}
-              iridescenceIOR={1.4}
-              iridescenceThicknessRange={[160, 560]}
-              attenuationDistance={1.6}
-              attenuationColor="#BAE6FD"
-              color="#FFFFFF"
-              envMapIntensity={0.58}
-            />
-          )}
-        </mesh>
-      </group>
+      {/* Tier 2 & Tier 3: 5 Luminous Frilled Oral Arms + 22 Crystal Filaments (100% GPU Vertex Shader!) */}
+      <mesh
+        geometry={oralArms.geometry}
+        material={oralArms.material}
+        frustumCulled={false}
+        raycast={NO_RAYCAST}
+        renderOrder={5}
+      />
+      <mesh
+        geometry={filaments.geometry}
+        material={filaments.material}
+        frustumCulled={false}
+        raycast={NO_RAYCAST}
+        renderOrder={5}
+      />
 
-      {/* Tier 2: 5 Luminous Frilled Oral Arms + Tier 3: 22 Crystal Filaments */}
-      <mesh geometry={oralArms.geometry} material={oralArms.material} frustumCulled={false} />
-      <mesh geometry={filaments.geometry} material={filaments.material} frustumCulled={false} />
+      {/* Pure Prismatic Crystal Bell — Static VRAM Geometry + GPU Vertex Shader + Light Transmission */}
+      <mesh geometry={canopyGeo} frustumCulled={false} raycast={NO_RAYCAST} renderOrder={6}>
+        {isMobile ? (
+          <meshPhysicalMaterial
+            ref={(instance) => {
+              canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
+            }}
+            onBeforeCompile={handleCanopyBeforeCompile}
+            customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v5-gpu-mobile'}
+            bumpMap={veinAtlas.bumpTex}
+            bumpScale={0.012}
+            transparent
+            opacity={0.62}
+            depthWrite={false}
+            ior={1.38}
+            roughness={0.05}
+            metalness={0.04}
+            clearcoat={0.85}
+            clearcoatRoughness={0.06}
+            iridescence={1}
+            iridescenceIOR={1.4}
+            iridescenceThicknessRange={[160, 560]}
+            color="#BAE6FD"
+            envMapIntensity={0.72}
+          />
+        ) : (
+          <MeshTransmissionMaterial
+            ref={(instance) => {
+              canopyMatRef.current = instance as unknown as TransmissionMaterialHandle | null;
+            }}
+            onBeforeCompile={handleCanopyBeforeCompile}
+            customProgramCacheKey={() => 'prismatic-crystal-jellyfish-v5-gpu'}
+            bumpMap={veinAtlas.bumpTex}
+            bumpScale={0.012}
+            transmission={1}
+            thickness={1.08}
+            backside={false}
+            samples={2}
+            resolution={256}
+            ior={1.38}
+            chromaticAberration={0.32}
+            anisotropy={0.22}
+            distortion={0.34}
+            distortionScale={0.42}
+            temporalDistortion={0.12}
+            roughness={0.04}
+            clearcoat={0.75}
+            clearcoatRoughness={0.06}
+            iridescence={1}
+            iridescenceIOR={1.4}
+            iridescenceThicknessRange={[160, 560]}
+            attenuationDistance={1.6}
+            attenuationColor="#BAE6FD"
+            color="#FFFFFF"
+            envMapIntensity={0.58}
+          />
+        )}
+      </mesh>
     </group>
   );
 }

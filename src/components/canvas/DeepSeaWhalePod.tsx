@@ -19,6 +19,7 @@ const WHALE_LENGTH = 11.4; // Exact normalized anatomy L = 1.0: Snout at +0.50*L
 
 const CALF_SCALE_RATIO = 0.32;
 const CALF_SPEED_MULTIPLIER = 1.35;
+const NO_RAYCAST = () => null;
 
 function smoothstepJS(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -96,14 +97,14 @@ function evaluateBodyRadii(
  */
 function buildSeamlessWhaleGeometry(isMobile: boolean): THREE.BufferGeometry {
   const L = WHALE_LENGTH;
-  const sRings = isMobile ? 80 : 96;
-  const tSegs = isMobile ? 32 : 40;
+  const sRings = isMobile ? 52 : 64;
+  const tSegs = isMobile ? 22 : 28;
 
-  const flukeUSteps = isMobile ? 56 : 72;
-  const flukePhiSteps = isMobile ? 22 : 28;
+  const flukeUSteps = isMobile ? 34 : 44;
+  const flukePhiSteps = isMobile ? 14 : 18;
 
-  const pecSpanSteps = isMobile ? 26 : 34;
-  const pecPhiSteps = isMobile ? 18 : 22;
+  const pecSpanSteps = isMobile ? 18 : 22;
+  const pecPhiSteps = isMobile ? 12 : 14;
 
   const bodyVerts = (sRings + 1) * (tSegs + 1);
   const bodyIndices = sRings * tSegs * 6;
@@ -1039,8 +1040,8 @@ export function DeepSeaWhalePod({ isMobile }: { isMobile: boolean }) {
           swimDir: dir,
           motherOpacity: 0.38,
           calfScaleRatio: CALF_SCALE_RATIO,
-          meshRings: isMobile ? 80 : 96,
-          meshSegs: isMobile ? 32 : 40,
+          meshRings: isMobile ? 52 : 64,
+          meshSegs: isMobile ? 22 : 28,
         };
       } else {
         const m = window.__WHALE_POD_METRICS__;
@@ -1055,8 +1056,8 @@ export function DeepSeaWhalePod({ isMobile }: { isMobile: boolean }) {
         m.swimY = swimY;
         m.swimDir = dir;
         m.motherOpacity = 0.38;
-        m.meshRings = isMobile ? 80 : 96;
-        m.meshSegs = isMobile ? 32 : 40;
+        m.meshRings = isMobile ? 52 : 64;
+        m.meshSegs = isMobile ? 22 : 28;
       }
     }
   });
@@ -1070,12 +1071,14 @@ export function DeepSeaWhalePod({ isMobile }: { isMobile: boolean }) {
             geometry={geometry}
             material={motherDepthMat}
             frustumCulled={false}
+            raycast={NO_RAYCAST}
             renderOrder={-12}
           />
           <mesh
             geometry={geometry}
             material={motherColorMat}
             frustumCulled={false}
+            raycast={NO_RAYCAST}
             renderOrder={-11}
           />
         </group>
@@ -1086,12 +1089,14 @@ export function DeepSeaWhalePod({ isMobile }: { isMobile: boolean }) {
             geometry={geometry}
             material={calfDepthMat}
             frustumCulled={false}
+            raycast={NO_RAYCAST}
             renderOrder={-12}
           />
           <mesh
             geometry={geometry}
             material={calfColorMat}
             frustumCulled={false}
+            raycast={NO_RAYCAST}
             renderOrder={-11}
           />
         </group>

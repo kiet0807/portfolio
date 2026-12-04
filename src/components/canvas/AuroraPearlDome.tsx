@@ -3,6 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useLabStore } from '../../store/useLabStore';
 
+const NO_RAYCAST = () => null;
+
 const AURORA_VERTEX = /* glsl */ `
   varying vec2 vUv;
 
@@ -162,7 +164,7 @@ export function AuroraPearlDome() {
   });
 
   return (
-    <mesh material={material} frustumCulled={false} renderOrder={-100}>
+    <mesh material={material} frustumCulled={false} raycast={NO_RAYCAST} renderOrder={-100}>
       <planeGeometry args={[2, 2]} />
     </mesh>
   );

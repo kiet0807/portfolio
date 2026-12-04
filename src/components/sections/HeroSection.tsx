@@ -258,7 +258,7 @@ export function HeroSection() {
               <Sparkles className="h-3.5 w-3.5 text-pearl-cyan" />
               {data.title} · {data.badge}
             </span>
-            <span className="vision-chip inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium text-pearl-body backdrop-blur-md">
+            <span className="vision-chip inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium text-pearl-body">
               <span className="h-2 w-2 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_10px_rgba(56,189,248,0.8)]" />
               {data.availability}
             </span>
@@ -362,7 +362,7 @@ export function HeroSection() {
               data-no-hold="true"
               {...magneticCv}
               onMouseEnter={() => audioEngine.playHoverChime(2)}
-              className="vision-chip inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-medium text-pearl-body backdrop-blur-md hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+              className="vision-chip inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-medium text-pearl-body hover:border-pearl-cyan/50 hover:text-pearl-cyan"
             >
               <FileDown className="h-4 w-4 text-pearl-cyan" />
               <span>{data.ctaCv}</span>

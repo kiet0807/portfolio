@@ -1,12 +1,12 @@
 import type React from 'react';
+import { useLabStore } from '../store/useLabStore';
 
 /**
  * rAF-coalesced, Zero-React-re-render pointer handlers for VisionOS Cursor-Tracking Spotlight Border
- * + optional 3D Perspective Card Tilt (`--spot-x`, `--spot-y`, `--spot-o`, `--tilt-rx`, `--tilt-ry`).
- * Coalescing via requestAnimationFrame caps style writes cleanly to 1 per display refresh frame
- * even on 1000Hz high-polling mice.
+ * (`--spot-x`, `--spot-y`, `--spot-o`). Skips forced layout reads during rapid scrolling so scrolling
+ * stays 100% layout-thrash-free.
  */
-export function createSpotlightHandlers(maxTiltDeg = 0) {
+export function createSpotlightHandlers(_maxTiltDeg = 0) {
   let rafId = 0;
   let pendingEl: HTMLElement | null = null;
   let pendingX = 0;
@@ -16,6 +16,9 @@ export function createSpotlightHandlers(maxTiltDeg = 0) {
     rafId = 0;
     const el = pendingEl;
     if (!el) return;
+    // Skip forced getBoundingClientRect() reflow while user is actively fast-scrolling!
+    if (Math.abs(useLabStore.getState().scrollVelocity) > 2.2) return;
+
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -24,17 +27,6 @@ export function createSpotlightHandlers(maxTiltDeg = 0) {
     el.style.setProperty('--spot-x', `${x.toFixed(1)}px`);
     el.style.setProperty('--spot-y', `${y.toFixed(1)}px`);
     el.style.setProperty('--spot-o', '1');
-
-    if (
-      maxTiltDeg > 0 &&
-      typeof window !== 'undefined' &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      const nx = (x / rect.width - 0.5) * 2;
-      const ny = (y / rect.height - 0.5) * 2;
-      el.style.setProperty('--tilt-rx', `${(-ny * maxTiltDeg).toFixed(2)}deg`);
-      el.style.setProperty('--tilt-ry', `${(nx * maxTiltDeg).toFixed(2)}deg`);
-    }
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
@@ -55,10 +47,6 @@ export function createSpotlightHandlers(maxTiltDeg = 0) {
     const el = event.currentTarget;
     pendingEl = null;
     el.style.setProperty('--spot-o', '0');
-    if (maxTiltDeg > 0) {
-      el.style.setProperty('--tilt-rx', '0deg');
-      el.style.setProperty('--tilt-ry', '0deg');
-    }
   };
 
   return { onPointerMove, onPointerLeave };
@@ -77,6 +65,8 @@ export function createMagneticHandlers(strengthPx = 9) {
     rafId = 0;
     const el = pendingEl;
     if (!el) return;
+    if (Math.abs(useLabStore.getState().scrollVelocity) > 2.2) return;
+
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
