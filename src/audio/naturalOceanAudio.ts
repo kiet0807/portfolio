@@ -116,6 +116,14 @@ class NaturalOceanAudioEngine {
   private cleanupNodes: AudioNode[] = [];
   private stopTimeout: number | null = null;
   private visibilitySuspendTimeout: number | null = null;
+  private idleInitTimer: number | null = null;
+  private idleInitHandle: number | null = null;
+
+  // Tap-Only gesture tracking (< 10px movement) so scroll swipes NEVER trigger AudioContext unlock!
+  private gestureStartX = 0;
+  private gestureStartY = 0;
+  private gestureMoved = false;
+  private gestureActive = false;
 
   private enabled = true;
   private volume = 0.78;
@@ -720,9 +728,89 @@ class NaturalOceanAudioEngine {
     }, Math.round(fadeSeconds * 1000) + 90);
   }
 
-  private handleFirstUserGesture = (event: Event): void => {
+  private handleGestureStart = (event: PointerEvent | TouchEvent): void => {
+    let x = 0;
+    let y = 0;
+    if ('touches' in event) {
+      if (event.touches.length === 0) return;
+      x = event.touches[0].clientX;
+      y = event.touches[0].clientY;
+    } else {
+      x = event.clientX;
+      y = event.clientY;
+    }
+    this.gestureStartX = x;
+    this.gestureStartY = y;
+    this.gestureMoved = false;
+    this.gestureActive = true;
+  };
+
+  private handleGestureMove = (event: PointerEvent | TouchEvent): void => {
+    if (!this.gestureActive || this.gestureMoved) return;
+    let x = 0;
+    let y = 0;
+    if ('touches' in event) {
+      if (event.touches.length === 0) return;
+      x = event.touches[0].clientX;
+      y = event.touches[0].clientY;
+    } else {
+      x = event.clientX;
+      y = event.clientY;
+    }
+    if (Math.hypot(x - this.gestureStartX, y - this.gestureStartY) >= 10) {
+      this.gestureMoved = true;
+    }
+  };
+
+  private handleGestureCancel = (): void => {
+    this.gestureMoved = true;
+    this.gestureActive = false;
+  };
+
+  private handleTapUnlock = (event: PointerEvent | TouchEvent | MouseEvent): void => {
     if (!this.enabled) {
       this.detachUnlockListeners();
+      return;
+    }
+
+    // Never unlock audio during or at the end of a scroll swipe (`>= 10px` displacement)!
+    if (this.gestureMoved) {
+      this.gestureActive = false;
+      return;
+    }
+
+    if (this.gestureActive) {
+      let endX = this.gestureStartX;
+      let endY = this.gestureStartY;
+      if ('changedTouches' in event) {
+        if (event.changedTouches.length > 0) {
+          endX = event.changedTouches[0].clientX;
+          endY = event.changedTouches[0].clientY;
+        }
+      } else {
+        endX = event.clientX;
+        endY = event.clientY;
+      }
+      this.gestureActive = false;
+      if (Math.hypot(endX - this.gestureStartX, endY - this.gestureStartY) >= 10) {
+        this.gestureMoved = true;
+        return;
+      }
+    }
+
+    const target = event.target as HTMLElement | null;
+    if (target && target.closest('[data-audio-toggle="true"]')) {
+      return;
+    }
+    this.unlockAndPlay(FADE_IN_SECONDS);
+  };
+
+  private handleKeyUnlock = (event: KeyboardEvent): void => {
+    if (!this.enabled) {
+      this.detachUnlockListeners();
+      return;
+    }
+    if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta') {
       return;
     }
     const target = event.target as HTMLElement | null;
@@ -736,21 +824,35 @@ class NaturalOceanAudioEngine {
     if (typeof window === 'undefined' || this.unlockListenersAttached) return;
     this.unlockListenersAttached = true;
 
-    // Valid browser user-activation gestures (pointerdown, touchend, keydown, click)
-    window.addEventListener('pointerdown', this.handleFirstUserGesture, { capture: true, passive: true });
-    window.addEventListener('touchend', this.handleFirstUserGesture, { capture: true, passive: true });
-    window.addEventListener('keydown', this.handleFirstUserGesture, { capture: true });
-    window.addEventListener('click', this.handleFirstUserGesture, { capture: true, passive: true });
+    // Tap-Only Non-Blocking Audio Unlock: passive scalar tracking on start/move; unlock ONLY on stationary tap (< 10px)
+    window.addEventListener('pointerdown', this.handleGestureStart, { capture: true, passive: true });
+    window.addEventListener('pointermove', this.handleGestureMove, { capture: true, passive: true });
+    window.addEventListener('pointercancel', this.handleGestureCancel, { capture: true, passive: true });
+    window.addEventListener('pointerup', this.handleTapUnlock, { capture: true, passive: true });
+    window.addEventListener('touchstart', this.handleGestureStart, { capture: true, passive: true });
+    window.addEventListener('touchmove', this.handleGestureMove, { capture: true, passive: true });
+    window.addEventListener('touchcancel', this.handleGestureCancel, { capture: true, passive: true });
+    window.addEventListener('touchend', this.handleTapUnlock, { capture: true, passive: true });
+    window.addEventListener('click', this.handleTapUnlock, { capture: true, passive: true });
+    window.addEventListener('keydown', this.handleKeyUnlock, { capture: true });
   }
 
   private detachUnlockListeners(): void {
     if (typeof window === 'undefined' || !this.unlockListenersAttached) return;
     this.unlockListenersAttached = false;
+    this.gestureActive = false;
+    this.gestureMoved = false;
 
-    window.removeEventListener('pointerdown', this.handleFirstUserGesture, { capture: true });
-    window.removeEventListener('touchend', this.handleFirstUserGesture, { capture: true });
-    window.removeEventListener('keydown', this.handleFirstUserGesture, { capture: true });
-    window.removeEventListener('click', this.handleFirstUserGesture, { capture: true });
+    window.removeEventListener('pointerdown', this.handleGestureStart, { capture: true });
+    window.removeEventListener('pointermove', this.handleGestureMove, { capture: true });
+    window.removeEventListener('pointercancel', this.handleGestureCancel, { capture: true });
+    window.removeEventListener('pointerup', this.handleTapUnlock, { capture: true });
+    window.removeEventListener('touchstart', this.handleGestureStart, { capture: true });
+    window.removeEventListener('touchmove', this.handleGestureMove, { capture: true });
+    window.removeEventListener('touchcancel', this.handleGestureCancel, { capture: true });
+    window.removeEventListener('touchend', this.handleTapUnlock, { capture: true });
+    window.removeEventListener('click', this.handleTapUnlock, { capture: true });
+    window.removeEventListener('keydown', this.handleKeyUnlock, { capture: true });
   }
 
   private cancelStreamFade(): void {
@@ -899,7 +1001,23 @@ class NaturalOceanAudioEngine {
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
+  private cancelIdleInit(): void {
+    if (typeof window === 'undefined') return;
+    if (this.idleInitTimer !== null) {
+      window.clearTimeout(this.idleInitTimer);
+      this.idleInitTimer = null;
+    }
+    if (this.idleInitHandle !== null) {
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(this.idleInitHandle);
+      }
+      this.idleInitHandle = null;
+    }
+  }
+
   public init(defaultEnabled = true, initialVolume = 0.78): void {
+    this.cancelIdleInit();
     this.enabled = defaultEnabled;
     this.volume = Math.max(0, Math.min(1, initialVolume));
     this.mobileStreamingMode = shouldUseStreamingMobileAudio();
@@ -911,31 +1029,50 @@ class NaturalOceanAudioEngine {
       return;
     }
 
-    if (this.mobileStreamingMode) {
-      // Zero RAM allocation on mount for iOS Safari: defer streaming until first user gesture!
-      this.setStatus('awaiting-gesture');
-      this.attachUnlockListeners();
-      return;
-    }
-
-    const ctx = this.ensureContext();
-    if (!ctx) {
-      this.setStatus('muted');
-      return;
-    }
-
-    // Pre-build silent graph (`oceanGain = 0.0001`) & preload buffers, but ALWAYS stay in
-    // honest `'awaiting-gesture'` state on load/reload until the user's first real interaction!
-    this.buildAudioGraph(ctx);
-    void this.preloadNaturalRecordings(ctx);
-    if (ctx.state === 'running') {
-      void ctx.suspend().catch(() => {
-        // ignore suspend restrictions
-      });
-    }
-
     this.setStatus('awaiting-gesture');
     this.attachUnlockListeners();
+
+    if (typeof window === 'undefined') return;
+
+    // Defer AudioContext / HTMLAudioElement preparation to idle time after First Paint (0ms render cost!)
+    const prepareIdleAudio = () => {
+      this.idleInitHandle = null;
+      this.idleInitTimer = null;
+      if (!this.enabled) return;
+
+      if (this.mobileStreamingMode) {
+        // Lightweight <audio preload="none"> element pre-allocated in idle time (< 1 KB RAM, 0 PCM decode!)
+        this.ensureStreamAudio();
+        return;
+      }
+
+      const ctx = this.ensureContext();
+      if (!ctx) {
+        this.setStatus('muted');
+        return;
+      }
+
+      // Pre-build silent graph (`oceanGain = 0.0001`) & preload buffers during idle time
+      this.buildAudioGraph(ctx);
+      void this.preloadNaturalRecordings(ctx);
+      if (ctx.state === 'running' && this.status !== 'playing') {
+        void ctx.suspend().catch(() => {
+          // ignore suspend restrictions
+        });
+      }
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    this.idleInitTimer = window.setTimeout(() => {
+      this.idleInitTimer = null;
+      if (typeof win.requestIdleCallback === 'function') {
+        this.idleInitHandle = win.requestIdleCallback(prepareIdleAudio, { timeout: 700 });
+      } else {
+        prepareIdleAudio();
+      }
+    }, 300);
   }
 
   public unlockAndPlay(fadeSeconds = FADE_IN_SECONDS): void {
@@ -1177,6 +1314,7 @@ class NaturalOceanAudioEngine {
   }
 
   public dispose(): void {
+    this.cancelIdleInit();
     this.detachUnlockListeners();
     this.detachVisibilityListener();
     this.pausedByVisibility = false;

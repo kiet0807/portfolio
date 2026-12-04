@@ -71,6 +71,7 @@ function ProjectVisualPreview({ project }: { project: FeaturedProject }) {
           <img
             src={project.thumbnail}
             alt={project.thumbnailAlt ?? project.name}
+            loading="eager"
             decoding="async"
             className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
           />

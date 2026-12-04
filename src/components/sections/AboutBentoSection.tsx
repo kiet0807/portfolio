@@ -165,7 +165,7 @@ export function AboutBentoSection() {
                         src={hero.avatarUrl}
                         alt={hero.avatarAlt}
                         className="h-full w-full object-cover"
-                        loading="lazy"
+                        loading="eager"
                         decoding="async"
                       />
                     </div>

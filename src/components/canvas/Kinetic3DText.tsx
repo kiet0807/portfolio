@@ -73,11 +73,19 @@ function getBandCopy(lang: Language): { primary: string; secondary: string } {
 }
 
 const KINETIC_VERTEX = /* glsl */ `
+  uniform float uBaseOpacity;
+  uniform float uRefractBoost;
+
   varying vec2 vUv;
   varying vec3 vWorldPos;
 
   void main() {
     vUv = uv;
+    if (uBaseOpacity + uRefractBoost < 0.001) {
+      vWorldPos = vec3(0.0);
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
@@ -236,6 +244,9 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
 
   useEffect(() => {
     if (atlas) {
+      // Eagerly upload both CanvasTextures + mipmaps to GPU VRAM right during Intro before scrolling
+      gl.initTexture(atlas.primaryTex);
+      gl.initTexture(atlas.secondaryTex);
       upperMat.uniforms.uMap.value = atlas.primaryTex;
       lowerMat.uniforms.uMap.value = atlas.secondaryTex;
     }
@@ -245,7 +256,7 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
         atlas.secondaryTex.dispose();
       }
     };
-  }, [atlas, upperMat, lowerMat]);
+  }, [atlas, gl, upperMat, lowerMat]);
 
   useEffect(() => {
     return () => {
@@ -260,7 +271,7 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    const { scrollProgress, mouse, theme, introPhase } = useLabStore.getState();
+    const { scrollProgress, mouse, theme } = useLabStore.getState();
 
     smoothScrollRef.current = THREE.MathUtils.damp(smoothScrollRef.current, scrollProgress, 7.2, dt);
     smoothMouseXRef.current = THREE.MathUtils.damp(smoothMouseXRef.current, mouse.x, 4.0, dt);
@@ -274,9 +285,7 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
 
     const dark = smoothDarkRef.current;
     const p = smoothScrollRef.current;
-    const fadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.055, 0.14);
-    // Keep meshes visible during `loading` (with transparent 1x1 placeholder) so `gl.compile` compiles shader upfront!
-    const isVisible = introPhase === 'loading' || (fadeOut > 0.004 && Boolean(atlas));
+    const fadeOut = atlas ? 1 - THREE.MathUtils.smoothstep(p, 0.055, 0.14) : 0;
     const heroT = THREE.MathUtils.clamp(p / 0.14, 0, 1);
 
     _targetUpperCol.copy(_lightUpperCol).lerp(_darkUpperCol, dark);
@@ -287,7 +296,6 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
     const splitDist = heroT * heroT * (isMobile ? 4.8 : 8.4);
 
     if (upperMeshRef.current) {
-      upperMeshRef.current.visible = isVisible;
       upperMeshRef.current.position.set(
         splitDist - smoothMouseXRef.current * 0.16,
         (isMobile ? 0.34 : 0.28) - smoothMouseYRef.current * 0.08,
@@ -297,7 +305,6 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
     }
 
     if (lowerMeshRef.current) {
-      lowerMeshRef.current.visible = isVisible;
       lowerMeshRef.current.position.set(
         -splitDist - smoothMouseXRef.current * 0.2,
         (isMobile ? -0.58 : -0.82) - smoothMouseYRef.current * 0.08,

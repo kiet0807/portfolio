@@ -476,6 +476,7 @@ const WHALE_POD_VERTEX = /* glsl */ `
   uniform float uSwimPhase;
   uniform float uTailAmp;
   uniform float uLength;
+  uniform float uVisibility;
 
   varying vec3 vNormalView;
   varying vec3 vLocalNormal;
@@ -487,6 +488,20 @@ const WHALE_POD_VERTEX = /* glsl */ `
   varying float vWingSpan;
 
   void main() {
+    // Zero-raster offscreen clip when resting/awaiting pass while keeping VBOs & shaders 100% warm in VRAM!
+    if (uVisibility < 0.001) {
+      vNormalView = vec3(0.0, 0.0, 1.0);
+      vLocalNormal = vec3(0.0, 1.0, 0.0);
+      vViewDir = vec3(0.0, 0.0, 1.0);
+      vLocalPos = vec3(0.0);
+      vAnatomy = vec2(0.0);
+      vSpineT = 0.0;
+      vPartKind = 0.0;
+      vWingSpan = 0.0;
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+
     // Unified rest-pose coordinates (x0 ∈ [-0.50*L, +0.50*L]) so Body, Peduncle, Fluke & Flippers
     // deform from ONE continuous spine field with zero seam separation!
     vec3 pos0 = position;
@@ -908,12 +923,12 @@ export function DeepSeaWhalePod({ isMobile }: { isMobile: boolean }) {
     syncWhaleColorUniforms(motherColorMat, colAlpha, smoothDark.current, t);
     syncWhaleColorUniforms(calfColorMat, colAlpha, smoothDark.current, t);
 
-    // Keep visible at uVisibility = 0 during `loading` so `gl.compile(scene, camera)` compiles all 4 shaders upfront!
-    const isPrecompiling = introPhase === 'loading';
+    // Keep `pod.visible = true` + `frustumCulled = false` permanently from Frame 1 so WebGL never
+    // compiles shaders or uploads VBOs mid-scroll when the pod begins a pass!
     const elapsed = postIntroTime.current - FIRST_PASS_DELAY_SEC;
 
     if (elapsed < 0) {
-      pod.visible = isPrecompiling;
+      pod.position.set(0, -120, -40);
       motherDepthMat.uniforms.uVisibility.value = 0;
       motherColorMat.uniforms.uVisibility.value = 0;
       calfDepthMat.uniforms.uVisibility.value = 0;
@@ -929,7 +944,7 @@ export function DeepSeaWhalePod({ isMobile }: { isMobile: boolean }) {
     const timeInCycle = elapsed - passIndex * CYCLE_TOTAL_SEC;
 
     if (timeInCycle > PASS_DURATION_SEC) {
-      pod.visible = false;
+      pod.position.set(0, -120, -40);
       motherDepthMat.uniforms.uVisibility.value = 0;
       motherColorMat.uniforms.uVisibility.value = 0;
       calfDepthMat.uniforms.uVisibility.value = 0;
@@ -945,7 +960,6 @@ export function DeepSeaWhalePod({ isMobile }: { isMobile: boolean }) {
       return;
     }
 
-    pod.visible = true;
     wasActive.current = true;
 
     const dir: 1 | -1 = passIndex % 2 === 0 ? 1 : -1; // Even: Left -> Right, Odd: Right -> Left

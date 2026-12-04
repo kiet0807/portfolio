@@ -84,7 +84,7 @@ export function PhysicsStudioSection() {
     <section
       id="studio"
       data-section-id="studio"
-      className="relative flex min-h-[104svh] flex-col justify-start px-4 pb-[44vh] pt-24 sm:px-6 sm:pt-28"
+      className="relative flex min-h-[104svh] flex-col justify-start px-4 pb-[44svh] pt-24 sm:px-6 sm:pt-28"
     >
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left Spatial Intro Card — High-Contrast Glass Framing Keeping Lower Aquatic Stage Wide Open */}

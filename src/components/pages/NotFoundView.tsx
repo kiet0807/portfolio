@@ -18,7 +18,7 @@ export function NotFoundView({ lang }: { lang: Language }) {
   };
 
   return (
-    <div className="pointer-events-auto relative z-20 flex min-h-screen w-full flex-col items-center justify-center px-4 py-16">
+    <div className="pointer-events-auto relative z-20 flex min-h-[100svh] w-full flex-col items-center justify-center px-4 py-16">
       {/* Compact Top Utility Strip */}
       <div className="fixed right-5 top-5 z-30 flex items-center gap-2" data-no-hold="true">
         <button

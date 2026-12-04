@@ -281,6 +281,7 @@ html[lang='vi'],
     margin: 0;
     width: 100%;
     min-height: 100vh;
+    min-height: 100svh;
     background-color: var(--bg-canvas);
     color: rgb(var(--c-ink));
     overflow-x: clip;
@@ -305,6 +306,12 @@ html[lang='vi'],
       radial-gradient(rgba(147, 197, 253, 0.03) 1px, transparent 1px);
     background-size: 100% 100%, 100% 100%, 26px 26px;
     background-attachment: fixed;
+  }
+
+  @media (max-width: 768px) {
+    html[data-theme='dark'] body {
+      background-attachment: scroll;
+    }
   }
 
   h1,
@@ -386,9 +393,11 @@ html[lang='vi'],
     transition: none !important;
   }
 
-  /* Suppress accidental hover/paint while user is actively scrolling past stationary cursor */
-  html.is-scrolling .card-inner {
-    pointer-events: none;
+  /* Suppress accidental hover/paint while user is actively scrolling past stationary cursor (Desktop mouse only!) */
+  @media (hover: hover) and (pointer: fine) {
+    html.is-scrolling .card-inner {
+      pointer-events: none;
+    }
   }
 
   /* =========================================================================

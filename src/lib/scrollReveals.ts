@@ -271,17 +271,17 @@ export function initScrollReveals(): () => void {
   let cancelled = false;
   if (fontsReady) {
     void fontsReady.then(() => {
-      if (!cancelled) {
+      if (!cancelled && window.scrollY < 4) {
         buildScrollRevealTimelines();
       }
     });
   }
 
   const settleTimer = window.setTimeout(() => {
-    if (!cancelled) {
+    if (!cancelled && window.scrollY < 4) {
       ScrollTrigger.refresh();
     }
-  }, 450);
+  }, 380);
 
   resizeListener = () => {
     // Ignore mobile address-bar height-only resize oscillations!

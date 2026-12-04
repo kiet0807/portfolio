@@ -43,21 +43,25 @@ function TelemetryStatCard({
 }) {
   const spotlight = createSpotlightHandlers(3);
   const parsed = parseMetricTarget(stat.value);
-  const [display, setDisplay] = useState(stat.value);
   const cardRef = useRef<HTMLDivElement>(null);
+  const metricTextRef = useRef<HTMLDivElement>(null);
   const animatedRef = useRef(false);
 
   useEffect(() => {
-    if (!revealed) return;
+    const textEl = metricTextRef.current;
+    if (!revealed) {
+      if (textEl) textEl.textContent = stat.value;
+      return;
+    }
     animatedRef.current = false;
     const el = cardRef.current;
-    if (!el || typeof window === 'undefined') {
-      setDisplay(stat.value);
+    if (!el || !textEl || typeof window === 'undefined') {
+      if (textEl) textEl.textContent = stat.value;
       return;
     }
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setDisplay(stat.value);
+      textEl.textContent = stat.value;
       return;
     }
 
@@ -70,6 +74,8 @@ function TelemetryStatCard({
       const duration = 900 + index * 140;
 
       const step = (now: number) => {
+        const node = metricTextRef.current;
+        if (!node) return;
         const t = Math.min(1, (now - startAt) / duration);
         const eased = 1 - Math.pow(1 - t, 3);
         const val = parsed.target * eased;
@@ -77,11 +83,11 @@ function TelemetryStatCard({
           parsed.decimals > 0
             ? val.toFixed(parsed.decimals).replace('.', parsed.decimalChar)
             : String(Math.round(val));
-        setDisplay(`${parsed.prefix}${formatted}${parsed.suffix}`);
+        node.textContent = `${parsed.prefix}${formatted}${parsed.suffix}`;
         if (t < 1) {
           rafId = window.requestAnimationFrame(step);
         } else {
-          setDisplay(stat.value);
+          node.textContent = stat.value;
         }
       };
       rafId = window.requestAnimationFrame(step);
@@ -94,7 +100,7 @@ function TelemetryStatCard({
           observer.disconnect();
         }
       },
-      { threshold: 0.2 }
+      { rootMargin: '420px 0px', threshold: 0 }
     );
     observer.observe(el);
 
@@ -134,8 +140,11 @@ function TelemetryStatCard({
           </span>
         </div>
 
-        <div className="metric-accent mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">
-          {display}
+        <div
+          ref={metricTextRef}
+          className="metric-accent mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl"
+        >
+          {stat.value}
         </div>
 
         <p className="mt-1.5 text-xs leading-relaxed text-pearl-body sm:text-[13px]">

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { oceanAmbience } from './audio/oceanAmbience';
 import { Scene } from './components/canvas/Scene';
 import { NotFoundView } from './components/pages/NotFoundView';
@@ -14,6 +15,7 @@ import { KaiAssistant } from './components/ui/KaiAssistant';
 import { LabChrome } from './components/ui/LabChrome';
 import { LabCursor } from './components/ui/LabCursor';
 import { LeftSpatialNav } from './components/ui/LeftSpatialNav';
+import { PORTFOLIO_DATA } from './data/portfolioData';
 import { audioEngine } from './lib/audioEngine';
 import {
   NAVIGATE_EVENT,
@@ -48,6 +50,7 @@ const HOME_SECTION_IDS = new Set<SectionId>([
 export function App() {
   const lang = useLabStore((s) => s.lang);
   const setLang = useLabStore((s) => s.setLang);
+  const introPhase = useLabStore((s) => s.introPhase);
 
   const [route, setRoute] = useState<AppRoute>(() => {
     const initial = resolveRoute(
@@ -144,9 +147,92 @@ export function App() {
     };
   }, [route.kind]);
 
+  // Idle Pre-Warm (250ms after Hero reveal): preload lazy chunks & async GPU-decode all portfolio images
+  // before the user's very first swipe down, then run a single calm ScrollTrigger.refresh() while stationary.
+  useEffect(() => {
+    if (route.kind !== 'home') return;
+    if (introPhase !== 'dolly' && introPhase !== 'done') return;
+
+    let cancelled = false;
+    let idleId: number | null = null;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const runIdleWarmup = () => {
+      if (cancelled) return;
+
+      // 1. Pre-warm all lazy UI chunks so opening Kai Assistant, Command Palette, or Articles never stalls
+      void import('./components/ui/KaiAssistantPanel').catch(() => undefined);
+      void import('./components/ui/CommandPalette').catch(() => undefined);
+      void import('./components/pages/ArticleView').catch(() => undefined);
+
+      // 2. Async pre-decode every portfolio bitmap onto GPU memory ahead of the first scroll
+      const imageUrls = new Set<string>();
+      const enData = PORTFOLIO_DATA.en;
+      if (enData.hero.avatarUrl) imageUrls.add(enData.hero.avatarUrl);
+      for (const project of enData.works.featured) {
+        if (project.thumbnail) imageUrls.add(project.thumbnail);
+      }
+
+      const decodeTasks: Array<Promise<unknown>> = [];
+      imageUrls.forEach((url) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        if (typeof img.decode === 'function') {
+          decodeTasks.push(img.decode().catch(() => undefined));
+        }
+      });
+
+      document.querySelectorAll<HTMLImageElement>('img').forEach((el) => {
+        if (typeof el.decode === 'function') {
+          decodeTasks.push(el.decode().catch(() => undefined));
+        }
+      });
+
+      void Promise.allSettled(decodeTasks).then(() => {
+        if (cancelled) return;
+        if (window.scrollY < 4 && !document.documentElement.classList.contains('is-scrolling')) {
+          ScrollTrigger.refresh();
+        }
+      });
+    };
+
+    const timerId = window.setTimeout(() => {
+      if (cancelled) return;
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(runIdleWarmup, { timeout: 600 });
+      } else {
+        runIdleWarmup();
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+    };
+  }, [route.kind, introPhase]);
+
   // Global ocean audio + pointer telemetry + press-and-hold crystal shockwave
   useEffect(() => {
     let pointerDownAt = 0;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchMoved = false;
+    let touchTracking = false;
+    let touchHoldTimer: number | null = null;
+
+    const clearTouchHoldTimer = () => {
+      if (touchHoldTimer !== null) {
+        window.clearTimeout(touchHoldTimer);
+        touchHoldTimer = null;
+      }
+    };
 
     const initialState = useLabStore.getState();
     const unsubAudio = oceanAmbience.subscribe((status) => {
@@ -155,8 +241,20 @@ export function App() {
     oceanAmbience.init(initialState.audioEnabled, initialState.audioVolume);
 
     const handlePointerMove = (event: PointerEvent) => {
-      // Skip continuous 3D glass bend updates during vertical finger touch-scrolling on mobile!
-      if (event.pointerType === 'touch') return;
+      // On mobile touch: track >8px drag to cancel stationary hold without ANY store/audio mutation during scroll!
+      if (event.pointerType === 'touch') {
+        if (touchTracking && !touchMoved) {
+          if (Math.hypot(event.clientX - touchStartX, event.clientY - touchStartY) >= 8) {
+            touchMoved = true;
+            clearTouchHoldTimer();
+            if (useLabStore.getState().isHolding) {
+              useLabStore.getState().setIsHolding(false);
+              audioEngine.stopHoldSwell(false);
+            }
+          }
+        }
+        return;
+      }
       const nx = (event.clientX / window.innerWidth) * 2 - 1;
       const ny = -(event.clientY / window.innerHeight) * 2 + 1;
       useLabStore.getState().setMouse(nx, ny, event.clientX, event.clientY);
@@ -170,12 +268,49 @@ export function App() {
       if (target && target.closest(INTERACTIVE_SELECTOR)) return;
 
       pointerDownAt = performance.now();
+
+      // Touch scroll protection: NEVER mutate Zustand or start audio swell on immediate touchstart!
+      if (event.pointerType === 'touch') {
+        touchTracking = true;
+        touchMoved = false;
+        touchStartX = event.clientX;
+        touchStartY = event.clientY;
+        clearTouchHoldTimer();
+        touchHoldTimer = window.setTimeout(() => {
+          touchHoldTimer = null;
+          if (!touchTracking || touchMoved) return;
+          useLabStore.getState().setIsHolding(true);
+          audioEngine.startHoldSwell();
+        }, 190);
+        return;
+      }
+
       state.setIsHolding(true);
       audioEngine.startHoldSwell();
     };
 
-    const handlePointerEnd = () => {
+    const handlePointerEnd = (event: PointerEvent) => {
+      clearTouchHoldTimer();
       const state = useLabStore.getState();
+
+      if (event.pointerType === 'touch') {
+        const wasTracking = touchTracking;
+        const didMove = touchMoved;
+        touchTracking = false;
+        touchMoved = false;
+
+        if (state.isHolding) {
+          state.setIsHolding(false);
+          audioEngine.stopHoldSwell(!didMove);
+          return;
+        }
+        if (wasTracking && !didMove && performance.now() - pointerDownAt < 260) {
+          state.triggerShockwave();
+          audioEngine.playClickChime(880);
+        }
+        return;
+      }
+
       if (state.isHolding) {
         const heldMs = performance.now() - pointerDownAt;
         state.setIsHolding(false);
@@ -188,6 +323,9 @@ export function App() {
     };
 
     const handlePointerCancel = () => {
+      clearTouchHoldTimer();
+      touchTracking = false;
+      touchMoved = true;
       if (useLabStore.getState().isHolding) {
         useLabStore.getState().setIsHolding(false);
         audioEngine.stopHoldSwell(false);
@@ -195,12 +333,13 @@ export function App() {
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('pointerup', handlePointerEnd);
-    window.addEventListener('pointercancel', handlePointerCancel);
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('pointerup', handlePointerEnd, { passive: true });
+    window.addEventListener('pointercancel', handlePointerCancel, { passive: true });
     window.addEventListener('blur', handlePointerCancel);
 
     return () => {
+      clearTouchHoldTimer();
       unsubAudio();
       audioEngine.stopHoldSwell(false);
       oceanAmbience.dispose();
@@ -237,7 +376,7 @@ export function App() {
   const isHome = route.kind === 'home';
 
   return (
-    <div className="relative min-h-screen w-full text-pearl-ink">
+    <div className="relative min-h-[100svh] w-full text-pearl-ink">
       {/* 3-Phase Cinematic Spatial Intro (home route only) */}
       {isHome ? <CinematicIntro /> : null}
 
@@ -268,7 +407,7 @@ export function App() {
       ) : route.kind === 'article' ? (
         <Suspense
           fallback={
-            <div className="relative z-20 flex min-h-screen items-center justify-center px-4">
+            <div className="relative z-20 flex min-h-[100svh] items-center justify-center px-4">
               <div className="vision-glass rounded-full px-5 py-2.5 font-mono text-xs font-semibold text-pearl-cyan">
                 {lang === 'en' ? 'Loading article…' : 'Đang tải bài viết…'}
               </div>

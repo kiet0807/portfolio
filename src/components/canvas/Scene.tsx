@@ -149,21 +149,47 @@ function AdaptivePerfGuard({
 function SceneWarmupSignal({ isMobile }: { isMobile: boolean }) {
   const { gl, scene, camera } = useThree();
   const framesRef = useRef(0);
-  const compiledRef = useRef(false);
+  const compileStartedRef = useRef(false);
+  const compileFinishedRef = useRef(false);
   const signaledRef = useRef(false);
 
-  useFrame(() => {
-    if (signaledRef.current) return;
-    framesRef.current += 1;
-    if (!isMobile && !compiledRef.current && framesRef.current >= 2) {
-      compiledRef.current = true;
+  useEffect(() => {
+    if (compileStartedRef.current) return;
+    compileStartedRef.current = true;
+
+    // Pre-compile 100% of WebGL shaders & pipeline states upfront on BOTH Mobile & Desktop!
+    const rendererWithAsync = gl as THREE.WebGLRenderer & {
+      compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<unknown>;
+    };
+
+    if (typeof rendererWithAsync.compileAsync === 'function') {
+      void rendererWithAsync
+        .compileAsync(scene, camera)
+        .catch(() => {
+          try {
+            gl.compile(scene, camera);
+          } catch {
+            // Fallback safely if driver rejects ahead-of-time compile
+          }
+        })
+        .finally(() => {
+          compileFinishedRef.current = true;
+        });
+    } else {
       try {
         gl.compile(scene, camera);
       } catch {
         // Fallback safely if driver rejects ahead-of-time compile
       }
+      compileFinishedRef.current = true;
     }
-    if (framesRef.current >= (isMobile ? 2 : 4)) {
+  }, [gl, scene, camera]);
+
+  useFrame(() => {
+    if (signaledRef.current) return;
+    framesRef.current += 1;
+    const minWarmFrames = isMobile ? 3 : 4;
+    if ((compileFinishedRef.current && framesRef.current >= minWarmFrames) || framesRef.current >= 12) {
       signaledRef.current = true;
       useLabStore.getState().setSceneReady(true);
     }

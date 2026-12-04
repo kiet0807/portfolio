@@ -59,7 +59,8 @@ export function initSmoothScroll(): () => void {
   let scrollIdleTimer: number | null = null;
 
   const markActivelyScrolling = () => {
-    if (typeof document === 'undefined') return;
+    // Never mutate root `<html>` class list on touch devices (zero hover cursor -> zero Frame-1 style recalc!)
+    if (isTouchDevice || typeof document === 'undefined') return;
     if (!scrollingActive) {
       scrollingActive = true;
       document.documentElement.classList.add('is-scrolling');

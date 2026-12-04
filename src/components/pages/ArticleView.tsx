@@ -140,7 +140,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
   const meta = article?.meta ?? ARTICLES.find((item) => item.slug === slug);
 
   return (
-    <div className="pointer-events-auto relative z-20 min-h-screen w-full pb-24">
+    <div className="pointer-events-auto relative z-20 min-h-[100svh] w-full pb-24">
       {/* Top Laser Reading Progress Line */}
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-50 h-[2.5px] bg-pearl-indigo/15">
         <div
