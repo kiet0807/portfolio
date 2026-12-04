@@ -116,74 +116,79 @@ export function KaiAssistant({ liftAboveOptics = true, onJumpSection }: KaiAssis
       : 'Hỏi trợ lý Kai';
 
   return (
-    <div
-      data-no-hold="true"
-      className={`pointer-events-auto fixed right-4 z-40 transition-[transform,opacity] duration-700 ease-out sm:right-5 ${
-        liftAboveOptics ? 'bottom-[74px] lg:bottom-[76px]' : 'bottom-6'
-      } ${visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0'}`}
-    >
-      <button
-        ref={buttonRef}
-        type="button"
+    <>
+      <div
         data-no-hold="true"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={label}
-        onClick={() => {
-          audioEngine.playClickChime(open ? 523.25 : 783.99);
-          setOpen((prev) => !prev);
-        }}
-        className={`vision-glass group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 sm:h-[52px] sm:w-[52px] ${
-          thinking
-            ? 'border-pearl-cyan shadow-[0_0_26px_-4px_var(--accent-glow-strong)] ring-2 ring-pearl-cyan/40'
-            : open
-              ? 'border-pearl-cyan/70 shadow-[0_0_24px_-4px_var(--accent-glow-strong)]'
-              : 'border-pearl-cyan/35 hover:border-pearl-cyan/70'
-        }`}
+        className={`pointer-events-auto fixed right-4 z-40 transition-[transform,opacity] duration-700 ease-out sm:right-5 ${
+          liftAboveOptics ? 'bottom-[74px] lg:bottom-[76px]' : 'bottom-6'
+        } ${visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0'}`}
       >
-        {/* Subtle rotating telemetry orbit ring */}
-        <span
-          aria-hidden="true"
-          className="animate-reticle-cw pointer-events-none absolute -inset-1 rounded-[20px] border border-dashed border-pearl-cyan/30"
-        />
-
-        {/* Hover Frosted Label Pill */}
-        {!open ? (
+        <button
+          ref={buttonRef}
+          type="button"
+          data-no-hold="true"
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          aria-label={label}
+          onClick={() => {
+            audioEngine.playClickChime(open ? 523.25 : 783.99);
+            setOpen((prev) => !prev);
+          }}
+          className={`vision-glass group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 sm:h-[52px] sm:w-[52px] ${
+            thinking
+              ? 'border-pearl-cyan shadow-[0_0_26px_-4px_var(--accent-glow-strong)] ring-2 ring-pearl-cyan/40'
+              : open
+                ? 'border-pearl-cyan/70 shadow-[0_0_24px_-4px_var(--accent-glow-strong)]'
+                : 'border-pearl-cyan/35 hover:border-pearl-cyan/70'
+          }`}
+        >
+          {/* Subtle rotating telemetry orbit ring */}
           <span
             aria-hidden="true"
-            className="vision-glass pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 translate-x-2 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-pearl-cyan opacity-0 transition-[transform,opacity] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 sm:inline-flex"
+            className="animate-reticle-cw pointer-events-none absolute -inset-1 rounded-[20px] border border-dashed border-pearl-cyan/30"
+          />
+
+          {/* Hover Frosted Label Pill */}
+          {!open ? (
+            <span
+              aria-hidden="true"
+              className="vision-glass pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 translate-x-2 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-pearl-cyan opacity-0 transition-[transform,opacity] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 sm:inline-flex"
+            >
+              <Sparkles className="h-3 w-3" />
+              <span>{lang === 'en' ? 'Ask Kai' : 'Hỏi Kai'}</span>
+            </span>
+          ) : null}
+
+          {open ? (
+            <X className="h-5 w-5 text-pearl-cyan" />
+          ) : (
+            <KaiOrbEmblem className="h-8 w-8 sm:h-9 sm:w-9" />
+          )}
+
+          {/* Luminous AI Badge */}
+          <span
+            aria-hidden="true"
+            className="kai-ai-badge absolute -bottom-1 -right-1 flex h-[18px] min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-[9px] font-bold tracking-[0.04em]"
           >
-            <Sparkles className="h-3 w-3" />
-            <span>{lang === 'en' ? 'Ask Kai' : 'Hỏi Kai'}</span>
+            AI
           </span>
-        ) : null}
+        </button>
+      </div>
 
-        {open ? (
-          <X className="h-5 w-5 text-pearl-cyan" />
-        ) : (
-          <KaiOrbEmblem className="h-8 w-8 sm:h-9 sm:w-9" />
-        )}
-
-        {/* Luminous AI Badge */}
-        <span
-          aria-hidden="true"
-          className="kai-ai-badge absolute -bottom-1 -right-1 flex h-[18px] min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-[9px] font-bold tracking-[0.04em]"
-        >
-          AI
-        </span>
-      </button>
-
+      {/* Rendered outside transformed FAB wrapper so `position: fixed` binds directly to the true viewport! */}
       {open ? (
         <Suspense fallback={null}>
           <KaiAssistantPanel
             id={panelId}
             activeSection={activeSection}
+            liftAboveOptics={liftAboveOptics}
+            triggerRef={buttonRef}
             onClose={close}
             onThinkingChange={setThinking}
             onJumpSection={onJumpSection}
           />
         </Suspense>
       ) : null}
-    </div>
+    </>
   );
 }

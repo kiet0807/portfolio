@@ -142,11 +142,6 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
   };
 
   const handleToggleAudio = () => {
-    // If default-ON sound was awaiting the browser's first user gesture, activate it immediately on 1st click
-    if (audioEnabled && audioStatus === 'awaiting-gesture') {
-      oceanAmbience.unlockAndPlay();
-      return;
-    }
     const next = !audioEnabled;
     setAudioEnabled(next);
     audioEngine.setEnabled(next);
@@ -211,8 +206,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
           <button
             type="button"
             data-no-hold="true"
-            data-audio-toggle="true"
-            onClick={() => oceanAmbience.unlockAndPlay()}
+            onClick={() => oceanAmbience.unlockAndPlay(1.2)}
             className="vision-glass-fixed inline-flex items-center gap-2 rounded-full border-pearl-cyan/40 px-3.5 py-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-cyan shadow-[0_0_20px_-6px_var(--accent-glow-strong)] transition-[transform,border-color] hover:scale-[1.02] hover:border-pearl-cyan/70"
           >
             <Volume2 className="h-3 w-3 animate-pulse-soft" />
@@ -449,39 +443,32 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                 }
                 title={audioStatusLabel}
                 className={`vision-chip relative flex h-9 w-9 items-center justify-center rounded-xl transition-[transform,border-color,color] hover:scale-105 ${
-                  audioEnabled
+                  audioEnabled && audioStatus === 'playing'
                     ? 'border-pearl-cyan/55 text-pearl-cyan shadow-[0_0_14px_var(--accent-glow-soft)]'
                     : 'text-pearl-steel hover:text-pearl-ink'
                 }`}
               >
                 {audioEnabled ? (
-                  <>
+                  audioStatus === 'playing' ? (
                     <span className="flex h-3.5 items-center gap-[2.5px]">
+                      <span className="h-3 w-[2px] animate-sound-bar rounded-full bg-pearl-cyan" />
                       <span
-                        className={`h-3 w-[2px] rounded-full bg-pearl-cyan ${
-                          audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-75'
-                        }`}
-                      />
-                      <span
-                        className={`h-3.5 w-[2px] rounded-full bg-pearl-indigo ${
-                          audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-85'
-                        }`}
+                        className="h-3.5 w-[2px] animate-sound-bar rounded-full bg-pearl-indigo"
                         style={{ animationDelay: '180ms' }}
                       />
                       <span
-                        className={`h-2.5 w-[2px] rounded-full bg-pearl-orchid ${
-                          audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-75'
-                        }`}
+                        className="h-2.5 w-[2px] animate-sound-bar rounded-full bg-pearl-orchid"
                         style={{ animationDelay: '340ms' }}
                       />
                     </span>
-                    {audioStatus === 'awaiting-gesture' && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -right-0.5 -top-0.5 h-2 w-2 animate-pulse-soft rounded-full bg-pearl-cyan shadow-[0_0_8px_var(--accent-glow-strong)]"
-                      />
-                    )}
-                  </>
+                  ) : (
+                    /* Honest Paused / Standby Bars while AudioContext awaits first user gesture */
+                    <span className="flex h-3.5 items-center gap-[2.5px]">
+                      <span className="h-[5px] w-[2px] rounded-full bg-pearl-steel/75" />
+                      <span className="h-[5px] w-[2px] rounded-full bg-pearl-steel/75" />
+                      <span className="h-[5px] w-[2px] rounded-full bg-pearl-steel/75" />
+                    </span>
+                  )
                 ) : (
                   <VolumeX className="h-3.5 w-3.5" />
                 )}
@@ -619,23 +606,26 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
               aria-label={audioEnabled ? 'Mute soundscape' : 'Enable soundscape'}
               title={audioStatusLabel}
               className={`vision-chip flex h-8 w-8 items-center justify-center rounded-full ${
-                audioEnabled ? 'border-pearl-cyan/50 text-pearl-cyan' : 'text-pearl-steel'
+                audioEnabled && audioStatus === 'playing'
+                  ? 'border-pearl-cyan/50 text-pearl-cyan'
+                  : 'text-pearl-steel'
               }`}
             >
               {audioEnabled ? (
-                <span className="flex h-3 items-center gap-[2px]">
-                  <span
-                    className={`h-2.5 w-[2px] rounded-full bg-pearl-cyan ${
-                      audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-75'
-                    }`}
-                  />
-                  <span
-                    className={`h-3 w-[2px] rounded-full bg-pearl-indigo ${
-                      audioStatus === 'playing' ? 'animate-sound-bar' : 'opacity-85'
-                    }`}
-                    style={{ animationDelay: '160ms' }}
-                  />
-                </span>
+                audioStatus === 'playing' ? (
+                  <span className="flex h-3 items-center gap-[2px]">
+                    <span className="h-2.5 w-[2px] animate-sound-bar rounded-full bg-pearl-cyan" />
+                    <span
+                      className="h-3 w-[2px] animate-sound-bar rounded-full bg-pearl-indigo"
+                      style={{ animationDelay: '160ms' }}
+                    />
+                  </span>
+                ) : (
+                  <span className="flex h-3 items-center gap-[2px]">
+                    <span className="h-[5px] w-[2px] rounded-full bg-pearl-steel/75" />
+                    <span className="h-[5px] w-[2px] rounded-full bg-pearl-steel/75" />
+                  </span>
+                )
               ) : (
                 <VolumeX className="h-3.5 w-3.5" />
               )}

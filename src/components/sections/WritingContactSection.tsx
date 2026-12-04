@@ -41,6 +41,7 @@ export function WritingContactSection() {
     } catch {
       const input = document.createElement('input');
       input.value = contact.email;
+      input.style.fontSize = '16px';
       document.body.appendChild(input);
       input.select();
       document.execCommand('copy');
@@ -251,21 +252,20 @@ export function WritingContactSection() {
             ))}
           </div>
 
-          {/* Zero-Snap Signature Email Capsule + Download CV (EN & VI) */}
+          {/* Concentric Zero-Snap Signature Email Capsule + Download CV (EN & VI) */}
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <button
               type="button"
               data-no-hold="true"
               data-cursor="COPY"
               onClick={handleCopyEmail}
-              className="cta-capsule-hitbox group text-sm sm:text-[15px]"
+              className="cta-capsule-hitbox text-sm sm:text-[15px]"
             >
-              <span
-                aria-hidden="true"
-                className="cta-capsule-halo pointer-events-none absolute -inset-1 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              />
               <span className="cta-capsule-visual">
-                <span aria-hidden="true" className="cta-capsule-sheen" />
+                <span aria-hidden="true" className="cta-capsule-halo" />
+                <span aria-hidden="true" className="cta-capsule-sheen-clip">
+                  <span className="cta-capsule-sheen" />
+                </span>
                 <span className="relative z-10">
                   {copied ? contact.copiedEmail : contact.email}
                 </span>
@@ -273,7 +273,14 @@ export function WritingContactSection() {
                   {copied ? (
                     <Check className="h-4 w-4" />
                   ) : (
-                    <Mail className="cta-signature-mail h-4 w-4" />
+                    <span className="cta-icon-slot">
+                      <span className="cta-icon-primary cta-icon-primary--horiz">
+                        <Mail className="h-4 w-4" />
+                      </span>
+                      <span className="cta-icon-clone cta-icon-clone--horiz">
+                        <Mail className="h-4 w-4" />
+                      </span>
+                    </span>
                   )}
                 </span>
               </span>

@@ -16,7 +16,6 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { oceanAmbience } from '../../audio/oceanAmbience';
 import {
   ARTICLES,
   articlePath,
@@ -128,10 +127,6 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
   };
 
   const handleToggleAudio = () => {
-    if (audioEnabled && audioStatus === 'awaiting-gesture') {
-      oceanAmbience.unlockAndPlay();
-      return;
-    }
     const next = !audioEnabled;
     setAudioEnabled(next);
     audioEngine.setEnabled(next);
@@ -249,10 +244,16 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
               aria-pressed={audioEnabled}
               aria-label={audioEnabled ? 'Mute ocean ambience' : 'Enable ocean ambience'}
               className={`vision-chip flex h-8 w-8 items-center justify-center rounded-full ${
-                audioEnabled ? 'border-pearl-cyan/50 text-pearl-cyan' : 'text-pearl-steel'
+                audioEnabled && audioStatus === 'playing'
+                  ? 'border-pearl-cyan/50 text-pearl-cyan'
+                  : 'text-pearl-steel'
               }`}
             >
-              {audioEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              {audioEnabled ? (
+                <Volume2 className={`h-3.5 w-3.5 ${audioStatus === 'playing' ? '' : 'opacity-65'}`} />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
             </button>
           </div>
         </div>

@@ -18,7 +18,6 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { oceanAmbience } from '../../audio/oceanAmbience';
 import { ARTICLES, articlePath } from '../../content/articles';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
 import { audioEngine } from '../../lib/audioEngine';
@@ -225,10 +224,6 @@ export default function CommandPalette({
         icon: 'audio',
         keepOpen: true,
         run: () => {
-          if (audioEnabled && audioStatus === 'awaiting-gesture') {
-            oceanAmbience.unlockAndPlay();
-            return;
-          }
           const next = !audioEnabled;
           setAudioEnabled(next);
           audioEngine.setEnabled(next);
@@ -449,7 +444,7 @@ export default function CommandPalette({
                 ? 'Type a section, article, or command…'
                 : 'Nhập mục, bài viết hoặc lệnh nhanh…'
             }
-            className="min-w-0 flex-1 bg-transparent text-sm text-pearl-ink outline-none placeholder:text-pearl-steel"
+            className="min-w-0 flex-1 bg-transparent text-[16px] text-pearl-ink outline-none placeholder:text-pearl-steel sm:text-sm"
           />
           <button
             type="button"

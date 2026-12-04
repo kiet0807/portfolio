@@ -165,11 +165,21 @@ const RotatingFocusPhrase = memo(function RotatingFocusPhrase({
   }, [phrases.length, lang]);
 
   return (
-    <span
-      key={`${lang}-${phraseIdx}`}
-      className="animate-phrase-in focus-phrase-accent text-sm font-medium"
-    >
-      {phrases[phraseIdx] ?? phrases[0]}
+    <span className="focus-phrase-grid min-w-0">
+      {phrases.map((phrase, idx) => {
+        const isActive = idx === phraseIdx;
+        return (
+          <span
+            key={`${lang}-${idx}`}
+            aria-hidden={!isActive}
+            className={`focus-phrase-cell focus-phrase-accent text-[12.5px] font-medium leading-snug sm:text-sm ${
+              isActive ? 'is-active' : 'is-inactive'
+            }`}
+          >
+            {phrase}
+          </span>
+        );
+      })}
     </span>
   );
 });
@@ -297,22 +307,22 @@ export function HeroSection() {
             </p>
           </div>
 
-          {/* Rotating Focus Telemetry Pill */}
+          {/* Rotating Focus Telemetry Pill (Zero-CLS Grid Overlay: Δheight = 0px across all phrases!) */}
           <div
             data-no-hold="true"
             style={{ transitionDelay: '280ms' }}
-            className={`vision-chip hero-mask-reveal mt-6 inline-flex max-w-full flex-wrap items-center gap-2.5 rounded-full px-4 py-2.5 ${
+            className={`vision-chip hero-mask-reveal mt-6 inline-flex max-w-[calc(100vw-2.5rem)] flex-col items-start gap-0.5 rounded-2xl px-3.5 py-2 sm:max-w-full sm:flex-row sm:items-center sm:gap-2.5 sm:rounded-full sm:px-4 sm:py-2.5 ${
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
             }`}
           >
-            <span className="focus-label-accent font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
+            <span className="focus-label-accent shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
               {data.focusLabel}
             </span>
-            <span className="h-3.5 w-px bg-pearl-indigo/25" />
+            <span className="hidden h-3.5 w-px shrink-0 bg-pearl-indigo/25 sm:inline-block" />
             <RotatingFocusPhrase phrases={data.focusPhrases} lang={lang} />
           </div>
 
-          {/* Magnetic Hover CTAs */}
+          {/* Primary Concentric Capsule + Spatial Action CTAs */}
           <div
             style={{ transitionDelay: '350ms' }}
             className={`hero-mask-reveal mt-8 flex flex-wrap items-center gap-3.5 ${
@@ -327,17 +337,23 @@ export function HeroSection() {
                 audioEngine.playClickChime(659.25);
                 scrollToSection('works');
               }}
-              className="cta-capsule-hitbox group text-sm"
+              className="cta-capsule-hitbox text-sm"
             >
-              <span
-                aria-hidden="true"
-                className="cta-capsule-halo pointer-events-none absolute -inset-1 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              />
               <span className="cta-capsule-visual">
-                <span aria-hidden="true" className="cta-capsule-sheen" />
+                <span aria-hidden="true" className="cta-capsule-halo" />
+                <span aria-hidden="true" className="cta-capsule-sheen-clip">
+                  <span className="cta-capsule-sheen" />
+                </span>
                 <span className="relative z-10">{data.ctaPrimary}</span>
                 <span aria-hidden="true" className="cta-signature-badge">
-                  <ArrowDownRight className="cta-signature-arrow h-4 w-4" />
+                  <span className="cta-icon-slot">
+                    <span className="cta-icon-primary cta-icon-primary--diag">
+                      <ArrowDownRight className="h-4 w-4" />
+                    </span>
+                    <span className="cta-icon-clone cta-icon-clone--diag">
+                      <ArrowDownRight className="h-4 w-4" />
+                    </span>
+                  </span>
                 </span>
               </span>
             </button>

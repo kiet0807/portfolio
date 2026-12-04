@@ -152,6 +152,12 @@ function siteAndChatPlugin(siteUrl: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
+  const allEnv = loadEnv(mode, '.', '');
+  const nodeEnv = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
+    .process?.env;
+  if (allEnv.GEMINI_API_KEY && nodeEnv && !nodeEnv.GEMINI_API_KEY) {
+    nodeEnv.GEMINI_API_KEY = allEnv.GEMINI_API_KEY;
+  }
   const env = loadEnv(mode, '.', 'VITE_');
   const siteUrl =
     normalizeSiteUrl(env.VITE_SITE_URL) ||

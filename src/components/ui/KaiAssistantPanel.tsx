@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type RefObject,
 } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Send, Sparkles, X } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
@@ -112,6 +113,8 @@ interface ChatEntry {
 interface KaiAssistantPanelProps {
   id: string;
   activeSection: SectionId;
+  liftAboveOptics?: boolean;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   onClose: (restoreFocus: boolean) => void;
   onThinkingChange: (thinking: boolean) => void;
   onJumpSection?: (sectionId: SectionId) => void;
@@ -120,6 +123,8 @@ interface KaiAssistantPanelProps {
 export default function KaiAssistantPanel({
   id,
   activeSection,
+  liftAboveOptics = true,
+  triggerRef,
   onClose,
   onThinkingChange,
   onJumpSection,
@@ -132,6 +137,10 @@ export default function KaiAssistantPanel({
   const [pending, setPending] = useState(false);
   const [ai, setAi] = useState<boolean | null>(null);
   const [more, setMore] = useState({ left: false, right: true });
+  const [mobileVvStyle, setMobileVvStyle] = useState<{
+    bottom: string;
+    maxHeight: string;
+  } | null>(null);
 
   const nextId = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -142,6 +151,46 @@ export default function KaiAssistantPanel({
   const addEntry = useCallback((entry: Omit<ChatEntry, 'id'>) => {
     nextId.current += 1;
     setEntries((prev) => [...prev, { ...entry, id: nextId.current }]);
+  }, []);
+
+  // Mobile (`<= 768px`): lock background scroll & sync modal height/position to `window.visualViewport`
+  // so iOS Safari virtual keyboard NEVER pushes the header/`X` button offscreen!
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const prevBodyOverflow = document.body.style.overflow;
+
+    const syncViewport = () => {
+      if (window.innerWidth > 768) {
+        setMobileVvStyle(null);
+        document.body.style.overflow = prevBodyOverflow;
+        return;
+      }
+      document.body.style.overflow = 'hidden';
+      const vv = window.visualViewport;
+      if (!vv) {
+        setMobileVvStyle(null);
+        return;
+      }
+      const keyboardInset = Math.max(0, window.innerHeight - (vv.offsetTop + vv.height));
+      const maxH = Math.max(220, Math.min(620, Math.floor(vv.height - 28)));
+      setMobileVvStyle({
+        bottom: `${Math.round(keyboardInset + 12)}px`,
+        maxHeight: `${maxH}px`,
+      });
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
   }, []);
 
   useEffect(() => {
@@ -164,10 +213,11 @@ export default function KaiAssistantPanel({
       if (event.key === 'Escape') onClose(true);
     };
     const onPointerDown = (event: PointerEvent) => {
-      const wrapper = rootRef.current?.parentElement;
-      if (wrapper && event.target instanceof Node && !wrapper.contains(event.target)) {
-        onClose(false);
-      }
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (rootRef.current?.contains(target)) return;
+      if (triggerRef?.current?.contains(target)) return;
+      onClose(false);
     };
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', onPointerDown);
@@ -176,7 +226,7 @@ export default function KaiAssistantPanel({
       document.removeEventListener('pointerdown', onPointerDown);
       requestRef.current?.abort();
     };
-  }, [onClose]);
+  }, [onClose, triggerRef]);
 
   useEffect(() => {
     const log = logRef.current;
@@ -303,17 +353,29 @@ export default function KaiAssistantPanel({
   }, [ai, lang]);
 
   return (
-    <div
-      ref={rootRef}
-      id={id}
-      role="dialog"
-      aria-label={lang === 'en' ? 'Kai AI Assistant' : 'Trợ lý AI Kai'}
-      data-no-hold="true"
-      data-lenis-prevent
-      className="vision-glass animate-phrase-in absolute bottom-full right-0 mb-3.5 flex max-h-[min(35rem,calc(100dvh-9rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-[28px] border-pearl-cyan/35 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.68),0_0_28px_-8px_var(--accent-glow-soft)]"
-    >
-      {/* Top VisionOS Glass Header */}
-      <div className="vision-divider flex items-center gap-3 border-b px-4 py-3.5">
+    <>
+      {/* Mobile Backdrop (`<= 768px`) masking Bottom Nav cleanly while Kai AI Modal is open */}
+      <div
+        aria-hidden="true"
+        onClick={() => onClose(false)}
+        className="pointer-events-auto fixed inset-0 z-[58] bg-black/50 md:hidden"
+      />
+
+      <div
+        ref={rootRef}
+        id={id}
+        role="dialog"
+        aria-modal="true"
+        aria-label={lang === 'en' ? 'Kai AI Assistant' : 'Trợ lý AI Kai'}
+        data-no-hold="true"
+        data-lenis-prevent
+        style={mobileVvStyle ?? undefined}
+        className={`vision-glass animate-phrase-in pointer-events-auto fixed inset-x-3 bottom-3 z-[60] flex max-h-[85dvh] flex-col overflow-hidden rounded-[26px] border-pearl-cyan/35 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.68),0_0_28px_-8px_var(--accent-glow-soft)] md:inset-x-auto md:right-5 md:max-h-[min(35rem,calc(100dvh-9.5rem))] md:w-[24rem] md:rounded-[28px] ${
+          liftAboveOptics ? 'md:bottom-[142px]' : 'md:bottom-[92px]'
+        }`}
+      >
+        {/* Top VisionOS Glass Header (`shrink-0` — always pinned & reachable above keyboard!) */}
+        <div className="vision-divider flex shrink-0 items-center gap-3 border-b px-4 py-3.5">
         <div className="vision-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-pearl-cyan/35">
           <KaiOrbEmblem className="h-8 w-8" />
         </div>
@@ -345,13 +407,13 @@ export default function KaiAssistantPanel({
         </button>
       </div>
 
-      {/* Scrollable Conversation Feed */}
+      {/* Scrollable Conversation Feed (`flex-1 min-h-0` shrinks gracefully when mobile keyboard opens) */}
       <div
         ref={logRef}
         role="log"
         aria-live="polite"
         data-lenis-prevent
-        className="flex min-h-[13.5rem] flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4 text-[13.5px] leading-relaxed"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-3.5 text-[13.5px] leading-relaxed sm:min-h-[13.5rem] sm:py-4"
       >
         <div className="vision-tile max-w-[90%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-pearl-body">
           {greetingText}
@@ -403,8 +465,8 @@ export default function KaiAssistantPanel({
         ) : null}
       </div>
 
-      {/* Bottom Quick-Topic Chips & Optional Live Gemini Input */}
-      <div className="vision-divider relative border-t px-4 pb-3.5 pt-3">
+      {/* Bottom Quick-Topic Chips & Live Gemini Input (`shrink-0` + `16px` mobile font-size -> ZERO iOS auto-zoom!) */}
+      <div className="vision-divider relative shrink-0 border-t px-4 pb-3.5 pt-3">
         {more.left ? (
           <button
             type="button"
@@ -460,7 +522,7 @@ export default function KaiAssistantPanel({
               autoComplete="off"
               enterKeyHint="send"
               placeholder={lang === 'en' ? 'Ask Kai about Kiet…' : 'Hỏi Kai về Kiệt…'}
-              className="vision-tile h-10 min-w-0 flex-1 rounded-full px-4 text-sm text-pearl-ink outline-none placeholder:text-pearl-steel focus:border-pearl-cyan/60"
+              className="vision-tile h-10 min-w-0 flex-1 rounded-full px-4 text-[16px] text-pearl-ink outline-none placeholder:text-pearl-steel focus:border-pearl-cyan/60 sm:text-sm"
             />
             <button
               type="submit"
@@ -483,6 +545,7 @@ export default function KaiAssistantPanel({
               : 'Câu trả lời tức thì từ nội dung trang. Không gửi dữ liệu ra ngoài.'}
         </p>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

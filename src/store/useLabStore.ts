@@ -306,11 +306,35 @@ export function subscribeScrollProgress(listener: ScrollProgressListener): () =>
   };
 }
 
+const AUDIO_MUTED_STORAGE_KEY = 'kai-lab-audio-muted';
+
+function readInitialAudioEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const raw = window.localStorage.getItem(AUDIO_MUTED_STORAGE_KEY);
+    if (raw === '1' || raw === 'true') return false;
+  } catch {
+    // ignore storage restrictions
+  }
+  return true;
+}
+
+function persistAudioEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(AUDIO_MUTED_STORAGE_KEY, enabled ? '0' : '1');
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+const initialAudioEnabled = readInitialAudioEnabled();
+
 export const useLabStore = create<LabStoreState>((set, get) => ({
   lang: 'en',
   theme: 'dark',
-  audioEnabled: true,
-  audioStatus: 'awaiting-gesture',
+  audioEnabled: initialAudioEnabled,
+  audioStatus: initialAudioEnabled ? 'awaiting-gesture' : 'muted',
   audioVolume: 0.78,
   sceneReady: false,
 
@@ -353,8 +377,22 @@ export const useLabStore = create<LabStoreState>((set, get) => ({
     set({ theme: nextTheme });
   },
 
-  setAudioEnabled: (enabled) => set({ audioEnabled: enabled }),
-  toggleAudio: () => set((state) => ({ audioEnabled: !state.audioEnabled })),
+  setAudioEnabled: (enabled) => {
+    persistAudioEnabled(enabled);
+    set({
+      audioEnabled: enabled,
+      audioStatus: enabled ? get().audioStatus : 'muted',
+    });
+  },
+  toggleAudio: () =>
+    set((state) => {
+      const next = !state.audioEnabled;
+      persistAudioEnabled(next);
+      return {
+        audioEnabled: next,
+        audioStatus: next ? state.audioStatus : 'muted',
+      };
+    }),
   setAudioStatus: (audioStatus) =>
     set((state) => (state.audioStatus === audioStatus ? state : { audioStatus })),
   setAudioVolume: (volume) => set({ audioVolume: Math.max(0, Math.min(1, volume)) }),

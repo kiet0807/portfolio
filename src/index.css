@@ -269,6 +269,7 @@ html[lang='vi'],
 
 @layer base {
   html {
+    width: 100%;
     background-color: var(--bg-canvas);
     color: rgb(var(--c-ink));
     font-family: 'Be Vietnam Pro', system-ui, sans-serif;
@@ -278,12 +279,22 @@ html[lang='vi'],
 
   body {
     margin: 0;
+    width: 100%;
     min-height: 100vh;
     background-color: var(--bg-canvas);
     color: rgb(var(--c-ink));
     overflow-x: clip;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     transition: background-color 420ms ease, color 320ms ease;
+  }
+
+  /* iOS Safari Golden Rule: guarantee >= 16px on every form control on mobile (< 640px) so Safari NEVER auto-zooms! */
+  @media (max-width: 639px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 
   /* Dark Mode CSS Ambient Glow + Masked Slate-Sapphire Dot Grid behind WebGL / Article pages */
@@ -597,40 +608,24 @@ html[lang='vi'],
   }
 
   /* =========================================================================
-     Zero-Snap Signature GPU Capsule (Hero `Explore Selected Works` & Section 07 `Mail`)
-     - Outer `.cta-capsule-hitbox`: 100% stationary (`transform: none !important`) -> zero bottom-edge hover bounce
-     - Sibling `.cta-capsule-halo`: static glow shadow (`opacity: 0 -> 1`, 0ms Paint)
-     - Inner `.cta-capsule-visual`: pre-promoted GPU plane (`translate3d(0,0,0)` + radial mask, zero box-shadow/filter repaint)
-     - `.cta-capsule-sheen`: one-way GPU sweep (`transition: none` at rest -> `0.78s` on hover, ZERO @keyframes reset!)
+     Concentric Zero-Snap GPU Capsule (Hero `Explore Selected Works` & Section 07 `Mail`)
+     - Outer `.cta-capsule-hitbox`: 100% invisible stationary hitbox (`transform: none !important`)
+     - Single Concentric `.cta-capsule-visual`: holds pill bg, border, outer ring, `-inset-1` hover halo,
+       clipped sheen & icon circle so ALL layers share ONE exact `(0, 0, 0)` <-> `(0, -2px, 0)` coordinate system!
      ========================================================================= */
   .cta-capsule-hitbox {
     position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     padding: 0;
-    border: 0;
+    border: none;
+    box-shadow: none;
     border-radius: 9999px;
     background: transparent;
     cursor: pointer;
     transform: none !important;
     transition: none !important;
-  }
-
-  .cta-capsule-halo {
-    z-index: 0;
-    transform: translate3d(0, -2px, 0);
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    will-change: opacity;
-    box-shadow:
-      0 0 0 3px rgba(125, 211, 252, 0.22),
-      0 0 38px 0 rgba(56, 189, 248, 0.62);
-  }
-
-  html[data-theme='light'] .cta-capsule-halo {
-    box-shadow:
-      0 0 0 3px rgba(37, 99, 235, 0.18),
-      0 18px 36px -4px rgba(29, 78, 216, 0.44);
   }
 
   .cta-capsule-visual {
@@ -643,7 +638,6 @@ html[lang='vi'],
     border-radius: 9999px;
     font-weight: 600;
     letter-spacing: -0.01em;
-    overflow: hidden;
     background-image: linear-gradient(180deg, #ffffff 0%, #e6f0ff 100%);
     color: #050a18;
     border: 1.5px solid rgba(186, 230, 253, 0.85);
@@ -655,16 +649,7 @@ html[lang='vi'],
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     will-change: transform;
-    -webkit-mask-image: -webkit-radial-gradient(white, black);
-    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .cta-capsule-hitbox:hover .cta-capsule-visual {
-    transform: translate3d(0, -2px, 0);
-  }
-
-  .cta-capsule-hitbox:active .cta-capsule-visual {
-    transform: translate3d(0, 0, 0) scale3d(0.985, 0.985, 1);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html[data-theme='light'] .cta-capsule-visual {
@@ -678,56 +663,40 @@ html[lang='vi'],
       0 6px 14px -3px rgba(29, 78, 216, 0.30);
   }
 
-  .cta-signature-badge {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    height: 2rem;
-    width: 2rem;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
+  /* Concentric child inside `.cta-capsule-visual` (`inset: 0` flush -> ZERO dark gap, ZERO group-hover leak!) */
+  .cta-capsule-halo {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
     border-radius: 9999px;
-    background: #07122b;
-    color: #7dd3fc;
+    opacity: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: opacity;
+    transition: opacity 0.3s ease;
     box-shadow:
-      inset 0 1px 0 rgba(125, 211, 252, 0.28),
-      0 2px 6px rgba(2, 6, 23, 0.42);
+      0 0 0 4px rgba(125, 211, 252, 0.28),
+      0 0 38px 2px rgba(56, 189, 248, 0.65);
+  }
+
+  html[data-theme='light'] .cta-capsule-halo {
+    box-shadow:
+      0 0 0 4px rgba(37, 99, 235, 0.20),
+      0 18px 36px -2px rgba(29, 78, 216, 0.48);
+  }
+
+  .cta-capsule-sheen-clip {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: 9999px;
     transform: translate3d(0, 0, 0);
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    will-change: transform;
     -webkit-mask-image: -webkit-radial-gradient(white, black);
-    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  html[data-theme='light'] .cta-signature-badge {
-    background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
-    color: #1d4ed8;
-    box-shadow:
-      inset 0 1px 0 #ffffff,
-      0 2px 8px rgba(7, 18, 43, 0.28);
-  }
-
-  .cta-capsule-hitbox:hover .cta-signature-badge {
-    transform: translate3d(0, 0, 0) scale3d(1.06, 1.06, 1);
-  }
-
-  .cta-signature-arrow,
-  .cta-signature-mail {
-    transform: translate3d(0, 0, 0);
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    will-change: transform;
-    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .cta-capsule-hitbox:hover .cta-signature-arrow {
-    transform: translate3d(1.75px, 1.75px, 0);
-  }
-
-  .cta-capsule-hitbox:hover .cta-signature-mail {
-    transform: translate3d(1.5px, -1px, 0);
   }
 
   .cta-capsule-sheen {
@@ -737,7 +706,6 @@ html[lang='vi'],
     bottom: -15%;
     left: 0;
     width: 52%;
-    z-index: 1;
     background: linear-gradient(
       90deg,
       transparent 0%,
@@ -764,9 +732,148 @@ html[lang='vi'],
     );
   }
 
-  .cta-capsule-hitbox:hover .cta-capsule-sheen {
-    transform: translate3d(245%, 0, 0) skewX(-20deg);
-    transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  .cta-signature-badge {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    height: 2rem;
+    width: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: #07122b;
+    color: #7dd3fc;
+    box-shadow:
+      inset 0 1px 0 rgba(125, 211, 252, 0.28),
+      0 2px 6px rgba(2, 6, 23, 0.42);
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform;
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-theme='light'] .cta-signature-badge {
+    background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+    color: #1d4ed8;
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 2px 8px rgba(7, 18, 43, 0.28);
+  }
+
+  /* Pure HTML `<span>` GPU Icon Relay inside `.cta-signature-badge` (20px crisp diagonal/horizontal travel!) */
+  .cta-icon-slot {
+    position: relative;
+    display: inline-flex;
+    height: 1rem;
+    width: 1rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cta-icon-primary,
+  .cta-icon-clone {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform, opacity;
+    transition:
+      transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.28s ease;
+  }
+
+  .cta-icon-primary {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+
+  .cta-icon-clone--diag {
+    transform: translate3d(-18px, -18px, 0);
+    opacity: 0;
+  }
+
+  .cta-icon-clone--horiz {
+    transform: translate3d(-20px, 0, 0);
+    opacity: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cta-capsule-hitbox:hover .cta-capsule-visual {
+      transform: translate3d(0, -2px, 0);
+    }
+
+    .cta-capsule-hitbox:hover .cta-capsule-halo {
+      opacity: 1;
+    }
+
+    .cta-capsule-hitbox:hover .cta-signature-badge {
+      transform: translate3d(0, 0, 0) scale3d(1.08, 1.08, 1);
+    }
+
+    .cta-capsule-hitbox:hover .cta-icon-primary--diag {
+      transform: translate3d(18px, 18px, 0);
+      opacity: 0;
+    }
+
+    .cta-capsule-hitbox:hover .cta-icon-clone--diag {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    .cta-capsule-hitbox:hover .cta-icon-primary--horiz {
+      transform: translate3d(20px, 0, 0);
+      opacity: 0;
+    }
+
+    .cta-capsule-hitbox:hover .cta-icon-clone--horiz {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    .cta-capsule-hitbox:hover .cta-capsule-sheen {
+      transform: translate3d(245%, 0, 0) skewX(-20deg);
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  .cta-capsule-hitbox:active .cta-capsule-visual {
+    transform: translate3d(0, 0, 0) scale3d(0.985, 0.985, 1);
+  }
+
+  /* Zero-CLS Grid Overlay for Rotating `CURRENT FOCUS` Phrases (`grid-area: 1 / 1`, Δheight = 0px) */
+  .focus-phrase-grid {
+    display: inline-grid;
+    align-items: center;
+    vertical-align: middle;
+  }
+
+  .focus-phrase-cell {
+    grid-column: 1;
+    grid-row: 1;
+    transition:
+      opacity 0.35s ease,
+      transform 0.35s ease,
+      visibility 0.35s ease;
+  }
+
+  .focus-phrase-cell.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .focus-phrase-cell.is-inactive {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, 6px, 0);
   }
 
   /* Crisp Alabaster AI Corner Badge on KaiAssistant FAB in Both Modes */
@@ -894,8 +1001,8 @@ html[data-theme='light'] .swatch-prismatic-diamond {
 @media (prefers-reduced-motion: reduce) {
   .cta-capsule-visual,
   .cta-signature-badge,
-  .cta-signature-arrow,
-  .cta-signature-mail,
+  .cta-icon-primary,
+  .cta-icon-clone,
   .cta-capsule-hitbox:hover .cta-capsule-sheen {
     transition: none;
   }

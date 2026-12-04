@@ -19,7 +19,7 @@ export type OceanAudioStatus = 'idle' | 'awaiting-gesture' | 'playing' | 'muted'
 
 type StatusListener = (status: OceanAudioStatus) => void;
 
-const FADE_IN_SECONDS = 1.1;
+const FADE_IN_SECONDS = 1.2;
 const FADE_OUT_SECONDS = 0.6;
 const MASTER_HEADROOM = 0.9;
 
@@ -78,6 +78,7 @@ class NaturalOceanAudioEngine {
   // Lightweight streaming audio element used on iOS / Mobile (< 2 MB RAM vs ~230 MB PCM decode)
   private mobileStreamingMode = false;
   private streamAudioEl: HTMLAudioElement | null = null;
+  private streamFadeRaf: number | null = null;
 
   // Decoded real recordings
   private musicBuffer: AudioBuffer | null = null;
@@ -666,18 +667,19 @@ class NaturalOceanAudioEngine {
 
     const now = ctx.currentTime;
     const targetMaster = this.targetGainValue();
+    const startFromSilence = this.status !== 'playing' || this.masterGain.gain.value < 0.01;
 
-    // Linear ramp from 0.001 -> target makes serene music warmly audible within ~150ms (zero click, zero 1.5s dead air!)
+    // Smooth 1.2s fade-in from 0 (`0.0001`) -> targetMaster when unlocking or resuming from mute
     this.masterGain.gain.cancelScheduledValues(now);
-    const currentMaster = Math.max(0.001, this.masterGain.gain.value);
+    const currentMaster = startFromSilence ? 0.0001 : Math.max(0.001, this.masterGain.gain.value);
     this.masterGain.gain.setValueAtTime(currentMaster, now);
     this.masterGain.gain.linearRampToValueAtTime(targetMaster, now + fadeSeconds);
 
     if (this.oceanGain) {
       this.oceanGain.gain.cancelScheduledValues(now);
-      const currentOcean = Math.max(0.001, this.oceanGain.gain.value);
+      const currentOcean = startFromSilence ? 0.0001 : Math.max(0.001, this.oceanGain.gain.value);
       this.oceanGain.gain.setValueAtTime(currentOcean, now);
-      this.oceanGain.gain.linearRampToValueAtTime(1.0, now + Math.max(0.35, fadeSeconds * 0.85));
+      this.oceanGain.gain.linearRampToValueAtTime(1.0, now + fadeSeconds);
     }
   }
 
@@ -734,12 +736,8 @@ class NaturalOceanAudioEngine {
     if (typeof window === 'undefined' || this.unlockListenersAttached) return;
     this.unlockListenersAttached = true;
 
-    // Cover every browser-blessed user activation gesture (Chrome pointerdown/click/keydown, Safari touchend/mouseup)
+    // Valid browser user-activation gestures (pointerdown, touchend, keydown, click)
     window.addEventListener('pointerdown', this.handleFirstUserGesture, { capture: true, passive: true });
-    window.addEventListener('pointerup', this.handleFirstUserGesture, { capture: true, passive: true });
-    window.addEventListener('mousedown', this.handleFirstUserGesture, { capture: true, passive: true });
-    window.addEventListener('mouseup', this.handleFirstUserGesture, { capture: true, passive: true });
-    window.addEventListener('touchstart', this.handleFirstUserGesture, { capture: true, passive: true });
     window.addEventListener('touchend', this.handleFirstUserGesture, { capture: true, passive: true });
     window.addEventListener('keydown', this.handleFirstUserGesture, { capture: true });
     window.addEventListener('click', this.handleFirstUserGesture, { capture: true, passive: true });
@@ -750,13 +748,16 @@ class NaturalOceanAudioEngine {
     this.unlockListenersAttached = false;
 
     window.removeEventListener('pointerdown', this.handleFirstUserGesture, { capture: true });
-    window.removeEventListener('pointerup', this.handleFirstUserGesture, { capture: true });
-    window.removeEventListener('mousedown', this.handleFirstUserGesture, { capture: true });
-    window.removeEventListener('mouseup', this.handleFirstUserGesture, { capture: true });
-    window.removeEventListener('touchstart', this.handleFirstUserGesture, { capture: true });
     window.removeEventListener('touchend', this.handleFirstUserGesture, { capture: true });
     window.removeEventListener('keydown', this.handleFirstUserGesture, { capture: true });
     window.removeEventListener('click', this.handleFirstUserGesture, { capture: true });
+  }
+
+  private cancelStreamFade(): void {
+    if (this.streamFadeRaf !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(this.streamFadeRaf);
+      this.streamFadeRaf = null;
+    }
   }
 
   private ensureStreamAudio(): HTMLAudioElement | null {
@@ -765,16 +766,21 @@ class NaturalOceanAudioEngine {
       const el = new Audio(MUSIC_URL);
       el.loop = true;
       el.preload = 'none';
-      el.volume = Math.max(0, Math.min(1, this.volume * 0.72));
+      el.volume = 0;
       this.streamAudioEl = el;
     }
     return this.streamAudioEl;
   }
 
-  private playStreamAudio(): void {
+  private playStreamAudio(fadeSeconds = FADE_IN_SECONDS): void {
     const el = this.ensureStreamAudio();
     if (!el || !this.enabled) return;
-    el.volume = Math.max(0, Math.min(1, this.volume * 0.72));
+    this.cancelStreamFade();
+    const targetVol = Math.max(0, Math.min(1, this.volume * 0.72));
+    const startFromZero = el.paused || this.status !== 'playing';
+    if (startFromZero) {
+      el.volume = 0;
+    }
     void el
       .play()
       .then(() => {
@@ -784,6 +790,28 @@ class NaturalOceanAudioEngine {
         }
         this.detachUnlockListeners();
         this.setStatus('playing');
+        if (fadeSeconds <= 0.05) {
+          el.volume = targetVol;
+          return;
+        }
+        const startVol = el.volume;
+        const startAt = performance.now();
+        const durationMs = fadeSeconds * 1000;
+        const step = (now: number) => {
+          if (!this.enabled || !this.streamAudioEl || this.streamAudioEl.paused) {
+            this.streamFadeRaf = null;
+            return;
+          }
+          const t = Math.min(1, (now - startAt) / durationMs);
+          const goal = Math.max(0, Math.min(1, this.volume * 0.72));
+          this.streamAudioEl.volume = startVol + (goal - startVol) * t;
+          if (t < 1) {
+            this.streamFadeRaf = window.requestAnimationFrame(step);
+          } else {
+            this.streamFadeRaf = null;
+          }
+        };
+        this.streamFadeRaf = window.requestAnimationFrame(step);
       })
       .catch(() => {
         if (this.enabled) {
@@ -896,43 +924,24 @@ class NaturalOceanAudioEngine {
       return;
     }
 
-    // Build graph & start decoding immediately so sound flows on frame 0 if autoplay is permitted
-    // OR on the very first user gesture with zero decode/graph lag!
+    // Pre-build silent graph (`oceanGain = 0.0001`) & preload buffers, but ALWAYS stay in
+    // honest `'awaiting-gesture'` state on load/reload until the user's first real interaction!
     this.buildAudioGraph(ctx);
     void this.preloadNaturalRecordings(ctx);
-
     if (ctx.state === 'running') {
-      this.detachUnlockListeners();
-      this.rampUp(FADE_IN_SECONDS);
-      this.setStatus('playing');
-      return;
+      void ctx.suspend().catch(() => {
+        // ignore suspend restrictions
+      });
     }
 
     this.setStatus('awaiting-gesture');
     this.attachUnlockListeners();
-
-    void ctx
-      .resume()
-      .then(() => {
-        if (!this.enabled) return;
-        if (ctx.state === 'running') {
-          this.detachUnlockListeners();
-          this.rampUp(FADE_IN_SECONDS);
-          this.setStatus('playing');
-        }
-      })
-      .catch(() => {
-        if (this.enabled) {
-          this.setStatus('awaiting-gesture');
-          this.attachUnlockListeners();
-        }
-      });
   }
 
   public unlockAndPlay(fadeSeconds = FADE_IN_SECONDS): void {
     if (!this.enabled) return;
     if (this.mobileStreamingMode) {
-      this.playStreamAudio();
+      this.playStreamAudio(fadeSeconds);
       return;
     }
     const ctx = this.ensureContext();
@@ -944,10 +953,7 @@ class NaturalOceanAudioEngine {
     if (ctx.state === 'running') {
       this.detachUnlockListeners();
       this.startMusicAndWaterLoopsIfReady(ctx);
-      if (
-        (this.masterGain && this.masterGain.gain.value < 0.05) ||
-        (this.oceanGain && this.oceanGain.gain.value < 0.05)
-      ) {
+      if (this.status !== 'playing') {
         this.rampUp(fadeSeconds);
       }
       this.setStatus('playing');
@@ -974,8 +980,9 @@ class NaturalOceanAudioEngine {
     this.enabled = next;
     if (this.mobileStreamingMode) {
       if (next) {
-        this.playStreamAudio();
+        this.playStreamAudio(FADE_IN_SECONDS);
       } else {
+        this.cancelStreamFade();
         this.detachUnlockListeners();
         this.streamAudioEl?.pause();
         this.setStatus('muted');
