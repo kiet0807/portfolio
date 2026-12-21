@@ -32,7 +32,7 @@ Server chạy theo hai cách, dùng chung toàn bộ phần lõi:
 
 Bên trong, mọi yêu cầu đi qua ba lớp trước khi tới Taiga: **tool** (tên, mô tả, tham số, cách viết câu trả lời), **client** (đổi tên thành id, hỏi Taiga những gì cần, rút gọn kết quả) và **HTTP** (nơi duy nhất gọi Taiga: token, phân trang, lỗi). Ranh giới này giúp mỗi lớp có một việc: tool lo chuyện "nói với model", client lo chuyện "hiểu Taiga".
 
-Tôi xây dự án cùng Claude Code, theo đúng cách làm đã viết trong [bài trước về cấu hình AI agent](/vi/writing/ai-agent-setup): agent viết nháp, tôi quyết định thiết kế và đọc từng thay đổi trước khi merge.
+Tôi xây dự án cùng Claude Code, theo đúng cách tôi vẫn làm: agent viết nháp, tôi quyết định thiết kế và đọc từng thay đổi trước khi merge.
 
 ## Tool là một giao diện, và người dùng là model
 

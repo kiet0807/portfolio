@@ -32,7 +32,7 @@ The server runs in two ways, sharing the whole core:
 
 Inside, every request goes through three layers before it reaches Taiga: the **tool** (name, description, arguments, how the answer is worded), the **client** (turns names into ids, asks Taiga for what is needed, trims the result) and **HTTP** (the only place that calls Taiga: tokens, paging, errors). The boundaries give each layer one job: tools talk to the model, the client understands Taiga.
 
-I built it with Claude Code, the way I described in [the previous article on setting up AI agents](/en/writing/ai-agent-setup): the agent drafts, I make the design decisions and read every change before it is merged.
+I built it with Claude Code, the same way I work everywhere: the agent drafts, I make the design decisions and read every change before it is merged.
 
 ## A tool is an interface, and its user is a model
 
