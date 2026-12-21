@@ -50,238 +50,50 @@ function LinkIcon({ kind }: { kind: ProjectLink['kind'] }) {
   }
 }
 
+const PREVIEW_WIDTH = 1200;
+const PREVIEW_HEIGHT = 630;
+
 function ProjectVisualPreview({ project }: { project: FeaturedProject }) {
-  const theme = useLabStore((s) => s.theme);
-  const isDark = theme === 'dark';
-
-  if (project.thumbnail) {
-    return (
-      <div className="vision-tile relative overflow-hidden rounded-2xl shadow-lg">
-        <div className="vision-divider flex items-center justify-between border-b px-3.5 py-2">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-pearl-indigo/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-pearl-violet/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-pearl-cyan/90" />
-          </div>
-          <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-pearl-cyan">
-            {project.previewTag}
-          </span>
-        </div>
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#050A18]">
-          <img
-            src={project.thumbnail}
-            alt={project.thumbnailAlt ?? project.name}
-            loading="eager"
-            decoding="async"
-            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (project.id === 'onflow-oms') {
-    const boxFill = isDark ? 'rgba(12,24,52,0.90)' : 'rgba(255,255,255,0.95)';
-    const boxStroke = isDark ? 'rgba(125,211,252,0.20)' : 'rgba(30,64,175,0.16)';
-    const textInk = isDark ? '#F8FAFC' : '#060E22';
-    const accentInk = isDark ? '#60A5FA' : '#1D4ED8';
-    const dotFill = isDark ? '#38BDF8' : '#2563EB';
-    const badgeFill = isDark ? 'rgba(59,130,246,0.16)' : '#DCE7F8';
-
-    return (
-      <div className="vision-tile relative overflow-hidden rounded-2xl p-5">
-        <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-pearl-cyan">
-          <span>MULTICHANNEL OMS TOPOLOGY</span>
-          <span className="vision-chip rounded-full px-2.5 py-0.5 text-pearl-cyan">
-            {project.previewTag}
-          </span>
-        </div>
-        <svg viewBox="0 0 640 210" className="mt-3 h-auto w-full" fill="none">
-          <defs>
-            <linearGradient id="oms-line" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="var(--circuit-stop-a)" />
-              <stop offset="50%" stopColor="var(--circuit-stop-b)" />
-              <stop offset="100%" stopColor="var(--circuit-stop-c)" />
-            </linearGradient>
-          </defs>
-          {[
-            { y: 24, label: 'Marketplaces' },
-            { y: 84, label: 'Brand Webstores' },
-            { y: 144, label: 'Social Channels' },
-          ].map((node, i) => (
-            <g key={i}>
-              <rect
-                x="14"
-                y={node.y}
-                width="148"
-                height="40"
-                rx="12"
-                fill={boxFill}
-                stroke={boxStroke}
-              />
-              <circle cx="32" cy={node.y + 20} r="4.5" fill={dotFill} />
-              <text
-                x="46"
-                y={node.y + 24}
-                fill={textInk}
-                fontSize="12"
-                fontWeight="600"
-                fontFamily="Be Vietnam Pro, sans-serif"
-              >
-                {node.label}
-              </text>
-              <path
-                d={`M 162 ${node.y + 20} C 202 ${node.y + 20}, 202 104, 240 104`}
-                stroke="url(#oms-line)"
-                strokeWidth="2"
-                strokeDasharray="4 4"
-              />
-            </g>
-          ))}
-
-          <rect
-            x="240"
-            y="42"
-            width="180"
-            height="124"
-            rx="20"
-            fill={boxFill}
-            stroke={accentInk}
-            strokeOpacity="0.45"
-            strokeWidth="1.5"
-          />
-          <text
-            x="330"
-            y="78"
-            textAnchor="middle"
-            fill={accentInk}
-            fontSize="11"
-            fontWeight="700"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            ONFLOW OMS
-          </text>
-          <text
-            x="330"
-            y="104"
-            textAnchor="middle"
-            fill={textInk}
-            fontSize="13"
-            fontWeight="700"
-            fontFamily="Space Grotesk, Be Vietnam Pro, sans-serif"
-          >
-            7 Feature Modules
-          </text>
-          <rect x="266" y="122" width="128" height="24" rx="12" fill={badgeFill} />
-          <text
-            x="330"
-            y="138"
-            textAnchor="middle"
-            fill={accentInk}
-            fontSize="10"
-            fontWeight="600"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            2.1k Strict TS Files
-          </text>
-
-          {[
-            { y: 40, label: 'Inventory Sync' },
-            { y: 120, label: 'Warehouse WMS' },
-          ].map((out, i) => (
-            <g key={i}>
-              <path
-                d={`M 420 104 C 452 104, 456 ${out.y + 24}, 484 ${out.y + 24}`}
-                stroke="url(#oms-line)"
-                strokeWidth="2"
-              />
-              <rect
-                x="484"
-                y={out.y}
-                width="142"
-                height="48"
-                rx="14"
-                fill={boxFill}
-                stroke={boxStroke}
-              />
-              <text
-                x="555"
-                y={out.y + 28}
-                textAnchor="middle"
-                fill={textInk}
-                fontSize="12"
-                fontWeight="600"
-                fontFamily="Be Vietnam Pro, sans-serif"
-              >
-                {out.label}
-              </text>
-            </g>
-          ))}
-        </svg>
-      </div>
-    );
-  }
-
-  if (project.id === 'onflow-connect') {
-    return (
-      <div className="vision-tile relative overflow-hidden rounded-2xl p-5">
-        <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-pearl-orchid">
-          <span>FULFILLMENT CONNECT CONSOLE</span>
-          <span className="vision-chip rounded-full px-2.5 py-0.5 text-pearl-orchid">
-            {project.previewTag}
-          </span>
-        </div>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {[
-            { tag: 'FLAG: LIVE', title: 'Shipments', metric: 'Track & Dispatch' },
-            { tag: 'FLAG: LIVE', title: 'Inbound Stock', metric: 'Slot & Receive' },
-            { tag: 'FLAG: LIVE', title: 'Returns & RMA', metric: 'Restock Pipeline' },
-          ].map((panel) => (
-            <div key={panel.title} className="vision-chip rounded-xl p-3">
-              <span className="inline-block rounded-full bg-pearl-cyan/15 px-2 py-0.5 font-mono text-[9px] font-bold text-pearl-cyan">
-                {panel.tag}
-              </span>
-              <p className="mt-2 font-display text-sm font-bold text-pearl-ink">{panel.title}</p>
-              <p className="mt-0.5 font-mono text-[10px] text-pearl-steel">{panel.metric}</p>
-            </div>
-          ))}
-        </div>
-        <div className="vision-chip mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2 font-mono text-[10px] text-pearl-body">
-          <span>External ERP / OMS Plug-in Bridge</span>
-          <span className="font-bold text-pearl-cyan">Unleash Feature Flags · 197 Tests</span>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="vision-tile relative overflow-hidden rounded-2xl p-5">
-      <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-pearl-cyan">
-        <span>PRIVATE NPM ARCHITECTURE</span>
-        <span className="vision-chip rounded-full px-2.5 py-0.5 text-pearl-cyan">
+    <div className="vision-tile relative overflow-hidden rounded-2xl shadow-lg">
+      <div className="vision-divider flex items-center justify-between gap-3 border-b px-3.5 py-2">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-pearl-indigo/80" />
+          <span className="h-2.5 w-2.5 rounded-full bg-pearl-violet/80" />
+          <span className="h-2.5 w-2.5 rounded-full bg-pearl-cyan/90" />
+        </div>
+        <span className="min-w-0 truncate font-mono text-[10px] font-semibold tracking-[0.12em] text-pearl-cyan">
           {project.previewTag}
         </span>
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[
-          { pkg: '@onflow/ui', desc: 'Design System Components & Hooks' },
-          { pkg: '@onflow/core', desc: 'API Runtime · Auth · Feature Flags' },
-          { pkg: '@onflow/config', desc: 'ESLint · TS Strict · Git Hooks' },
-        ].map((item) => (
-          <div key={item.pkg} className="vision-chip rounded-xl p-3.5">
-            <p className="font-mono text-xs font-bold text-pearl-cyan">{item.pkg}</p>
-            <p className="mt-1 text-[11px] leading-snug text-pearl-body">{item.desc}</p>
+      <div
+        className="relative w-full overflow-hidden bg-[#050A18]"
+        style={{ aspectRatio: `${PREVIEW_WIDTH} / ${PREVIEW_HEIGHT}` }}
+      >
+        {project.thumbnail ? (
+          <img
+            src={project.thumbnail}
+            alt={project.thumbnailAlt ?? project.name}
+            width={PREVIEW_WIDTH}
+            height={PREVIEW_HEIGHT}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        ) : (
+          // No screenshot available: a static tile in the project accent, same box as an image (no layout shift).
+          <div
+            aria-hidden="true"
+            className="flex h-full w-full items-center justify-center"
+            style={{
+              background: `radial-gradient(ellipse at 70% 20%, ${project.accentHex}55, transparent 60%), linear-gradient(180deg, #060C1C, #0A1530)`,
+            }}
+          >
+            <span className="px-6 text-center font-display text-3xl font-bold tracking-[-0.02em] text-white sm:text-5xl">
+              {project.name}
+            </span>
           </div>
-        ))}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-3 font-mono text-[10px] text-pearl-steel">
-        <span className="vision-chip rounded-full px-2.5 py-0.5 font-semibold text-pearl-ink">
-          Onflow OMS
-        </span>
-        <span>← GitHub Packages Registry →</span>
-        <span className="vision-chip rounded-full px-2.5 py-0.5 font-semibold text-pearl-ink">
-          Fulfillment Connect
-        </span>
+        )}
       </div>
     </div>
   );
@@ -311,12 +123,14 @@ function FeaturedProjectCard({
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.45) {
+          if (entry.isIntersecting) {
             onFocusCard(Number(project.index) - 1);
           }
         });
       },
-      { threshold: [0.45, 0.7] }
+      // Focus the card that crosses the middle of the viewport. A ratio threshold never fires
+      // for cards taller than the viewport / ratio (long copy on a phone), a centre band always does.
+      { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -380,16 +194,16 @@ function FeaturedProjectCard({
         {project.description}
       </p>
 
-      <div className="mt-6 grid grid-cols-3 gap-3">
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {project.metrics.map((metric, idx) => (
           <div
             key={idx}
-            className="vision-tile rounded-2xl px-3.5 py-3 text-center sm:text-left"
+            className="vision-tile flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-2xl px-3.5 py-3 sm:block"
           >
-            <div className="metric-accent font-display text-xl font-bold tabular-nums sm:text-2xl">
+            <div className="metric-accent break-words font-display text-xl font-bold leading-tight tabular-nums sm:text-xl xl:text-2xl">
               {metric.value}
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug text-pearl-steel sm:text-xs">
+            <p className="min-w-0 text-[12px] leading-snug text-pearl-steel sm:mt-0.5 sm:text-xs">
               {metric.label}
             </p>
           </div>
@@ -648,7 +462,7 @@ export function WorksShowcaseSection() {
                 </span>
               </div>
 
-              <div className="mt-3 space-y-1.5">
+              <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
                 {works.featured.map((proj, idx) => {
                   const preset = CRYSTAL_PRESETS[resolveCrystalPresetId(proj.colorPreset)];
                   const isCurrent = idx === focusedIdx;
@@ -704,7 +518,7 @@ export function WorksShowcaseSection() {
           </div>
         </div>
 
-        {/* Expandable 8-Project Archive */}
+        {/* Expandable project archive */}
         <div className="pointer-events-auto mt-20 sm:mt-24">
           <ScrollViewportReveal direction="center">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">

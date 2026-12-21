@@ -187,6 +187,9 @@ export function App() {
       });
 
       document.querySelectorAll<HTMLImageElement>('img').forEach((el) => {
+        // A lazy image that has not loaded yet never settles decode(); it would stall allSettled below.
+        // Its bitmap is already covered by the `new Image()` pre-decode above.
+        if (el.loading === 'lazy' && !el.complete) return;
         if (typeof el.decode === 'function') {
           decodeTasks.push(el.decode().catch(() => undefined));
         }

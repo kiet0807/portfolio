@@ -521,6 +521,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           ],
           stack: ['React', 'TypeScript', 'React Three Fiber', 'Supabase', 'Playwright'],
           links: [{ label: 'Play it', href: 'https://seek.kaidev.io.vn', kind: 'demo' }],
+          thumbnail: '/projects/seek-to-know.webp',
+          thumbnailAlt:
+            'Seek to Know start screen: a choose-your-language step in front of a bright, soft 3D landscape with a small house, a market stall and trees.',
           colorPreset: 'prism',
           accentHex: '#F5B544',
           previewTag: '3D GAME · EN · 中文 · VI · LEADERBOARD',
@@ -554,6 +557,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
             },
           ],
           visibilityNote: 'Company work, private source',
+          thumbnail: '/projects/onflow-oms.webp',
+          thumbnailAlt:
+            'Abstract diagram for Onflow OMS: three channel boxes feed one central order panel, which passes orders on to two outputs. Caption: Multichannel order management.',
           colorPreset: 'cyan',
           accentHex: '#38BDF8',
           previewTag: 'FEATURE MODULES · STRICT TS · REDESIGN',
@@ -602,6 +608,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
             { label: 'Live app (sign-in)', href: 'https://portal.onflow.vn', kind: 'demo' },
           ],
           visibilityNote: 'Company work, private source',
+          thumbnail: '/projects/onflow-connect.webp',
+          thumbnailAlt:
+            'Abstract diagram for Onflow Fulfillment Connect: an existing system on the left joined by a bridge to the Onflow fulfillment panel on the right. Caption: Plug Onflow fulfillment into the OMS or ERP you already run.',
           colorPreset: 'lavender',
           accentHex: '#A78BFA',
           previewTag: 'FROM EMPTY REPO · FEATURE FLAGS',
@@ -622,6 +631,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           ],
           stack: ['Next.js', 'React', 'Supabase', 'Tailwind CSS', 'Playwright'],
           links: [{ label: 'Open MiniClass', href: 'https://miniclass.kaidev.io.vn', kind: 'demo' }],
+          thumbnail: '/projects/miniclass.webp',
+          thumbnailAlt:
+            'MiniClass start screen in Vietnamese on a dark blue background: a headline about a light, standard digital classroom, three feature points on the left and the sign-in card on the right.',
           colorPreset: 'cyan',
           accentHex: '#34D399',
           previewTag: 'LMS · PHOTO HOMEWORK · GRADEBOOK',
@@ -1258,6 +1270,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           ],
           stack: ['React', 'TypeScript', 'React Three Fiber', 'Supabase', 'Playwright'],
           links: [{ label: 'Chơi thử', href: 'https://seek.kaidev.io.vn', kind: 'demo' }],
+          thumbnail: '/projects/seek-to-know.webp',
+          thumbnailAlt:
+            'Màn hình bắt đầu của Seek to Know: bước chọn ngôn ngữ muốn học, đặt trên phong cảnh 3D mềm, sáng với ngôi nhà nhỏ, quầy chợ và cây cối.',
           colorPreset: 'prism',
           accentHex: '#F5B544',
           previewTag: 'GAME 3D · EN · 中文 · VI · BẢNG XẾP HẠNG',
@@ -1291,6 +1306,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
             },
           ],
           visibilityNote: 'Sản phẩm công ty, mã nguồn nội bộ',
+          thumbnail: '/projects/onflow-oms.webp',
+          thumbnailAlt:
+            'Sơ đồ minh họa Onflow OMS: ba kênh bán hàng nối vào một bảng đơn hàng ở giữa, rồi chuyển tiếp ra hai đầu ra. Chú thích: Multichannel order management.',
           colorPreset: 'cyan',
           accentHex: '#38BDF8',
           previewTag: 'MODULE FEATURE-BASED · TS STRICT · UI MỚI',
@@ -1339,6 +1357,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
             { label: 'Ứng dụng (cần đăng nhập)', href: 'https://portal.onflow.vn', kind: 'demo' },
           ],
           visibilityNote: 'Sản phẩm công ty, mã nguồn nội bộ',
+          thumbnail: '/projects/onflow-connect.webp',
+          thumbnailAlt:
+            'Sơ đồ minh họa Onflow Fulfillment Connect: hệ thống sẵn có ở bên trái nối qua một cầu nối tới bảng fulfillment của Onflow ở bên phải. Chú thích: Plug Onflow fulfillment into the OMS or ERP you already run.',
           colorPreset: 'lavender',
           accentHex: '#A78BFA',
           previewTag: 'TỪ REPO TRỐNG · FEATURE FLAG',
@@ -1359,6 +1380,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           ],
           stack: ['Next.js', 'React', 'Supabase', 'Tailwind CSS', 'Playwright'],
           links: [{ label: 'Mở MiniClass', href: 'https://miniclass.kaidev.io.vn', kind: 'demo' }],
+          thumbnail: '/projects/miniclass.webp',
+          thumbnailAlt:
+            'Màn hình đầu của MiniClass trên nền xanh đậm: tiêu đề về không gian lớp học số gọn nhẹ và chuẩn mực, ba ý chính ở bên trái và khung đăng nhập ở bên phải.',
           colorPreset: 'cyan',
           accentHex: '#34D399',
           previewTag: 'LMS · NỘP BÀI BẰNG ẢNH · SỔ ĐIỂM',
