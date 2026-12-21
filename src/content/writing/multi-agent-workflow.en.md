@@ -2,7 +2,7 @@ This autumn I built a handful of products on my own time, next to a full-time fr
 
 For a while that is how I worked, and it stopped scaling quickly. The agent that wrote the code also judged it. A long task filled its context until it forgot the beginning. And when the account hit its usage limit, everything stopped.
 
-What I run now is closer to a small team, with written roles and one rule book they all follow. This post describes that setup as a method you can copy, not as a list of tools. It follows on from [Write the rules once, and four AI agents follow them](/en/writing/ai-agent-setup), which was about one repository; this one is about a whole workspace. Everything here is accurate as of December 2026.
+What I run now is closer to a small team, with written roles and one rule book they all follow. This post describes that setup as a method you can copy, not as a list of tools. Each repository already carries its own rules for agents; this post is about the layer above them, a whole workspace. Everything here is accurate as of December 2026.
 
 ## A rule book above the repositories
 
@@ -119,6 +119,6 @@ Some things I do not delegate: anything that touches money, credentials, release
 
 ## The workspace is the prompt
 
-In the earlier article, the repository was the most durable prompt. This is the same idea one level up. Roles, the loop, model choice, quota rules and machine limits are written once, in a file every session reads, so a new agent on a new account behaves like the last one without anyone repeating themselves.
+Inside one repository, the repository itself is the most durable prompt. This is the same idea one level up. Roles, the loop, model choice, quota rules and machine limits are written once, in a file every session reads, so a new agent on a new account behaves like the last one without anyone repeating themselves.
 
 If you want to start small: write down who reviews and who commits; make every step a brief file with a report path; and put a hard limit on parallel test runs before your machine sets one for you. Tools like [an MCP server for the tracker your team uses](/en/writing/taiga-mcp) slot in later, once the loop itself is solid.

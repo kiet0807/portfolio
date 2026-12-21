@@ -2,7 +2,7 @@ Mùa thu năm nay, ngoài giờ làm frontend toàn thời gian, tôi làm thêm
 
 Một thời gian đầu tôi làm đúng như vậy, và cách đó nhanh chóng không theo kịp. Agent viết code cũng tự chấm code của mình. Việc dài làm đầy context đến mức nó quên đoạn đầu. Và khi tài khoản chạm giới hạn sử dụng, mọi thứ dừng lại.
 
-Cách tôi làm bây giờ giống một nhóm nhỏ hơn: mỗi bên có vai trò ghi rõ, và tất cả cùng theo một bộ quy tắc. Bài này mô tả cách làm đó như một phương pháp có thể áp dụng lại, không phải một danh sách công cụ. Nó nối tiếp bài [Viết quy tắc một lần, bốn AI agent cùng làm theo](/vi/writing/ai-agent-setup): bài trước nói về một repository, bài này nói về cả một workspace. Mọi điều dưới đây đúng tại thời điểm viết, tháng 12/2026.
+Cách tôi làm bây giờ giống một nhóm nhỏ hơn: mỗi bên có vai trò ghi rõ, và tất cả cùng theo một bộ quy tắc. Bài này mô tả cách làm đó như một phương pháp có thể áp dụng lại, không phải một danh sách công cụ. Mỗi repository đã có sẵn quy tắc riêng cho agent; bài này nói về tầng phía trên chúng, cả một workspace. Mọi điều dưới đây đúng tại thời điểm viết, tháng 12/2026.
 
 ## Một bộ quy tắc đặt phía trên các repository
 
@@ -119,6 +119,6 @@ Có những việc tôi không giao: mọi thứ liên quan đến tiền, thôn
 
 ## Workspace chính là prompt
 
-Ở bài trước, repository là prompt bền nhất. Bài này là cùng ý tưởng đó, nâng lên một tầng. Vai trò, vòng lặp, cách chọn model, quy tắc quota và giới hạn của máy được viết một lần, trong một file mọi phiên đều đọc, để một agent mới trên một tài khoản mới làm việc giống agent trước mà không ai phải nhắc lại.
+Trong một repository, chính repository là prompt bền nhất. Bài này là cùng ý tưởng đó, nâng lên một tầng. Vai trò, vòng lặp, cách chọn model, quy tắc quota và giới hạn của máy được viết một lần, trong một file mọi phiên đều đọc, để một agent mới trên một tài khoản mới làm việc giống agent trước mà không ai phải nhắc lại.
 
 Nếu muốn bắt đầu nhỏ: ghi rõ ai review và ai commit; biến mỗi bước thành một file brief có đường dẫn báo cáo; và đặt giới hạn cứng cho số lượt test song song trước khi cái máy tự đặt giùm bạn. Những công cụ như [một server MCP cho công cụ quản lý công việc team bạn dùng](/vi/writing/taiga-mcp) có thể ghép vào sau, khi bản thân vòng lặp đã vững.

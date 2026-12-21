@@ -47,35 +47,6 @@ export const ARTICLES: readonly ArticleMeta[] = [
     tags: ['MCP', 'AI agents', 'OAuth', 'TypeScript'],
     minutes: { en: 10, vi: 11 },
   },
-  {
-    slug: 'ai-agent-setup',
-    date: '2026-11-12',
-    updated: '2026-11-23',
-    title: {
-      en: 'Write the rules once, and four AI agents follow them',
-      vi: 'Viết quy tắc một lần, bốn AI agent cùng làm theo',
-    },
-    summary: {
-      en: 'How I set up a frontend repository so that Claude Code, Codex, Gemini CLI and Copilot all read one source of rules: AGENTS.md at the root, skills loaded on demand, three subagents with a model sized to each job, a hook that carries work across sessions, and a linter for the agent configuration itself.',
-      vi: 'Cách tôi cấu hình một repository frontend để Claude Code, Codex, Gemini CLI và Copilot cùng đọc một nguồn quy tắc: AGENTS.md làm gốc, skill tải theo nhu cầu, ba subagent chọn model theo việc, hook nối các phiên với nhau, và một linter cho chính cấu hình agent.',
-    },
-    tags: ['AI agents', 'Claude Code', 'Developer experience', 'Tooling'],
-    minutes: { en: 8, vi: 9 },
-  },
-  {
-    slug: 'typescript-migration',
-    date: '2026-11-12',
-    title: {
-      en: 'Moving 1,600+ JavaScript files to strict TypeScript in 10 days',
-      vi: 'Chuyển hơn 1.600 file JavaScript sang TypeScript strict trong 10 ngày',
-    },
-    summary: {
-      en: 'How a production order management frontend went from JavaScript to strict TypeScript in ten days: ten months of structure first, small batches, AI agents with guardrails, and the real bugs that typing the data layer uncovered.',
-      vi: 'Cách frontend của một hệ thống quản lý đơn hàng đang chạy production chuyển từ JavaScript sang TypeScript strict trong mười ngày: mười tháng dựng cấu trúc trước, chia lô nhỏ, AI agent có kiểm soát, và những lỗi thật mà việc đặt type tìm ra.',
-    },
-    tags: ['TypeScript', 'React', 'Refactoring', 'AI agents'],
-    minutes: { en: 5, vi: 6 },
-  },
 ];
 
 export function articlePath(lang: Language, slug: string): string {
