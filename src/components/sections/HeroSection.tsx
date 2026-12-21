@@ -8,18 +8,24 @@ import { createMagneticHandlers, createSpotlightHandlers } from '../../lib/spotl
 import { useLabStore } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
 
-function parseMetricTarget(raw: string): {
+interface MetricTarget {
   prefix: string;
   target: number;
   decimals: number;
   decimalChar: string;
   suffix: string;
-} {
-  const match = raw.match(/^([^0-9]*)([0-9]+(?:[.,][0-9]+)?)(.*)$/);
-  if (!match) {
-    return { prefix: '', target: 0, decimals: 0, decimalChar: '.', suffix: raw };
-  }
-  const [, prefix, numStr, suffix] = match;
+}
+
+/**
+ * Returns a count-up target only for values that really are a number: an optional symbol
+ * prefix (e.g. "−"), digits, and an optional symbol/magnitude suffix ("+", "%", "k", "M").
+ * Words and mixed tokens ("Live", "AI", "3D", "Most", "EN · 中文 · VI") return null and are
+ * rendered as-is, with no animation.
+ */
+function parseMetricTarget(raw: string): MetricTarget | null {
+  const match = raw.trim().match(/^([^\p{L}\p{N}]*)(\d+(?:[.,]\d+)?)([+%]|[kKmM]\+?)?$/u);
+  if (!match) return null;
+  const [, prefix, numStr, suffix = ''] = match;
   const decimalChar = numStr.includes(',') ? ',' : '.';
   const normalized = numStr.replace(',', '.');
   const decimals = normalized.includes('.') ? normalized.split('.')[1].length : 0;
@@ -43,13 +49,19 @@ function TelemetryStatCard({
 }) {
   const spotlight = createSpotlightHandlers(3);
   const parsed = parseMetricTarget(stat.value);
+  const countTarget = parsed?.target ?? null;
+  const countDecimals = parsed?.decimals ?? 0;
+  const countDecimalChar = parsed?.decimalChar ?? '.';
+  const countPrefix = parsed?.prefix ?? '';
+  const countSuffix = parsed?.suffix ?? '';
   const cardRef = useRef<HTMLDivElement>(null);
   const metricTextRef = useRef<HTMLDivElement>(null);
   const animatedRef = useRef(false);
 
   useEffect(() => {
     const textEl = metricTextRef.current;
-    if (!revealed) {
+    // Non-numeric values ("Live", "3D", "AI") are never animated: render the text as-is.
+    if (countTarget === null || !revealed) {
       if (textEl) textEl.textContent = stat.value;
       return;
     }
@@ -78,12 +90,12 @@ function TelemetryStatCard({
         if (!node) return;
         const t = Math.min(1, (now - startAt) / duration);
         const eased = 1 - Math.pow(1 - t, 3);
-        const val = parsed.target * eased;
+        const val = countTarget * eased;
         const formatted =
-          parsed.decimals > 0
-            ? val.toFixed(parsed.decimals).replace('.', parsed.decimalChar)
+          countDecimals > 0
+            ? val.toFixed(countDecimals).replace('.', countDecimalChar)
             : String(Math.round(val));
-        node.textContent = `${parsed.prefix}${formatted}${parsed.suffix}`;
+        node.textContent = `${countPrefix}${formatted}${countSuffix}`;
         if (t < 1) {
           rafId = window.requestAnimationFrame(step);
         } else {
@@ -112,11 +124,11 @@ function TelemetryStatCard({
     revealed,
     stat.value,
     index,
-    parsed.decimalChar,
-    parsed.decimals,
-    parsed.prefix,
-    parsed.suffix,
-    parsed.target,
+    countDecimalChar,
+    countDecimals,
+    countPrefix,
+    countSuffix,
+    countTarget,
   ]);
 
   return (

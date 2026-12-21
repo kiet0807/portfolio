@@ -81,8 +81,8 @@ const QUICK_TOPICS: readonly QuickTopic[] = [
     answer: (lang) => {
       const names = PORTFOLIO_DATA[lang].works.featured.map((p) => p.name).join(', ');
       return lang === 'en'
-        ? `Start with ${names}. Each case study includes role, production metrics, and architecture highlights.`
-        : `Hãy bắt đầu với ${names}. Mỗi thẻ đều có vai trò, số liệu thực tế và công nghệ sử dụng.`;
+        ? `Start with ${names}. Each one shows what it is, who it is for, my role and the stack, with a live link where there is one.`
+        : `Hãy bắt đầu với ${names}. Mỗi thẻ cho biết sản phẩm là gì, dành cho ai, vai trò của tôi và công nghệ sử dụng, kèm link dùng thử nếu có.`;
     },
   },
   {

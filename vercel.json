@@ -9,6 +9,28 @@
       "maxDuration": 20
     }
   },
+  "redirects": [
+    {
+      "source": "/en/writing/ai-agent-setup",
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/en/writing/typescript-migration",
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/vi/writing/ai-agent-setup",
+      "destination": "/vi",
+      "permanent": true
+    },
+    {
+      "source": "/vi/writing/typescript-migration",
+      "destination": "/vi",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

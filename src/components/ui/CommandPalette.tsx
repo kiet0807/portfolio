@@ -152,7 +152,7 @@ export default function CommandPalette({
       { id: 'hero', num: '01', en: 'Hero & Overview', vi: 'Mở đầu & Tổng quan', kw: 'home top hero' },
       { id: 'about', num: '02', en: 'About & Principles', vi: 'Hồ sơ & Nguyên tắc', kw: 'about bio principles' },
       { id: 'ai', num: '03', en: 'AI-First Workflow', vi: 'Quy trình AI', kw: 'ai workflow claude agents' },
-      { id: 'works', num: '04', en: 'Selected Works & Archive', vi: 'Dự án tiêu biểu & Lưu trữ', kw: 'projects works onflow taiga' },
+      { id: 'works', num: '04', en: 'Selected Works & Archive', vi: 'Dự án tiêu biểu & Lưu trữ', kw: 'projects works onflow taiga seek miniclass song duyen oms connect' },
       { id: 'studio', num: '05', en: 'Interactive Ocean Lab', vi: 'Phòng Lab Đại Dương 3D', kw: '3d lab optics shader studio' },
       { id: 'career', num: '06', en: 'Career Timeline & Skills', vi: 'Kinh nghiệm & Kỹ năng', kw: 'experience career skills resume' },
       { id: 'contact', num: '07', en: 'Writing & Contact', vi: 'Bài viết & Liên hệ', kw: 'contact email writing blog' },
