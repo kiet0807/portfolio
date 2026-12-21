@@ -20,6 +20,20 @@ export const WRITING_SEGMENT = 'writing';
 
 export const ARTICLES: readonly ArticleMeta[] = [
   {
+    slug: 'multi-agent-workflow',
+    date: '2026-12-22',
+    title: {
+      en: 'One coordinator, several coders: how I run AI agents on side projects',
+      vi: 'Một người điều phối, nhiều người viết code: cách tôi chạy AI agent cho dự án cá nhân',
+    },
+    summary: {
+      en: 'How I run Claude, Codex and Antigravity as a small team across my own products: a rule book above the repositories, a brief-implement-review loop where the coordinator reads logs against reports, a model chosen per step, clear rules for when quota runs out, and hard limits for a shared machine.',
+      vi: 'Cách tôi vận hành Claude, Codex và Antigravity như một nhóm nhỏ cho các sản phẩm của mình: một bộ quy tắc đặt phía trên các repository, vòng lặp brief, làm, review với người điều phối đối chiếu log với báo cáo, chọn model theo từng bước, quy tắc rõ ràng khi hết quota, và giới hạn cứng cho một máy dùng chung.',
+    },
+    tags: ['AI agents', 'Claude Code', 'Codex', 'Workflow'],
+    minutes: { en: 9, vi: 11 },
+  },
+  {
     slug: 'taiga-mcp',
     date: '2026-11-13',
     title: {
