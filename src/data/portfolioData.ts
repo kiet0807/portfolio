@@ -575,6 +575,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           ],
           stack: ['Next.js', 'React', 'Three.js', 'Cloudflare Workers', 'D1 / R2'],
           links: [{ label: 'Live site', href: 'https://songduyen.io.vn', kind: 'demo' }],
+          thumbnail: '/projects/song-duyen.webp',
+          thumbnailAlt:
+            'Abstract card for Song Duyên: a stack of invitation cards with two interlocked rings. Caption: Online wedding invitations.',
           colorPreset: 'coral',
           accentHex: '#FB7185',
           previewTag: '3D INVITATIONS · STUDIO · EDGE',
@@ -1285,6 +1288,9 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           ],
           stack: ['Next.js', 'React', 'Three.js', 'Cloudflare Workers', 'D1 / R2'],
           links: [{ label: 'Xem trang', href: 'https://songduyen.io.vn', kind: 'demo' }],
+          thumbnail: '/projects/song-duyen.webp',
+          thumbnailAlt:
+            'Thẻ minh họa Song Duyên: chồng thiệp cưới với hai chiếc nhẫn lồng vào nhau. Chú thích: Online wedding invitations.',
           colorPreset: 'coral',
           accentHex: '#FB7185',
           previewTag: 'THIỆP 3D · STUDIO · EDGE',
