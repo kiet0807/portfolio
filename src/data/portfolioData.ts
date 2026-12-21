@@ -853,17 +853,6 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
       writingSourceNote: 'Full articles on this site',
       articles: [
         {
-          slug: 'multi-agent-workflow',
-          date: '2026-12-22',
-          tag: 'Article',
-          tags: ['AI agents', 'Claude Code', 'Codex', 'Workflow'],
-          title: 'One coordinator, several coders: how I run AI agents on side projects',
-          summary:
-            'How I run Claude, Codex and Antigravity as a small team across my own products: a rule book above the repositories, a brief-implement-review loop where the coordinator reads logs against reports, a model chosen per step, clear rules for when quota runs out, and hard limits for a shared machine.',
-          readTime: '9 min',
-          href: '/en/writing/multi-agent-workflow',
-        },
-        {
           slug: 'taiga-mcp',
           date: '2026-11-13',
           tag: 'Article',
@@ -1561,17 +1550,6 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
       writingHeading: 'Bài viết kỹ thuật',
       writingSourceNote: 'Đọc trực tiếp trên trang',
       articles: [
-        {
-          slug: 'multi-agent-workflow',
-          date: '2026-12-22',
-          tag: 'Bài viết',
-          tags: ['AI agents', 'Claude Code', 'Codex', 'Workflow'],
-          title: 'Một người điều phối, nhiều người viết code: cách tôi chạy AI agent cho dự án cá nhân',
-          summary:
-            'Cách tôi vận hành Claude, Codex và Antigravity như một nhóm nhỏ cho các sản phẩm của mình: một bộ quy tắc đặt phía trên các repository, vòng lặp brief, làm, review với người điều phối đối chiếu log với báo cáo, chọn model theo từng bước, quy tắc rõ ràng khi hết quota, và giới hạn cứng cho một máy dùng chung.',
-          readTime: '11 phút',
-          href: '/vi/writing/multi-agent-workflow',
-        },
         {
           slug: 'taiga-mcp',
           date: '2026-11-13',
