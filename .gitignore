@@ -38,3 +38,6 @@ pnpm-debug.log*
 .ai/
 .impeccable/
 HANDOFF.md
+
+# CV build scratch
+.cv/
