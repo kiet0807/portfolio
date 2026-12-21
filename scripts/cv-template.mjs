@@ -65,6 +65,12 @@ const firstSentence = (text) => {
   return match ? match[0] : text;
 };
 
+/** The first `count` sentences: the CV keeps project cards short, the site has the rest. */
+const leadSentences = (text, count) => {
+  const sentences = text.match(/[^.!?…]+[.!?…]+(?=\s|$)/gu);
+  return sentences ? sentences.slice(0, count).join('').trim() : text;
+};
+
 const STYLES = /* css */ `
 @page { size: A4; margin: 10mm 0 10mm; }
 /* The header band runs to the top edge of the first sheet. */
@@ -262,14 +268,17 @@ export function renderCv({ data, lang, avatarUrl, siteUrl, phone = null }) {
         <p class="top label mono"><span>${say(project.category)}</span><span>${esc(project.year)}</span></p>
         <h3>${link ? `<a href="${esc(link.href)}">${title}</a>` : title}</h3>
         <p class="who">${esc(labels.role)}: ${say(project.role)}</p>
-        <p class="what">${say(project.description)}</p>
+        <p class="what">${say(leadSentences(project.description, 1))}</p>
         ${link ? `<p class="link mono"><a href="${esc(link.href)}">${esc(bare(link.href))}</a></p>` : ''}
         <p class="stack mono">${project.stack.map(esc).join(' · ')}</p>
       </article>`;
     })
     .join('');
 
+  // On the CV, "more work" lists only public side products: company work is already in the
+  // experience bullets above.
   const archive = works.archive
+    .filter((item) => item.href && !/^(gbst|pavn|onflow|diamond)/.test(item.id))
     .map(
       (item) =>
         `<li><b>${item.href ? `<a href="${esc(item.href)}">${esc(item.name)}</a>` : esc(item.name)}</b> (${esc(item.year)}): ${say(firstSentence(item.description))}</li>`,
@@ -284,7 +293,7 @@ export function renderCv({ data, lang, avatarUrl, siteUrl, phone = null }) {
       <ol class="steps">${(ai.steps ?? [])
         .map(
           (step) =>
-            `<li><span class="n mono">${esc(step.index)}</span><b>${say(step.title)}</b><p>${say(step.description)}</p></li>`,
+            `<li><span class="n mono">${esc(step.index)}</span><b>${say(step.title)}</b></li>`,
         )
         .join('')}</ol>
       ${
