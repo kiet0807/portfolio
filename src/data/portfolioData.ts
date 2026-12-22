@@ -567,11 +567,11 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Own product',
           role: 'Solo builder',
           description:
-            'An online wedding invitation platform for Vietnamese couples, with 3D and modern templates. Couples pick a template in the storefront, edit it right on the canvas in the invitation studio, send every guest an invitation with their own name, and follow replies in a guest list. An owner admin runs the business side, and invitations are served by an edge viewer on Cloudflare, so they open fast on any phone.',
+            'An online wedding invitation platform for Vietnamese couples, with 3D and modern templates. Couples pick a template in the storefront, edit it right on the canvas in the invitation studio, send every guest an invitation with their own name, and follow replies in a guest list. An owner admin runs the business side, and the whole app, invitations included, runs on Cloudflare Workers, so they open fast on any phone.',
           metrics: [
             { value: '3D', label: 'and modern templates' },
             { value: 'Per guest', label: 'an invitation with each name' },
-            { value: 'Edge', label: 'viewer on Cloudflare' },
+            { value: 'Edge', label: 'runs on Cloudflare Workers' },
           ],
           stack: ['Next.js', 'React', 'Three.js', 'Cloudflare Workers', 'D1 / R2'],
           links: [{ label: 'Live site', href: 'https://songduyen.io.vn', kind: 'demo' }],
@@ -1280,11 +1280,11 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Sản phẩm cá nhân',
           role: 'Tự làm toàn bộ',
           description:
-            'Nền tảng thiệp cưới online cho các cặp đôi Việt, với mẫu 3D và mẫu hiện đại. Cô dâu chú rể chọn mẫu ở cửa hàng, chỉnh trực tiếp trên canvas trong studio thiệp, gửi cho từng khách một tấm thiệp mang đúng tên người đó, và theo dõi phản hồi trong danh sách khách mời. Phần quản trị giúp tôi vận hành việc kinh doanh, còn thiệp được phục vụ qua edge viewer trên Cloudflare nên mở nhanh trên mọi điện thoại.',
+            'Nền tảng thiệp cưới online cho các cặp đôi Việt, với mẫu 3D và mẫu hiện đại. Cô dâu chú rể chọn mẫu ở cửa hàng, chỉnh trực tiếp trên canvas trong studio thiệp, gửi cho từng khách một tấm thiệp mang đúng tên người đó, và theo dõi phản hồi trong danh sách khách mời. Phần quản trị giúp tôi vận hành việc kinh doanh, còn toàn bộ ứng dụng, kể cả thiệp, chạy trên Cloudflare Workers nên thiệp mở nhanh trên mọi điện thoại.',
           metrics: [
             { value: '3D', label: 'và mẫu hiện đại' },
             { value: 'Từng khách', label: 'thiệp ghi đúng tên' },
-            { value: 'Edge', label: 'viewer trên Cloudflare' },
+            { value: 'Edge', label: 'chạy trên Cloudflare Workers' },
           ],
           stack: ['Next.js', 'React', 'Three.js', 'Cloudflare Workers', 'D1 / R2'],
           links: [{ label: 'Xem trang', href: 'https://songduyen.io.vn', kind: 'demo' }],
