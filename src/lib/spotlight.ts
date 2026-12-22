@@ -6,6 +6,7 @@ import { useLabStore } from '../store/useLabStore';
  * (`--spot-x`, `--spot-y`, `--spot-o`). Skips forced layout reads during rapid scrolling so scrolling
  * stays 100% layout-thrash-free.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Existing callers still pass a tilt value, while the spotlight only tracks position.
 export function createSpotlightHandlers(_maxTiltDeg = 0) {
   let rafId = 0;
   let pendingEl: HTMLElement | null = null;

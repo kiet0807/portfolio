@@ -173,11 +173,17 @@ export function slugify(text: string): string {
 export function parseMarkdown(source: string): Block[] {
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
   const blocks: Block[] = [];
-  const used = new Map<string, number>();
+  const used = new Set<string>();
+  const nextSuffix = new Map<string, number>();
   const uniqueId = (base: string) => {
-    const seen = used.get(base) ?? 0;
-    used.set(base, seen + 1);
-    return seen === 0 ? base : `${base}-${seen + 1}`;
+    let id = base;
+    let suffix = nextSuffix.get(base) ?? 2;
+    while (used.has(id)) {
+      id = `${base}-${suffix++}`;
+    }
+    used.add(id);
+    nextSuffix.set(base, suffix);
+    return id;
   };
 
   let i = 0;

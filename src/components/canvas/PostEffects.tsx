@@ -10,7 +10,7 @@ interface PostEffectsProps {
   lowQuality?: boolean;
 }
 
-export function PostEffects({ isMobile: _isMobile, lowQuality = false }: PostEffectsProps) {
+export function PostEffects({ lowQuality = false }: PostEffectsProps) {
   const bloomRef = useRef<BloomEffect | null>(null);
   const smoothDark = useRef(useLabStore.getState().theme === 'dark' ? 1 : 0);
   const lastShockwaveRef = useRef(0);

@@ -18,6 +18,7 @@ const NO_RAYCAST = () => null;
  * Zero-GC live world position of the swimming crystal jellyfish,
  * read directly by `MarineSchool.tsx` inside useFrame so the fish shoal swims around it smoothly.
  */
+// eslint-disable-next-line react-refresh/only-export-components -- MarineSchool reads the same live vector during each frame.
 export const jellyfishLivePos = new THREE.Vector3(1.78, 0.82, 0.0);
 
 interface TransmissionMaterialHandle extends THREE.MeshPhysicalMaterial {

@@ -7,6 +7,7 @@ const KaiAssistantPanel = lazy(() => import('./KaiAssistantPanel'));
 
 export const OPEN_KAI_EVENT = 'kai:open-assistant';
 
+// eslint-disable-next-line react-refresh/only-export-components -- Keep the shared event dispatcher beside its listener.
 export function dispatchOpenKaiAssistant(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(OPEN_KAI_EVENT));

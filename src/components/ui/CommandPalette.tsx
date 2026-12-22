@@ -342,6 +342,7 @@ export default function CommandPalette({
         run: () => window.open('https://bakery.kaidev.io.vn', '_blank', 'noopener,noreferrer'),
       },
     ];
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Keep the command list stable across renders during scroll navigation.
   }, [
     lang,
     theme,

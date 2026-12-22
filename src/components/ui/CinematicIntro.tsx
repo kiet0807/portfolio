@@ -224,6 +224,7 @@ export function CinematicIntro() {
       shutterTl?.kill();
       window.removeEventListener('keydown', onKeyDown);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Phase changes inside the timeline must not restart it.
   }, [introReplayTick, setIntroPhase, skipIntro]);
 
   if (introPhase === 'done') return null;

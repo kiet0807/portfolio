@@ -729,8 +729,8 @@ class NaturalOceanAudioEngine {
   }
 
   private handleGestureStart = (event: PointerEvent | TouchEvent): void => {
-    let x = 0;
-    let y = 0;
+    let x: number;
+    let y: number;
     if ('touches' in event) {
       if (event.touches.length === 0) return;
       x = event.touches[0].clientX;
@@ -747,8 +747,8 @@ class NaturalOceanAudioEngine {
 
   private handleGestureMove = (event: PointerEvent | TouchEvent): void => {
     if (!this.gestureActive || this.gestureMoved) return;
-    let x = 0;
-    let y = 0;
+    let x: number;
+    let y: number;
     if ('touches' in event) {
       if (event.touches.length === 0) return;
       x = event.touches[0].clientX;
@@ -1210,6 +1210,7 @@ class NaturalOceanAudioEngine {
   /**
    * Kept as a gentle no-op hook so shoal motion never adds hiss or disrupts the serene piano soundtrack.
    */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Keep the existing signature for the intentionally silent shoal hook.
   public updateShoalMotion(_energy: number, _panX: number, _scatterSpike = 0): void {
     // Intentionally calm — keeps the ambient piano music pure and fatigue-free.
   }
