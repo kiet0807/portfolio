@@ -170,16 +170,19 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {
-          manualChunks: {
-            'react-vendor': ['react', 'react-dom', 'zustand'],
-            'three-vendor': [
-              'three',
-              '@react-three/fiber',
-              '@react-three/drei',
-              '@react-three/postprocessing',
-              'postprocessing',
-            ],
-            'gsap-vendor': ['gsap', 'lenis'],
+          // React goes first: react-three-fiber shares its scheduler, and a shared module placed in
+          // the Three.js chunk would pull all of Three.js into the first load.
+          manualChunks(id: string) {
+            if (id.includes('vite/preload-helper')) return 'react-vendor';
+            if (!id.includes('/node_modules/')) return undefined;
+            if (/\/node_modules\/(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(id)) {
+              return 'react-vendor';
+            }
+            if (/\/node_modules\/(gsap|lenis)\//.test(id)) return 'gsap-vendor';
+            if (/\/node_modules\/(three|three-stdlib|postprocessing|@react-three)\//.test(id)) {
+              return 'three-vendor';
+            }
+            return undefined;
           },
         },
       },

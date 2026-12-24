@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { oceanAmbience } from './audio/oceanAmbience';
-import { Scene } from './components/canvas/Scene';
+import { LazyScene } from './components/canvas/LazyScene';
 import { NotFoundView } from './components/pages/NotFoundView';
 import { AboutBentoSection } from './components/sections/AboutBentoSection';
 import { AiWorkflowSection } from './components/sections/AiWorkflowSection';
@@ -27,6 +27,7 @@ import {
 } from './lib/router';
 import { refreshScrollChoreography } from './lib/scrollChoreography';
 import { initScrollReveals, refreshScrollReveals } from './lib/scrollReveals';
+import { subscribeMotion } from './lib/motion';
 import { initSmoothScroll, scrollToSection } from './lib/smoothScroll';
 import { useLabStore, type Language, type SectionId } from './store/useLabStore';
 
@@ -44,6 +45,7 @@ const HOME_SECTION_IDS = new Set<SectionId>([
   'studio',
   'career',
   'lab',
+  'writing',
   'contact',
 ]);
 
@@ -112,6 +114,12 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Pausing motion undoes the scroll reveals, so no card is left half faded; resuming rebuilds them
+  useEffect(() => {
+    if (route.kind !== 'home') return;
+    return subscribeMotion(refreshScrollReveals);
+  }, [route.kind]);
+
   // Refresh home ScrollTriggers whenever language changes on the home route
   useEffect(() => {
     if (route.kind !== 'home') return;
@@ -135,7 +143,7 @@ export function App() {
     const pendingHash = pendingHashRef.current;
     if (pendingHash) {
       pendingHashRef.current = null;
-      const normalized = (pendingHash === 'writing' ? 'contact' : pendingHash) as SectionId;
+      const normalized = pendingHash as SectionId;
       if (HOME_SECTION_IDS.has(normalized)) {
         window.setTimeout(() => scrollToSection(normalized), 90);
       }
@@ -384,7 +392,7 @@ export function App() {
       {isHome ? <CinematicIntro /> : null}
 
       {/* Persistent WebGL 3D Stage: Dual-Theme Aurora Dome + Crystal Jellyfish + Deep-Sea Humpback Whale Pod */}
-      <Scene />
+      <LazyScene />
 
       {/* Precision Luminous Reticle Cursor */}
       <LabCursor />

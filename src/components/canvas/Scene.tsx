@@ -2,6 +2,7 @@ import { Component, Suspense, type ReactNode, useCallback, useEffect, useRef, us
 import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useMotionPaused } from '../../lib/motion';
 import { useLabStore } from '../../store/useLabStore';
 import { AuroraPearlDome } from './AuroraPearlDome';
 import { CameraRig } from './CameraRig';
@@ -10,6 +11,7 @@ import { HeroModel } from './HeroModel';
 import { Kinetic3DText } from './Kinetic3DText';
 import { MarineSchool } from './MarineSchool';
 import { PostEffects } from './PostEffects';
+import { SceneFallback } from './SceneFallback';
 import { StudioLights } from './StudioLights';
 
 interface PerfDiagSnapshot {
@@ -198,27 +200,6 @@ function SceneWarmupSignal({ isMobile }: { isMobile: boolean }) {
   return null;
 }
 
-function DualThemeFallback() {
-  const theme = useLabStore((s) => s.theme);
-
-  useEffect(() => {
-    useLabStore.getState().setSceneReady(true);
-  }, []);
-
-  const background =
-    theme === 'dark'
-      ? 'radial-gradient(56% 50% at 80% 18%, rgba(37, 99, 235, 0.16) 0%, rgba(56, 189, 248, 0.09) 38%, transparent 72%), radial-gradient(54% 48% at 18% 86%, rgba(12, 25, 58, 0.24) 0%, transparent 74%), #050A18'
-      : 'radial-gradient(circle at 20% 20%, #E0F2FE 0%, transparent 55%), radial-gradient(circle at 82% 28%, #EDE9FE 0%, transparent 52%), radial-gradient(circle at 52% 85%, #FCE7F3 0%, transparent 52%), #F8FAFF';
-
-  return (
-    <div
-      className="canvas-viewport-fixed fixed inset-x-0 top-0 z-0 w-screen overflow-hidden"
-      style={{ background }}
-      aria-hidden="true"
-    />
-  );
-}
-
 interface BoundaryProps {
   children: ReactNode;
 }
@@ -240,7 +221,7 @@ class WebGLErrorBoundary extends Component<BoundaryProps, BoundaryState> {
 
   render() {
     if (this.state.hasError) {
-      return <DualThemeFallback />;
+      return <SceneFallback />;
     }
     return this.props.children;
   }
@@ -274,6 +255,36 @@ function detectWebGLSupport(): boolean {
   }
 }
 
+const SETTLE_MS = 2200;
+
+/**
+ * While motion is paused the scene is a still picture. It may run briefly to reach that picture:
+ * when it loads, and when the theme or the language changes what it shows.
+ */
+function useSettling(paused: boolean): boolean {
+  const theme = useLabStore((s) => s.theme);
+  const lang = useLabStore((s) => s.lang);
+  const sceneReady = useLabStore((s) => s.sceneReady);
+  const [settling, setSettling] = useState(true);
+  const pausedRef = useRef(paused);
+
+  useEffect(() => {
+    const pressedPause = paused && !pausedRef.current;
+    pausedRef.current = paused;
+    // Pressing pause stops the scene at once, not after the settle time
+    if (pressedPause) setSettling(false);
+  }, [paused]);
+
+  useEffect(() => {
+    if (!sceneReady) return;
+    setSettling(true);
+    const id = window.setTimeout(() => setSettling(false), SETTLE_MS);
+    return () => window.clearTimeout(id);
+  }, [theme, lang, sceneReady]);
+
+  return settling;
+}
+
 export function Scene() {
   const [isMobile, setIsMobile] = useState(() => detectMobileDevice());
   const [webglSupported] = useState(() => detectWebGLSupport());
@@ -282,6 +293,11 @@ export function Scene() {
     detectMobileDevice() ? [1, 1.2] : [1, 1.35]
   );
   const [lowQuality, setLowQuality] = useState(false);
+  const motionPaused = useMotionPaused();
+  const settling = useSettling(motionPaused);
+  const still = motionPaused && !settling;
+  const stillRef = useRef(still);
+  stillRef.current = still;
   const cleanupRef = useRef<(() => void) | null>(null);
   const lastWidthRef = useRef<number>(typeof window !== 'undefined' ? window.innerWidth : 1440);
 
@@ -307,17 +323,19 @@ export function Scene() {
   const handleDecline = useCallback(() => {
     // Never trigger FBO resize during CinematicIntro shader warm-up; step down cleanly once if needed
     if (useLabStore.getState().introPhase !== 'done') return;
+    // A paused scene draws no frames on purpose; that is not a slow machine
+    if (stillRef.current) return;
     setAdaptiveDpr(1);
     setLowQuality(true);
   }, []);
 
   if (!webglSupported) {
-    return <DualThemeFallback />;
+    return <SceneFallback />;
   }
 
   return (
     <WebGLErrorBoundary>
-      {contextLost && <DualThemeFallback />}
+      {contextLost && <SceneFallback />}
       <div
         className={`canvas-viewport-fixed pointer-events-none fixed inset-x-0 top-0 z-0 w-screen overflow-hidden ${
           contextLost ? 'invisible' : ''
@@ -326,6 +344,7 @@ export function Scene() {
       >
         <Canvas
           dpr={adaptiveDpr}
+          frameloop={still ? 'demand' : 'always'}
           resize={{ scroll: false, debounce: { scroll: 0, resize: 300 } }}
           performance={{ min: isMobile ? 0.65 : 0.75 }}
           camera={{ position: [1.32, 0.82, 1.5], fov: 68, near: 0.1, far: 60 }}

@@ -40,7 +40,7 @@ html[data-theme='dark'] {
   --c-blush: 18 36 74;
   --c-ink: 248 250 252;
   --c-body: 148 168 198;
-  --c-steel: 104 127 163;
+  --c-steel: 130 151 186;
   --c-indigo: 59 130 246;
   --c-violet: 96 165 250;
   --c-cyan: 125 211 252;
@@ -1163,6 +1163,13 @@ html[data-theme='light'] .pearl-slider::-moz-range-thumb {
 .animate-sound-bar {
   animation: soundBarPulse 900ms ease-in-out infinite;
   transform-origin: center;
+}
+
+/* Set from the visitor's own choice, or from the system's "reduce motion" (src/lib/motion.ts) */
+html[data-motion='paused'] *,
+html[data-motion='paused'] *::before,
+html[data-motion='paused'] *::after {
+  animation: none !important;
 }
 
 /* Custom Dual-Theme Scrollbar */

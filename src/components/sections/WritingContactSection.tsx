@@ -52,10 +52,11 @@ export function WritingContactSection() {
   };
 
   return (
+    <>
     <section
-      id="contact"
-      data-section-id="contact"
-      className="relative px-4 pb-16 pt-24 sm:px-6 sm:pb-20 sm:pt-32"
+      id="writing"
+      data-section-id="writing"
+      className="relative px-4 pt-24 sm:px-6 sm:pt-32"
     >
       <div className="mx-auto w-full max-w-7xl">
         {/* Part A: 3 Engineering Writing Cards */}
@@ -211,8 +212,17 @@ export function WritingContactSection() {
           </div>
         </div>
 
+      </div>
+    </section>
+
+    <section
+      id="contact"
+      data-section-id="contact"
+      className="relative px-4 pb-16 pt-20 sm:px-6 sm:pb-20"
+    >
+      <div className="mx-auto w-full max-w-7xl">
         {/* Part C: Grand Finale Contact Centerpiece */}
-        <ScrollViewportReveal direction="center" mode="enter-only" className="mt-20">
+        <ScrollViewportReveal direction="center" mode="enter-only">
           <div
             data-no-hold="true"
             {...centerpieceSpotlight}
@@ -382,5 +392,6 @@ export function WritingContactSection() {
         </footer>
       </div>
     </section>
+    </>
   );
 }

@@ -6,7 +6,7 @@ export type ThemeMode = 'dark' | 'light';
 export type IntroPhase = 'loading' | 'shutter' | 'dolly' | 'done';
 
 // Extended with all 7 sections while keeping backwards-compatible keys used by `portfolioData.ts`
-export type SectionId = 'hero' | 'about' | 'ai' | 'works' | 'studio' | 'career' | 'lab' | 'contact';
+export type SectionId = 'hero' | 'about' | 'ai' | 'works' | 'studio' | 'career' | 'lab' | 'writing' | 'contact';
 
 export type CrystalPresetId =
   | 'crystalAzure'
@@ -194,6 +194,7 @@ const SECTION_AUTO_PRESET: Record<SectionId, CrystalPresetId> = {
   studio: 'holographicOpal',
   lab: 'holographicOpal',
   career: 'electricAurora',
+  writing: 'crystalAzure',
   contact: 'crystalAzure',
 };
 
@@ -309,14 +310,13 @@ export function subscribeScrollProgress(listener: ScrollProgressListener): () =>
 const AUDIO_MUTED_STORAGE_KEY = 'kai-lab-audio-muted';
 
 function readInitialAudioEnabled(): boolean {
-  if (typeof window === 'undefined') return true;
+  // Sound is opt-in: only a visitor who turned it on before hears it again
+  if (typeof window === 'undefined') return false;
   try {
-    const raw = window.localStorage.getItem(AUDIO_MUTED_STORAGE_KEY);
-    if (raw === '1' || raw === 'true') return false;
+    return window.localStorage.getItem(AUDIO_MUTED_STORAGE_KEY) === '0';
   } catch {
-    // ignore storage restrictions
+    return false;
   }
-  return true;
 }
 
 function persistAudioEnabled(enabled: boolean): void {

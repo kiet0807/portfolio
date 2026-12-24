@@ -92,7 +92,7 @@ function PrincipleMicroVisual({ index }: { index: number }) {
         <span className="font-bold text-pearl-orchid">AGENTS.md</span>
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        <span className="vision-chip rounded-lg px-2.5 py-1 font-semibold text-pearl-indigo">
+        <span className="vision-chip rounded-lg px-2.5 py-1 font-semibold text-pearl-cyan">
           Engineers
         </span>
         <div className="h-[2px] flex-1 rounded-full bg-gradient-to-r from-pearl-indigo via-pearl-violet to-pearl-cyan" />

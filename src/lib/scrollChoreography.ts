@@ -97,7 +97,16 @@ const SECTION_POSES: SectionPose[] = [
     scale: 0.95,
     tilt: [-0.14, 0.12],
   },
-  // Section 07 — Calm Wide Centered Finale (`y = 0.2, z = 5.8`)
+  // Section 07 — Calm Wide Centered Finale (`y = 0.2, z = 5.8`), held from Writing through Contact
+  {
+    id: 'writing',
+    cam: [0.0, 0.2, 5.8],
+    look: [0.0, 0.12, 0.0],
+    fov: 43,
+    anchor: [0.0, 0.56, -0.1],
+    scale: 0.95,
+    tilt: [0.03, -0.02],
+  },
   {
     id: 'contact',
     cam: [0.0, 0.2, 5.8],

@@ -11,6 +11,7 @@ import {
 } from '../../store/useLabStore';
 import { KaiLogo } from './KaiLogo';
 import { LiveHcmClock } from './LiveHcmClock';
+import { MotionToggle } from './MotionToggle';
 
 interface SpatialNavSpec {
   id: SectionId;
@@ -26,7 +27,8 @@ const SPATIAL_SECTIONS: SpatialNavSpec[] = [
   { id: 'works', index: '04', en: 'WORKS', vi: 'DỰ ÁN' },
   { id: 'studio', index: '05', en: 'OCEAN LAB', vi: 'LAB ĐẠI DƯƠNG' },
   { id: 'career', index: '06', en: 'CAREER', vi: 'KINH NGHIỆM' },
-  { id: 'contact', index: '07', en: 'CONTACT', vi: 'LIÊN HỆ' },
+  { id: 'writing', index: '07', en: 'WRITING', vi: 'BÀI VIẾT' },
+  { id: 'contact', index: '08', en: 'CONTACT', vi: 'LIÊN HỆ' },
 ];
 
 const SCRAMBLE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/';
@@ -296,12 +298,12 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
 
           <div className="h-px w-7 bg-pearl-indigo/20" />
 
-          {/* Center Track: Vertical Track + Glowing Active Bar + 7 Circular Section Nodes */}
+          {/* Center Track: Vertical Track + Glowing Active Bar + 8 Circular Section Nodes */}
           <nav className="relative flex items-center pl-2">
             {/* Vertical Track + Synchronized Active Vertical Bar (#7DD3FC Dark / #1D4ED8 Light) */}
             <div
               aria-hidden="true"
-              className="relative mr-2 h-[304px] w-[2.5px] rounded-full bg-pearl-indigo/15"
+              className="relative mr-2 h-[348px] w-[2.5px] rounded-full bg-pearl-indigo/15"
             >
               <div
                 ref={laserBeamRef}
@@ -318,7 +320,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
               />
             </div>
 
-            {/* 7 Nodes Column with Smooth Sliding Active Mirror Circle */}
+            {/* 8 Nodes Column with Smooth Sliding Active Mirror Circle */}
             <div className="relative flex flex-col gap-1">
               {/* Sliding Active Circular Glass Indicator */}
               <div
@@ -415,6 +417,11 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
             >
               {lang.toUpperCase()}
             </button>
+
+            <MotionToggle
+              className="vision-chip flex h-9 w-9 items-center justify-center rounded-xl text-pearl-steel transition-[transform,border-color,color] hover:scale-105 hover:text-pearl-ink"
+              iconClassName="h-3.5 w-3.5"
+            />
 
             {/* Sound Wave Toggle + Compact Hover Volume Capsule */}
             <div
@@ -547,6 +554,11 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                 </button>
               );
             })}
+            <MotionToggle
+              showLabel
+              className="col-span-2 flex items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold text-pearl-body transition-colors hover:bg-pearl-indigo/10 hover:text-pearl-ink"
+              iconClassName="h-3.5 w-3.5"
+            />
           </nav>
         )}
 

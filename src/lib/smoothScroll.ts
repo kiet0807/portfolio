@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { initScrollChoreography } from './scrollChoreography';
+import { isMotionPaused } from './motion';
 import { useLabStore, type SectionId } from '../store/useLabStore';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -16,6 +17,7 @@ const TRACKED_SECTIONS: SectionId[] = [
   'works',
   'studio',
   'career',
+  'writing',
   'contact',
 ];
 
@@ -35,7 +37,7 @@ export function initSmoothScroll(): () => void {
   // use 100% Native Touch Inertia Scroll on iOS Safari & Chrome Android!
   const isTouchDevice = detectTouchOrMobileScroll();
 
-  const lenis = isTouchDevice
+  const lenis = isTouchDevice || isMotionPaused()
     ? null
     : new Lenis({
         lerp: 0.068,
@@ -208,14 +210,15 @@ export function scrollToSection(sectionId: SectionId): void {
   const offset = normalizedId === 'hero' ? 0 : -28;
 
   if (activeLenis) {
-    activeLenis.scrollTo(targetEl, { offset, duration: 1.45 });
+    activeLenis.scrollTo(targetEl, { offset, duration: 1.45, immediate: isMotionPaused() });
   } else {
     const top = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY + offset);
-    window.scrollTo({ top, behavior: 'smooth' });
+    window.scrollTo({ top, behavior: isMotionPaused() ? 'auto' : 'smooth' });
   }
 }
 
-export function scrollToTop(immediate = false): void {
+export function scrollToTop(forceImmediate = false): void {
+  const immediate = forceImmediate || isMotionPaused();
   if (activeLenis) {
     activeLenis.scrollTo(0, { immediate, duration: immediate ? 0 : 1.0 });
   } else {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { oceanAmbience } from '../../audio/oceanAmbience';
+import { isMotionPaused } from '../../lib/motion';
 import { setSmoothScrollLocked } from '../../lib/smoothScroll';
 import { useLabStore } from '../../store/useLabStore';
 import { KaiLogo } from './KaiLogo';
@@ -42,10 +43,7 @@ export function CinematicIntro() {
     if (introPhase === 'done') return;
 
     // Respect reduced motion cleanly
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    if (isMotionPaused()) {
       setSmoothScrollLocked(false);
       skipIntro();
       return;

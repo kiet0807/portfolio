@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ArrowDownRight, FileDown, MapPin, Sparkles } from 'lucide-react';
 import { PORTFOLIO_DATA, type StatHighlight } from '../../data/portfolioData';
 import { audioEngine } from '../../lib/audioEngine';
+import { isMotionPaused, useMotionPaused } from '../../lib/motion';
 import { scrollToSection } from '../../lib/smoothScroll';
 import { createMagneticHandlers, createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
@@ -72,7 +73,7 @@ function TelemetryStatCard({
       return;
     }
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (isMotionPaused()) {
       textEl.textContent = stat.value;
       return;
     }
@@ -175,15 +176,17 @@ const RotatingFocusPhrase = memo(function RotatingFocusPhrase({
   lang: string;
 }) {
   const [phraseIdx, setPhraseIdx] = useState(0);
+  const motionPaused = useMotionPaused();
+
+  useEffect(() => setPhraseIdx(0), [lang]);
 
   useEffect(() => {
-    setPhraseIdx(0);
-    if (phrases.length <= 1) return;
+    if (phrases.length <= 1 || motionPaused) return;
     const id = window.setInterval(() => {
       setPhraseIdx((prev) => (prev + 1) % phrases.length);
     }, 3400);
     return () => window.clearInterval(id);
-  }, [phrases.length, lang]);
+  }, [phrases.length, lang, motionPaused]);
 
   return (
     <span className="focus-phrase-grid min-w-0">
@@ -223,9 +226,7 @@ export function HeroSection() {
     const targets = container.querySelectorAll<HTMLElement>('.hero-stat-enter');
     if (!targets.length) return;
 
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = isMotionPaused();
 
     if (!revealed) {
       gsap.set(targets, {

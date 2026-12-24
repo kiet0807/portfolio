@@ -21,6 +21,7 @@ import {
 import { ARTICLES, articlePath } from '../../content/articles';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
 import { audioEngine } from '../../lib/audioEngine';
+import { setMotionPaused, useMotionPaused } from '../../lib/motion';
 import { navigateTo } from '../../lib/router';
 import { matchesQuery } from '../../lib/search';
 import { scrollToSection, scrollToTop } from '../../lib/smoothScroll';
@@ -102,6 +103,7 @@ export default function CommandPalette({
   const lang = useLabStore((s) => s.lang);
   const theme = useLabStore((s) => s.theme);
   const audioEnabled = useLabStore((s) => s.audioEnabled);
+  const motionPaused = useMotionPaused();
   const audioStatus = useLabStore((s) => s.audioStatus);
   const activePreset = useLabStore((s) => s.labParams.colorPreset);
 
@@ -155,7 +157,8 @@ export default function CommandPalette({
       { id: 'works', num: '04', en: 'Selected Works & Archive', vi: 'Dự án tiêu biểu & Lưu trữ', kw: 'projects works onflow taiga seek miniclass song duyen oms connect' },
       { id: 'studio', num: '05', en: 'Interactive Ocean Lab', vi: 'Phòng Lab Đại Dương 3D', kw: '3d lab optics shader studio' },
       { id: 'career', num: '06', en: 'Career Timeline & Skills', vi: 'Kinh nghiệm & Kỹ năng', kw: 'experience career skills resume' },
-      { id: 'contact', num: '07', en: 'Writing & Contact', vi: 'Bài viết & Liên hệ', kw: 'contact email writing blog' },
+      { id: 'writing', num: '07', en: 'Writing & Endorsements', vi: 'Bài viết & Nhận xét', kw: 'writing blog article notes' },
+      { id: 'contact', num: '08', en: 'Contact', vi: 'Liên hệ', kw: 'contact email cv hire' },
     ];
 
     return [
@@ -208,6 +211,23 @@ export default function CommandPalette({
           },
         })
       ),
+      {
+        id: 'toggle-motion',
+        group: 'spatial',
+        label:
+          lang === 'en'
+            ? motionPaused
+              ? 'Resume Motion'
+              : 'Pause Motion'
+            : motionPaused
+              ? 'Bật lại chuyển động'
+              : 'Tạm dừng chuyển động',
+        hint: motionPaused ? 'OFF' : 'ON',
+        keywords: 'motion animation pause reduce chuyen dong dung',
+        icon: 'optics',
+        keepOpen: true,
+        run: () => setMotionPaused(!motionPaused),
+      },
       {
         id: 'toggle-audio',
         group: 'spatial',
@@ -346,6 +366,7 @@ export default function CommandPalette({
   }, [
     lang,
     theme,
+    motionPaused,
     audioEnabled,
     audioStatus,
     activePreset,

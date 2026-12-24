@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { isMotionPaused } from './motion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,7 +25,7 @@ function buildScrollRevealTimelines(): void {
   }
 
   if (typeof window === 'undefined') return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (isMotionPaused()) return;
 
   lastViewportWidth = window.innerWidth;
   const mm = gsap.matchMedia();

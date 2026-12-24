@@ -4,6 +4,7 @@ import {
   WRITING_SEGMENT,
   type ArticleMeta,
 } from '../content/articles';
+import { pageHead } from './pageHead';
 import type { Language } from '../store/useLabStore';
 
 export type AppRoute =
@@ -85,32 +86,23 @@ export function syncDocumentHeadForRoute(route: AppRoute, activeLang: Language):
   document.documentElement.lang = lang;
   document.documentElement.dataset.lang = lang;
 
-  const name = lang === 'vi' ? 'Kiệt Nguyễn (Kai)' : 'Kiet Nguyen (Kai)';
-  let title =
-    lang === 'en'
-      ? 'Kiet Nguyen (Kai) — Frontend & AI-Native Developer'
-      : 'Kiệt Nguyễn (Kai) — Lập Trình Viên Frontend & AI-Native';
-  let description =
-    lang === 'en'
-      ? 'Kiet Nguyen (Kai) — Frontend & AI-Native Developer with 6+ years of experience in Ho Chi Minh City specializing in E-commerce, Order Management Systems (OMS), and large-scale React & TypeScript architecture.'
-      : 'Kiệt Nguyễn (Kai) — Lập trình viên Frontend & AI-Native với hơn 6 năm kinh nghiệm tại TP. Hồ Chí Minh, chuyên sâu E-commerce, hệ thống OMS và kiến trúc React & TypeScript quy mô lớn.';
-  let canonicalPath = route.kind === 'home' && route.explicitLangPrefix ? `/${lang}` : '/';
-
-  if (route.kind === 'article') {
-    title = `${route.article.title[lang]} · ${name}`;
-    description = route.article.summary[lang];
-    canonicalPath = articlePath(lang, route.slug);
-  } else if (route.kind === 'notFound') {
-    title = lang === 'en' ? `Page not found · ${name}` : `Không tìm thấy trang · ${name}`;
-  }
-
-  document.title = title;
+  const head = pageHead(route.kind === 'article' ? route : { kind: route.kind, lang });
+  document.title = head.title;
 
   const descMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-  if (descMeta) descMeta.content = description;
+  if (descMeta) descMeta.content = head.description;
 
-  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (canonical && route.kind !== 'notFound') {
-    canonical.href = `${SITE_ORIGIN}${canonicalPath}`;
+  if (!head.alternates) return;
+  const canonicalPath =
+    route.kind === 'home' && !route.explicitLangPrefix ? '/' : head.alternates[lang];
+  const hrefs: Record<string, string> = {
+    'link[rel="canonical"]': canonicalPath,
+    'link[hreflang="en"]': head.alternates.en,
+    'link[hreflang="vi"]': head.alternates.vi,
+    'link[hreflang="x-default"]': route.kind === 'home' ? '/' : head.alternates.en,
+  };
+  for (const [selector, path] of Object.entries(hrefs)) {
+    const link = document.querySelector<HTMLLinkElement>(selector);
+    if (link) link.href = `${SITE_ORIGIN}${path}`;
   }
 }

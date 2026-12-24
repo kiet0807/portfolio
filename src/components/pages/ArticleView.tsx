@@ -31,6 +31,7 @@ import { createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore, type Language } from '../../store/useLabStore';
 import { Prose } from '../article/Prose';
 import { KaiLogo } from '../ui/KaiLogo';
+import { MotionToggle } from '../ui/MotionToggle';
 
 interface TocEntry {
   id: string;
@@ -176,13 +177,13 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
               className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] font-semibold text-pearl-steel"
             >
               <a
-                href={`/${lang}#contact`}
+                href={`/${lang}#writing`}
                 data-no-hold="true"
                 onClick={(e) => {
                   if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
                     e.preventDefault();
                     audioEngine.playClickChime(620);
-                    navigateTo(`/${lang}#contact`);
+                    navigateTo(`/${lang}#writing`);
                   }
                 }}
                 className="inline-flex items-center gap-1 whitespace-nowrap text-pearl-body transition-colors hover:text-pearl-cyan"
@@ -235,6 +236,11 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
             >
               {lang.toUpperCase()}
             </button>
+
+            <MotionToggle
+              className="vision-chip flex h-8 w-8 items-center justify-center rounded-full text-pearl-steel hover:border-pearl-cyan/60 hover:text-pearl-cyan"
+              iconClassName="h-3.5 w-3.5"
+            />
 
             <button
               type="button"

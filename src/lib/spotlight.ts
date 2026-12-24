@@ -1,3 +1,4 @@
+import { isMotionPaused } from './motion';
 import type React from 'react';
 import { useLabStore } from '../store/useLabStore';
 
@@ -78,10 +79,7 @@ export function createMagneticHandlers(strengthPx = 9) {
 
   const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'mouse') return;
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    if (isMotionPaused()) {
       return;
     }
     pendingEl = event.currentTarget;

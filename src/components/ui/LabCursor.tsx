@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { useMotionPaused } from '../../lib/motion';
 import { useLabStore } from '../../store/useLabStore';
 
 /**
@@ -12,11 +13,12 @@ export function LabCursor() {
   const labelRef = useRef<HTMLSpanElement>(null);
   const progressArcRef = useRef<SVGCircleElement>(null);
 
+  const motionPaused = useMotionPaused();
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!finePointer.matches || reducedMotion.matches) return;
+    if (!finePointer.matches || motionPaused) return;
 
     let visible = false;
     let x = -120;
@@ -150,7 +152,7 @@ export function LabCursor() {
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('mouseleave', onPointerLeave);
     };
-  }, []);
+  }, [motionPaused]);
 
   return (
     <div
