@@ -15,14 +15,14 @@ export interface OrderedSectionSpec extends SpatialSectionSpec {
 
 /** Desktop preserves the original editorial sequence and choreography rhythm. */
 export const DESKTOP_SECTION_SPECS: readonly SpatialSectionSpec[] = [
-  { id: 'hero', en: 'HERO', vi: 'MỞ ĐẦU' },
-  { id: 'about', en: 'ABOUT', vi: 'HỒ SƠ' },
-  { id: 'ai', en: 'AI FLOW', vi: 'QUY TRÌNH AI' },
-  { id: 'works', en: 'WORKS', vi: 'DỰ ÁN' },
-  { id: 'studio', en: 'OCEAN LAB', vi: 'LAB ĐẠI DƯƠNG' },
-  { id: 'career', en: 'CAREER', vi: 'KINH NGHIỆM' },
-  { id: 'writing', en: 'WRITING', vi: 'BÀI VIẾT' },
-  { id: 'contact', en: 'CONTACT', vi: 'LIÊN HỆ' },
+  { id: 'hero', en: 'Hero', vi: 'Mở đầu' },
+  { id: 'about', en: 'About', vi: 'Hồ sơ' },
+  { id: 'ai', en: 'AI flow', vi: 'Quy trình AI' },
+  { id: 'works', en: 'Works', vi: 'Dự án' },
+  { id: 'studio', en: 'Ocean lab', vi: 'Lab đại dương' },
+  { id: 'career', en: 'Career', vi: 'Kinh nghiệm' },
+  { id: 'writing', en: 'Writing', vi: 'Bài viết' },
+  { id: 'contact', en: 'Contact', vi: 'Liên hệ' },
 ];
 
 /**
@@ -30,14 +30,14 @@ export const DESKTOP_SECTION_SPECS: readonly SpatialSectionSpec[] = [
  * first project arrives well inside the first 3 screens, followed by Career and AI Flow.
  */
 export const COMPACT_SECTION_SPECS: readonly SpatialSectionSpec[] = [
-  { id: 'hero', en: 'HERO', vi: 'MỞ ĐẦU' },
-  { id: 'works', en: 'WORKS', vi: 'DỰ ÁN' },
-  { id: 'career', en: 'CAREER', vi: 'KINH NGHIỆM' },
-  { id: 'ai', en: 'AI FLOW', vi: 'QUY TRÌNH AI' },
-  { id: 'about', en: 'ABOUT', vi: 'HỒ SƠ' },
-  { id: 'studio', en: 'OCEAN LAB', vi: 'LAB ĐẠI DƯƠNG' },
-  { id: 'writing', en: 'WRITING', vi: 'BÀI VIẾT' },
-  { id: 'contact', en: 'CONTACT', vi: 'LIÊN HỆ' },
+  { id: 'hero', en: 'Hero', vi: 'Mở đầu' },
+  { id: 'works', en: 'Works', vi: 'Dự án' },
+  { id: 'career', en: 'Career', vi: 'Kinh nghiệm' },
+  { id: 'ai', en: 'AI flow', vi: 'Quy trình AI' },
+  { id: 'about', en: 'About', vi: 'Hồ sơ' },
+  { id: 'studio', en: 'Ocean lab', vi: 'Lab đại dương' },
+  { id: 'writing', en: 'Writing', vi: 'Bài viết' },
+  { id: 'contact', en: 'Contact', vi: 'Liên hệ' },
 ];
 
 function withIndices(list: readonly SpatialSectionSpec[]): OrderedSectionSpec[] {

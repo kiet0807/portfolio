@@ -35,7 +35,7 @@ export function LabChrome({ inline = false }: LabChromeProps) {
         inline ? 'flex' : 'fixed bottom-5 right-5 z-30 hidden lg:flex'
       } ${visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}
     >
-      <span className="pl-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-pearl-steel">
+      <span className="pl-1 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-pearl-steel">
         {lang === 'en' ? 'Optics' : 'Quang học'}
       </span>
 

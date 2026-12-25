@@ -484,7 +484,7 @@ export default function CommandPalette({
           <button
             type="button"
             onClick={onClose}
-            className="vision-chip rounded-lg px-2 py-0.5 font-mono text-[10px] font-semibold text-pearl-steel hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+            className="vision-chip rounded-lg px-2 py-0.5 font-mono text-xs font-semibold text-pearl-steel hover:border-pearl-cyan/50 hover:text-pearl-cyan"
           >
             ESC
           </button>
@@ -529,7 +529,7 @@ export default function CommandPalette({
                 )}
                 <span className="min-w-0 flex-1 truncate font-medium">{cmd.label}</span>
                 {cmd.hint ? (
-                  <span className="max-w-[40%] shrink-0 truncate font-mono text-[11px] text-pearl-steel">
+                  <span className="max-w-[40%] shrink-0 truncate font-mono text-xs text-pearl-steel">
                     {cmd.hint}
                   </span>
                 ) : null}
@@ -541,7 +541,7 @@ export default function CommandPalette({
               <li
                 key={`hdr-${cmd.group}`}
                 role="presentation"
-                className={`px-3 pb-1.5 pt-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-pearl-cyan/85 ${
+                className={`px-3 pb-1.5 pt-2 text-xs font-semibold text-pearl-cyan/85 ${
                   idx > 0 ? 'mt-2' : ''
                 }`}
               >
@@ -559,13 +559,19 @@ export default function CommandPalette({
         </ul>
 
         {/* Footer Shortcuts Legend */}
-        <div className="vision-divider flex items-center justify-between border-t px-4 py-2.5 font-mono text-[10px] text-pearl-steel">
+        <div className="vision-divider flex items-center justify-between border-t px-4 py-2.5 text-xs text-pearl-steel">
           <div className="flex items-center gap-4">
-            <span>↑↓ {lang === 'en' ? 'navigate' : 'di chuyển'}</span>
-            <span>↵ {lang === 'en' ? 'select' : 'chọn'}</span>
-            <span>ESC {lang === 'en' ? 'close' : 'đóng'}</span>
+            <span>
+              <span className="font-mono">↑↓</span> {lang === 'en' ? 'navigate' : 'di chuyển'}
+            </span>
+            <span>
+              <span className="font-mono">↵</span> {lang === 'en' ? 'select' : 'chọn'}
+            </span>
+            <span>
+              <span className="font-mono">ESC</span> {lang === 'en' ? 'close' : 'đóng'}
+            </span>
           </div>
-          <span className="text-pearl-cyan">⌘K / Ctrl+K</span>
+          <span className="font-mono text-pearl-cyan">⌘K / Ctrl+K</span>
         </div>
       </div>
     </div>

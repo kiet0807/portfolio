@@ -89,7 +89,7 @@ function CodeBlock({
           <span className="h-2 w-2 rounded-full bg-pearl-violet/75" />
           <span className="h-2 w-2 rounded-full bg-pearl-cyan/85" />
           {lang ? (
-            <span className="ml-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-pearl-cyan">
+            <span className="ml-1.5 font-mono text-xs font-semibold text-pearl-cyan">
               {lang}
             </span>
           ) : null}
@@ -98,7 +98,7 @@ function CodeBlock({
           type="button"
           data-no-hold="true"
           onClick={() => void handleCopy()}
-          className="vision-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold text-pearl-steel transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+          className="vision-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-pearl-steel transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan"
         >
           {copied ? <Check className="h-3 w-3 text-pearl-cyan" /> : <Copy className="h-3 w-3" />}
           <span>{copied ? copiedLabel : copyLabel}</span>

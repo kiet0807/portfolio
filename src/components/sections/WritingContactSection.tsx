@@ -15,7 +15,6 @@ import { formatArticleDate } from '../../content/articles';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
 import { audioEngine } from '../../lib/audioEngine';
 import { isInternalRouteHref, navigateTo } from '../../lib/router';
-import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
 import { scrollToTop } from '../../lib/smoothScroll';
 import { createMagneticHandlers, createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
@@ -26,8 +25,6 @@ import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
 export function WritingContactSection() {
   const lang = useLabStore((s) => s.lang);
   const { lab, contact } = PORTFOLIO_DATA[lang];
-  const isCompact = useIsCompactViewport();
-  const writingNum = getSectionIndex('writing', isCompact);
 
   const [copied, setCopied] = useState(false);
 
@@ -68,7 +65,7 @@ export function WritingContactSection() {
             <div>
               <span className="status-pill">
                 <BookOpen className="h-3.5 w-3.5 text-pearl-cyan" />
-                {writingNum} · {lab.writingHeading}
+                {lab.writingHeading}
               </span>
               <div className="mt-3 overflow-hidden py-1 sm:mt-4">
                 <h2
@@ -84,7 +81,7 @@ export function WritingContactSection() {
                 className="mt-3 h-px w-full max-w-md bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent sm:mt-4"
               />
             </div>
-            <span className="font-mono text-xs text-pearl-steel">{lab.writingSourceNote}</span>
+            <span className="text-xs text-pearl-steel">{lab.writingSourceNote}</span>
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:gap-5 lg:grid-cols-3">
@@ -124,19 +121,21 @@ export function WritingContactSection() {
                       className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                     />
                     <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                        <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-semibold">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-medium">
                           {article.tag}
                         </span>
-                        <span className="text-pearl-steel tabular-nums">
-                          {formatArticleDate(article.date, lang)} · {article.readTime}
+                        <span className="font-mono text-pearl-steel tabular-nums">
+                          {formatArticleDate(article.date, lang)}, {article.readTime}
                         </span>
                       </div>
 
                       {article.updated ? (
-                        <p className="mt-2 font-mono text-[10px] font-medium text-pearl-cyan/85">
+                        <p className="mt-2 text-xs font-medium text-pearl-cyan/85">
                           {lang === 'en' ? 'Updated' : 'Cập nhật'}{' '}
-                          {formatArticleDate(article.updated, lang)}
+                          <span className="font-mono tabular-nums">
+                            {formatArticleDate(article.updated, lang)}
+                          </span>
                         </p>
                       ) : null}
 
@@ -153,7 +152,7 @@ export function WritingContactSection() {
                           {article.tags.map((topicTag) => (
                             <span
                               key={topicTag}
-                              className="vision-chip rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium text-pearl-steel"
+                              className="vision-chip rounded-full px-2.5 py-0.5 text-xs font-medium text-pearl-steel"
                             >
                               {topicTag}
                             </span>
@@ -162,7 +161,7 @@ export function WritingContactSection() {
                       ) : null}
                     </div>
 
-                    <div className="vision-divider mt-6 flex items-center justify-between border-t pt-4 font-mono text-xs font-semibold text-pearl-cyan">
+                    <div className="vision-divider mt-6 flex items-center justify-between border-t pt-4 text-sm font-semibold text-pearl-cyan">
                       <span>{lang === 'en' ? 'Read full article' : 'Đọc bài viết'}</span>
                       <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                     </div>
@@ -176,7 +175,7 @@ export function WritingContactSection() {
         {/* Part B: 2 Colleague Endorsements Pull-Quotes */}
         <div className="pointer-events-auto mt-10 lg:mt-16">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <h3 className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+            <h3 className="inline-flex items-center gap-2 font-display text-sm font-bold text-pearl-cyan">
               <MessageSquareQuote className="h-4 w-4 text-pearl-cyan" />
               {lab.testimonialsHeading}
             </h3>
@@ -206,7 +205,7 @@ export function WritingContactSection() {
                     <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-tr from-pearl-indigo to-pearl-cyan" />
                     <div>
                       <p className="font-display text-sm font-bold text-pearl-ink">{item.author}</p>
-                      <p className="font-mono text-[11px] text-pearl-steel">{item.context}</p>
+                      <p className="text-xs text-pearl-steel">{item.context}</p>
                     </div>
                   </footer>
                 </blockquote>
@@ -235,15 +234,7 @@ export function WritingContactSection() {
               aria-hidden="true"
               className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
             />
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <span className="status-pill">{contact.eyebrow}</span>
-            <span className="collab-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[11px] font-semibold">
-              <span className="collab-dot h-2 w-2 animate-pulse-soft rounded-full" />
-              {contact.availabilityBadge}
-            </span>
-          </div>
-
-          <h2 className="display-title mx-auto mt-5 max-w-3xl text-4xl font-bold text-pearl-ink sm:text-6xl">
+          <h2 className="display-title mx-auto max-w-3xl text-4xl font-bold text-pearl-ink sm:text-6xl">
             {contact.heading}
           </h2>
 
@@ -255,10 +246,10 @@ export function WritingContactSection() {
           <div className="mx-auto mt-8 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3">
             {contact.availabilityDetails.map((detail) => (
               <div key={detail.label} className="vision-tile rounded-2xl px-4 py-3.5 text-left">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+                <span className="text-xs font-semibold text-pearl-cyan">
                   {detail.label}
                 </span>
-                <p className="mt-1 text-xs font-semibold leading-snug text-pearl-ink sm:text-sm">
+                <p className="mt-1.5 text-sm font-semibold leading-snug text-pearl-ink">
                   {detail.value}
                 </p>
               </div>
@@ -310,7 +301,7 @@ export function WritingContactSection() {
             >
               <FileDown className="h-4 w-4 text-pearl-cyan" />
               <span>{contact.cvLabel}</span>
-              <span className="font-mono text-[11px] font-normal text-pearl-steel">
+              <span className="text-xs font-normal text-pearl-steel">
                 ({lang === 'en' ? 'EN' : 'VI'})
               </span>
             </a>
@@ -321,7 +312,7 @@ export function WritingContactSection() {
               rel="noreferrer"
               data-no-hold="true"
               onClick={() => audioEngine.playClickChime(659.25)}
-              className="btn-secondary-spatial inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2.5 font-mono text-xs font-semibold sm:py-3.5"
+              className="btn-secondary-spatial inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold sm:py-3.5"
             >
               <FileDown className="h-3.5 w-3.5 text-pearl-cyan" />
               <span>CV ({lang === 'en' ? 'VI' : 'EN'})</span>
@@ -345,10 +336,12 @@ export function WritingContactSection() {
                   <Linkedin className="h-3.5 w-3.5 text-pearl-cyan" />
                 )}
                 <span>{social.label}</span>
-                <span className="hidden font-mono text-[11px] font-normal text-pearl-steel sm:inline">
-                  · {social.handle}
+                <span className="hidden font-mono text-xs font-normal text-pearl-steel sm:inline">
+                  {social.handle}
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-pearl-cyan" />
+                <span className="sr-only">
+                  {lang === 'en' ? ' (opens in new tab)' : ' (mở trong tab mới)'}
+                </span>
               </a>
             ))}
           </div>
@@ -371,7 +364,7 @@ export function WritingContactSection() {
               <KaiLogo className="h-[20px] w-auto" />
             </button>
             <span className="h-3.5 w-px bg-pearl-indigo/25" aria-hidden="true" />
-            <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-semibold text-pearl-ink tabular-nums">
+            <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-semibold text-pearl-ink tabular-nums">
               <Clock className="h-3.5 w-3.5 text-pearl-cyan" />
               <LiveHcmClock /> GMT+7
             </span>
@@ -387,7 +380,7 @@ export function WritingContactSection() {
               audioEngine.playClickChime(783.99);
               scrollToTop();
             }}
-            className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 font-mono text-[11px] font-semibold text-pearl-cyan hover:-translate-y-0.5 hover:border-pearl-cyan hover:bg-pearl-indigo/20"
+            className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-pearl-cyan hover:-translate-y-0.5 hover:border-pearl-cyan hover:bg-pearl-indigo/20"
           >
             <ArrowUp className="h-3.5 w-3.5" />
             <span>{contact.backToTop}</span>

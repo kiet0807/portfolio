@@ -4,7 +4,7 @@ import { PORTFOLIO_DATA } from '../../data/portfolioData';
 import { audioEngine } from '../../lib/audioEngine';
 import { refreshScrollChoreography } from '../../lib/scrollChoreography';
 import { refreshScrollReveals } from '../../lib/scrollReveals';
-import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
+import { useIsCompactViewport } from '../../lib/sections';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
@@ -12,17 +12,17 @@ import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
 function PrincipleMicroVisual({ index }: { index: number }) {
   if (index === 0) {
     return (
-      <div className="vision-tile mt-4 rounded-xl p-3 font-mono text-[11px] text-pearl-body">
-        <div className="flex items-center justify-between text-[10px] text-pearl-cyan">
+      <div className="vision-tile mt-4 rounded-xl p-3 font-mono text-xs text-pearl-body">
+        <div className="flex items-center justify-between text-xs text-pearl-cyan">
           <span className="inline-flex items-center gap-1.5 font-semibold">
             <Code2 className="h-3.5 w-3.5" />
             tsconfig.strict.json
           </span>
-          <span className="card-tag-pill rounded-full px-2 py-0.5 text-[9px] font-bold">
+          <span className="card-tag-pill rounded-full px-2 py-0.5 text-xs font-bold">
             0 JS LEFT
           </span>
         </div>
-        <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10px]">
+        <div className="mt-2 grid grid-cols-3 gap-1.5 text-xs">
           <div className="vision-chip rounded-lg px-2 py-1 text-center font-medium text-pearl-ink">
             OrderDTO
           </div>
@@ -40,7 +40,7 @@ function PrincipleMicroVisual({ index }: { index: number }) {
   if (index === 1) {
     const checks = ['import-boundary', 'query-keys', 'typed-i18n', 'rbac-guard'];
     return (
-      <div className="vision-tile mt-4 rounded-xl p-3 font-mono text-[10px]">
+      <div className="vision-tile mt-4 rounded-xl p-3 font-mono text-xs">
         <div className="flex items-center justify-between text-pearl-indigo">
           <span className="inline-flex items-center gap-1.5 font-semibold">
             <ShieldCheck className="h-3.5 w-3.5 text-pearl-cyan" />
@@ -67,7 +67,7 @@ function PrincipleMicroVisual({ index }: { index: number }) {
     const bars = [58, 82, 74, 94, 88, 96, 79, 92];
     return (
       <div className="vision-tile mt-4 rounded-xl p-3">
-        <div className="flex items-center justify-between font-mono text-[10px]">
+        <div className="flex items-center justify-between font-mono text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-pearl-cyan">
             <FileCheck2 className="h-3.5 w-3.5" />
             VITEST · CO-LOCATED
@@ -88,7 +88,7 @@ function PrincipleMicroVisual({ index }: { index: number }) {
   }
 
   return (
-    <div className="vision-tile mt-4 rounded-xl p-3 font-mono text-[10px]">
+    <div className="vision-tile mt-4 rounded-xl p-3 font-mono text-xs">
       <div className="flex items-center justify-between text-pearl-cyan">
         <span className="inline-flex items-center gap-1.5 font-semibold">
           <Cpu className="h-3.5 w-3.5" />
@@ -117,7 +117,7 @@ export function AboutBentoSection() {
   const leadSpotlight = createSpotlightHandlers(2);
   const cardSpotlight = createSpotlightHandlers(3);
 
-  const sectionNum = getSectionIndex('about', isCompact);
+  const roleLine = `${hero.title.replace(/\s+Developer$/i, '')} & ${hero.badge}`;
   const topPrinciples = about.principles.slice(0, 2);
   const bottomPrinciples = about.principles.slice(2, 4);
   const visibleParagraphs =
@@ -142,9 +142,7 @@ export function AboutBentoSection() {
       <div className="mx-auto w-full max-w-7xl">
         {/* Section Header */}
         <div className="pointer-events-auto max-w-2xl">
-          <span className="status-pill">
-            {sectionNum} · {about.eyebrow}
-          </span>
+          <span className="status-pill">{about.eyebrow}</span>
           <div className="mt-3 overflow-hidden py-1 sm:mt-4">
             <h2
               data-reveal-heading
@@ -158,9 +156,7 @@ export function AboutBentoSection() {
             aria-hidden="true"
             className="mt-3 h-px w-full max-w-md bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent sm:mt-4"
           />
-          <p className="mt-2.5 text-sm text-pearl-body sm:mt-3 sm:text-base">
-            {about.principlesHeading} — {hero.title} · {hero.badge}
-          </p>
+          <p className="mt-2.5 text-sm text-pearl-body sm:mt-3 sm:text-base">{roleLine}</p>
         </div>
 
         {/* 5-Cell Asymmetric VisionOS Bento Grid with Bidirectional ScrollViewportReveal */}
@@ -193,12 +189,11 @@ export function AboutBentoSection() {
                       <h3 className="font-display text-lg font-bold text-pearl-ink sm:text-xl lg:text-2xl">
                         {hero.name}
                       </h3>
-                      <p className="text-xs font-medium text-pearl-cyan sm:text-sm">
-                        {hero.title} · {hero.badge}
-                      </p>
-                      <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-pearl-steel">
+                      <p className="text-xs font-medium text-pearl-cyan sm:text-sm">{roleLine}</p>
+                      <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-xs text-pearl-steel">
                         <MapPin className="h-3 w-3 shrink-0 text-pearl-cyan" />
-                        <span>10.7769° N, 106.7009° E · {hero.location}</span>
+                        <span className="font-mono tabular-nums">10.7769° N, 106.7009° E</span>
+                        <span>{hero.location}</span>
                       </p>
                     </div>
                   </div>
@@ -217,7 +212,7 @@ export function AboutBentoSection() {
                     data-no-hold="true"
                     aria-expanded={bioExpanded}
                     onClick={handleToggleBio}
-                    className="vision-chip mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 font-mono text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan/50"
+                    className="vision-chip mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan/50"
                   >
                     <span>
                       {bioExpanded
@@ -240,17 +235,17 @@ export function AboutBentoSection() {
               {/* Bottom Metadata Bar */}
               <div className="vision-divider mt-5 grid grid-cols-1 gap-2.5 border-t pt-4 sm:mt-8 sm:grid-cols-2 sm:gap-3 sm:pt-5">
                 <div className="vision-tile rounded-2xl px-4 py-3">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pearl-steel">
+                  <span className="text-xs font-medium text-pearl-steel">
                     {about.roleLabel}
                   </span>
                   <p className="mt-0.5 text-sm font-semibold text-pearl-ink">
                     {lang === 'en'
-                      ? 'Onflow Fulfillment · Primary OMS Frontend'
-                      : 'Onflow Fulfillment · Frontend chính hệ thống OMS'}
+                      ? 'Onflow Fulfillment, Primary OMS Frontend'
+                      : 'Onflow Fulfillment, Frontend chính hệ thống OMS'}
                   </p>
                 </div>
                 <div className="vision-tile rounded-2xl px-4 py-3">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pearl-steel">
+                  <span className="text-xs font-medium text-pearl-steel">
                     {about.basedInLabel}
                   </span>
                   <p className="mt-0.5 text-sm font-semibold text-pearl-ink">{hero.location}</p>
@@ -273,15 +268,7 @@ export function AboutBentoSection() {
                     className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                   />
                   <div>
-                    <div className="flex items-center justify-between">
-                      <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold">
-                        {principle.index}
-                      </span>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-pearl-steel">
-                        {about.principlesHeading}
-                      </span>
-                    </div>
-                    <h3 className="mt-2.5 font-display text-lg font-bold text-pearl-ink lg:mt-3 lg:text-xl">
+                    <h3 className="font-display text-lg font-bold text-pearl-ink lg:text-xl">
                       {principle.title}
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-pearl-body lg:mt-2">
@@ -317,15 +304,7 @@ export function AboutBentoSection() {
                     className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                   />
                   <div>
-                    <div className="flex items-center justify-between">
-                      <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold">
-                        {principle.index}
-                      </span>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-pearl-steel">
-                        {about.principlesHeading}
-                      </span>
-                    </div>
-                    <h3 className="mt-2.5 font-display text-lg font-bold text-pearl-ink lg:mt-3 lg:text-xl">
+                    <h3 className="font-display text-lg font-bold text-pearl-ink lg:text-xl">
                       {principle.title}
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-pearl-body lg:mt-2">

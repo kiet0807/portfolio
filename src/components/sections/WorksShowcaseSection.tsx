@@ -21,7 +21,7 @@ import { audioEngine } from '../../lib/audioEngine';
 import { isInternalRouteHref, navigateTo } from '../../lib/router';
 import { refreshScrollChoreography } from '../../lib/scrollChoreography';
 import { refreshScrollReveals } from '../../lib/scrollReveals';
-import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
+import { useIsCompactViewport } from '../../lib/sections';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import {
   CRYSTAL_PRESETS,
@@ -93,12 +93,12 @@ function ProjectVisualPreview({
           <span className="h-2.5 w-2.5 rounded-full bg-pearl-violet/80" />
           <span className="h-2.5 w-2.5 rounded-full bg-pearl-cyan/90" />
         </div>
-        <span className="min-w-0 truncate font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-cyan">
+        <span className="min-w-0 truncate text-xs font-medium text-pearl-steel">
           {project.previewTag}
         </span>
         {!hasPicture ? (
-          <span className="hidden shrink-0 rounded-full border border-pearl-cyan/25 bg-pearl-indigo/15 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-pearl-steel sm:inline-flex">
-            {lang === 'en' ? '16:10 · Screen slot' : '16:10 · Khung ảnh thật'}
+          <span className="hidden shrink-0 rounded-full border border-pearl-cyan/25 bg-pearl-indigo/15 px-2.5 py-0.5 text-xs font-medium text-pearl-steel sm:inline-flex">
+            {lang === 'en' ? '16:10, screen slot' : '16:10, khung ảnh thật'}
           </span>
         ) : null}
       </div>
@@ -169,7 +169,7 @@ function ProjectVisualPreview({
                 {shot.sceneLabel}
               </p>
 
-              <span className="vision-chip mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.06em] text-pearl-cyan sm:text-[11px]">
+              <span className="vision-chip mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-pearl-cyan">
                 <span
                   aria-hidden="true"
                   className="h-1.5 w-1.5 rounded-full"
@@ -177,8 +177,8 @@ function ProjectVisualPreview({
                 />
                 <span>
                   {lang === 'en'
-                    ? 'Real product screenshot · coming soon'
-                    : 'Ảnh sản phẩm thực tế · đang cập nhật'}
+                    ? 'Real product screenshot, coming soon'
+                    : 'Ảnh sản phẩm thực tế, đang cập nhật'}
                 </span>
               </span>
             </div>
@@ -188,7 +188,7 @@ function ProjectVisualPreview({
 
       {/* The caption describes the real screenshot, so it only comes with it */}
       {shotSrc ? (
-        <figcaption className="vision-divider flex items-center justify-between gap-3 border-t px-3.5 py-2 text-[11.5px] leading-snug text-pearl-steel sm:text-xs">
+        <figcaption className="vision-divider flex items-center justify-between gap-3 border-t px-3.5 py-2 text-xs leading-snug text-pearl-steel">
           <span className="min-w-0">{shot.caption}</span>
         </figcaption>
       ) : null}
@@ -264,13 +264,13 @@ function FeaturedProjectCard({
           <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-xs font-bold">
             {project.index}
           </span>
-          <span className="card-tag-pill rounded-full px-3 py-0.5 font-mono text-[11px] font-semibold">
+          <span className="card-tag-pill rounded-full px-3 py-0.5 text-xs font-medium">
             {project.category}
           </span>
           <span className="font-mono text-xs text-pearl-steel">{project.year}</span>
         </div>
 
-        <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold text-pearl-steel">
+        <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-pearl-steel">
           <span className={`h-2.5 w-2.5 rounded-full ${crystalCfg.swatchClass}`} />
           {crystal.shortLabel}
         </span>
@@ -303,7 +303,7 @@ function FeaturedProjectCard({
             <div className="metric-accent shrink-0 font-display text-base font-bold leading-tight tabular-nums sm:text-xl xl:text-2xl">
               {metric.value}
             </div>
-            <p className="min-w-0 text-right text-[11.5px] leading-snug text-pearl-steel sm:mt-0.5 sm:text-left sm:text-xs">
+            <p className="min-w-0 text-right text-xs leading-snug text-pearl-steel sm:mt-0.5 sm:text-left">
               {metric.label}
             </p>
           </div>
@@ -314,7 +314,7 @@ function FeaturedProjectCard({
         {project.stack.map((tech) => (
           <span
             key={tech}
-            className="card-tag-pill rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold sm:px-3"
+            className="card-tag-pill rounded-full px-2.5 py-1 text-xs font-medium sm:px-3"
           >
             {tech}
           </span>
@@ -350,14 +350,20 @@ function FeaturedProjectCard({
               >
                 <LinkIcon kind={link.kind} />
                 <span>{link.label}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-pearl-cyan" />
+                {internal ? (
+                  <ArrowUpRight className="h-3.5 w-3.5 text-pearl-cyan" />
+                ) : (
+                  <span className="sr-only">
+                    {lang === 'en' ? ' (opens in new tab)' : ' (mở trong tab mới)'}
+                  </span>
+                )}
               </a>
             );
           })}
         </div>
 
         {project.visibilityNote && (
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-pearl-steel">
+          <span className="inline-flex items-center gap-1.5 text-xs text-pearl-steel">
             <Lock className="h-3.5 w-3.5 text-pearl-indigo" />
             {project.visibilityNote}
           </span>
@@ -411,7 +417,7 @@ function ArchiveAccordionRow({
             {item.stack.slice(0, 3).map((tech) => (
               <span
                 key={tech}
-                className="vision-chip rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium text-pearl-steel"
+                className="vision-chip rounded-full px-2.5 py-0.5 text-xs font-medium text-pearl-steel"
               >
                 {tech}
               </span>
@@ -444,7 +450,7 @@ function ArchiveAccordionRow({
                 {item.stack.map((tech) => (
                   <span
                     key={tech}
-                    className="vision-chip rounded-full px-2.5 py-1 font-mono text-[11px] font-medium text-pearl-ink"
+                    className="vision-chip rounded-full px-2.5 py-1 text-xs font-medium text-pearl-ink"
                   >
                     {tech}
                   </span>
@@ -461,7 +467,9 @@ function ArchiveAccordionRow({
                   className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan hover:bg-pearl-indigo/20 lg:min-h-0 lg:py-1.5"
                 >
                   <span>{lang === 'en' ? 'Visit project' : 'Xem dự án'}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <span className="sr-only">
+                    {lang === 'en' ? ' (opens in new tab)' : ' (mở trong tab mới)'}
+                  </span>
                 </a>
               )}
             </div>
@@ -475,14 +483,24 @@ function ArchiveAccordionRow({
 export function WorksShowcaseSection() {
   const lang = useLabStore((s) => s.lang);
   const theme = useLabStore((s) => s.theme);
+  const activeSection = useLabStore((s) => s.activeSection);
   const works = PORTFOLIO_DATA[lang].works;
   const isCompact = useIsCompactViewport();
-  const sectionNum = getSectionIndex('works', isCompact);
 
   const [focusedIdx, setFocusedIdx] = useState(0);
   const [filter, setFilter] = useState<ArchiveFilter>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [showAllArchiveCompact, setShowAllArchiveCompact] = useState(false);
+
+  // Keep the sticky index anchored at 01 / 06 (Seek to Know) whenever the visitor is above Selected Works
+  useEffect(() => {
+    if (
+      activeSection === 'hero' ||
+      (!isCompact && (activeSection === 'about' || activeSection === 'ai'))
+    ) {
+      setFocusedIdx(0);
+    }
+  }, [activeSection, isCompact]);
 
   const filteredArchive = useMemo(() => {
     if (filter === 'all') return works.archive;
@@ -551,7 +569,7 @@ export function WorksShowcaseSection() {
           <div className="pointer-events-auto lg:sticky lg:top-20 lg:col-span-4">
             <span className="status-pill">
               <Layers className="h-3.5 w-3.5 text-pearl-cyan" />
-              {sectionNum} · {works.eyebrow}
+              {works.eyebrow}
             </span>
 
             <div className="mt-3 overflow-hidden py-1 sm:mt-4">
@@ -600,7 +618,7 @@ export function WorksShowcaseSection() {
                     }`}
                   >
                     <span className={`h-2 w-2 rounded-full ${preset.swatchClass}`} />
-                    <span className="font-mono text-[10px] opacity-75">{proj.index}</span>
+                    <span className="font-mono text-xs opacity-75">{proj.index}</span>
                     <span className="whitespace-nowrap">{proj.name}</span>
                   </button>
                 );
@@ -610,7 +628,7 @@ export function WorksShowcaseSection() {
             {/* Desktop Full Vertical Sticky Index Card (>= 1024px) */}
             <div data-no-hold="true" className="vision-glass mt-7 hidden rounded-[24px] p-5 lg:block">
               <div className="vision-divider flex items-center justify-between border-b pb-3.5">
-                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+                <span className="text-xs font-semibold text-pearl-cyan">
                   {works.featuredLabel}
                 </span>
                 <span className="font-mono text-xs font-bold text-pearl-ink tabular-nums">
@@ -640,7 +658,7 @@ export function WorksShowcaseSection() {
                       }`}
                     >
                       <span className="flex items-center gap-2.5 text-sm font-semibold">
-                        <span className="font-mono text-[11px] opacity-70">{proj.index}</span>
+                        <span className="font-mono text-xs opacity-70">{proj.index}</span>
                         <span>{proj.name}</span>
                       </span>
                       <span className={`h-2.5 w-2.5 rounded-full ${preset.swatchClass}`} />
@@ -649,7 +667,7 @@ export function WorksShowcaseSection() {
                 })}
               </div>
 
-              <div className="vision-tile mt-4 flex items-center justify-between rounded-xl px-3.5 py-2.5 font-mono text-[10px]">
+              <div className="vision-tile mt-4 flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-pearl-cyan">
                   <Sparkles className="h-3 w-3 text-pearl-cyan" />
                   {works.hoverPrompt}
@@ -680,9 +698,9 @@ export function WorksShowcaseSection() {
           <ScrollViewportReveal direction="center">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div>
-                <span className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+                <h3 className="font-display text-lg font-bold text-pearl-ink sm:text-xl">
                   {works.archiveLabel}
-                </span>
+                </h3>
                 <p className="mt-1.5 text-sm text-pearl-body sm:text-base">{works.archiveSubtitle}</p>
               </div>
 
@@ -700,7 +718,7 @@ export function WorksShowcaseSection() {
                       aria-pressed={active}
                       data-no-hold="true"
                       onClick={() => handleFilterChange(opt.id)}
-                      className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 font-mono text-xs font-semibold transition-colors lg:min-h-0 ${
+                      className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors lg:min-h-0 ${
                         active
                           ? 'accent-pill-active'
                           : 'vision-chip text-pearl-body hover:border-pearl-cyan/45 hover:text-pearl-cyan'
@@ -738,7 +756,7 @@ export function WorksShowcaseSection() {
                 data-no-hold="true"
                 aria-expanded={showAllArchiveCompact}
                 onClick={handleToggleShowAllArchive}
-                className="vision-chip inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan/50"
+                className="vision-chip inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan/50"
               >
                 <span>
                   {showAllArchiveCompact

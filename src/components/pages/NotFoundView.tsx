@@ -36,7 +36,7 @@ export function NotFoundView({ lang }: { lang: Language }) {
           type="button"
           onClick={handleToggleLang}
           aria-label={lang === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
-          className="vision-glass flex h-9 w-9 items-center justify-center rounded-full font-mono text-[10px] font-bold text-pearl-ink"
+          className="vision-glass flex h-9 w-9 items-center justify-center rounded-full font-mono text-xs font-bold text-pearl-ink"
         >
           {lang.toUpperCase()}
         </button>
@@ -53,7 +53,8 @@ export function NotFoundView({ lang }: { lang: Language }) {
         <div className="mt-6 flex justify-center">
           <span className="status-pill">
             <Compass className="h-3.5 w-3.5 text-pearl-cyan" />
-            404 · {lang === 'en' ? 'DEEP SEA DRIFT' : 'KHÔNG TÌM THẤY TRANG'}
+            <span className="font-mono">404</span>
+            <span>{lang === 'en' ? 'Deep sea drift' : 'Không tìm thấy trang'}</span>
           </span>
         </div>
 
@@ -95,7 +96,7 @@ export function NotFoundView({ lang }: { lang: Language }) {
         </div>
 
         <div className="vision-divider mt-9 border-t pt-6 text-left">
-          <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-pearl-cyan">
             <BookOpen className="h-3.5 w-3.5" />
             {lang === 'en' ? 'Or jump into an engineering note' : 'Hoặc đọc bài viết kỹ thuật'}
           </p>
@@ -114,7 +115,7 @@ export function NotFoundView({ lang }: { lang: Language }) {
                 className="vision-tile flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-pearl-ink transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan"
               >
                 <span className="truncate">{item.title[lang]}</span>
-                <span className="shrink-0 font-mono text-[11px] text-pearl-steel">
+                <span className="shrink-0 font-mono text-xs text-pearl-steel tabular-nums">
                   {item.minutes[lang]}m
                 </span>
               </a>

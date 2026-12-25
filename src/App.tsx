@@ -390,7 +390,7 @@ export function App() {
   const isHome = route.kind === 'home';
 
   return (
-    <div className="relative min-h-[100svh] w-full text-pearl-ink">
+    <div className="relative min-h-[100svh] w-full overflow-x-clip text-pearl-ink">
       {/* 3-Phase Cinematic Spatial Intro (home route only) */}
       {isHome ? <CinematicIntro /> : null}
 

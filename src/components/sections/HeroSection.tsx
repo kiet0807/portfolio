@@ -144,11 +144,12 @@ function TelemetryStatCard({
           aria-hidden="true"
           className="card-hover-glaze card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         />
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pearl-steel">
-            0{index + 1}
-          </span>
-          <span className="card-tag-pill max-w-full truncate rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold sm:px-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={`card-tag-pill max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-medium ${
+              /\d/.test(stat.context) ? 'font-mono tabular-nums' : ''
+            }`}
+          >
             {stat.context}
           </span>
         </div>
@@ -160,7 +161,7 @@ function TelemetryStatCard({
           {stat.value}
         </div>
 
-        <p className="mt-1 text-[11.5px] leading-snug text-pearl-body sm:mt-1.5 sm:text-[13px] sm:leading-relaxed">
+        <p className="mt-1 text-xs leading-snug text-pearl-body sm:mt-1.5 sm:text-[13px] sm:leading-relaxed">
           {stat.label}
         </p>
       </div>
@@ -196,7 +197,7 @@ const RotatingFocusPhrase = memo(function RotatingFocusPhrase({
           <span
             key={`${lang}-${idx}`}
             aria-hidden={!isActive}
-            className={`focus-phrase-cell focus-phrase-accent text-[12.5px] font-medium leading-snug sm:text-sm ${
+            className={`focus-phrase-cell focus-phrase-accent text-[13px] font-medium leading-snug sm:text-sm ${
               isActive ? 'is-active' : 'is-inactive'
             }`}
           >
@@ -291,13 +292,13 @@ export function HeroSection() {
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0'
             }`}
           >
-            <span className="status-pill max-w-full text-[10px] sm:text-[11px]">
+            <span className="status-pill max-w-full text-xs">
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span>
-                {data.title} · {data.badge}
+                {data.title.replace(/\s+Developer$/i, '')} &amp; {data.badge}
               </span>
             </span>
-            <span className="collab-pill inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold">
+            <span className="collab-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium">
               <span className="collab-dot h-2 w-2 animate-pulse-soft rounded-full" />
               {data.availability}
             </span>
@@ -311,7 +312,7 @@ export function HeroSection() {
             }`}
           >
             <span>{data.greeting}</span>
-            <span className="text-pearl-indigo/60">·</span>
+            <span className="h-3 w-px bg-pearl-indigo/25" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 text-pearl-cyan" />
               {data.location}
@@ -350,7 +351,7 @@ export function HeroSection() {
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
             }`}
           >
-            <span className="focus-label-accent shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
+            <span className="focus-label-accent shrink-0 text-xs font-semibold">
               {data.focusLabel}
             </span>
             <span className="hidden h-3.5 w-px shrink-0 bg-pearl-indigo/25 sm:inline-block" />
@@ -423,7 +424,7 @@ export function HeroSection() {
           {/* Interactive 3D Liquid Glass & Shockwave Hint */}
           <p
             style={{ transitionDelay: '410ms' }}
-            className={`hero-mask-reveal mt-4 flex items-center gap-2 font-mono text-[11px] tracking-[0.04em] text-pearl-steel sm:mt-6 ${
+            className={`hero-mask-reveal mt-4 flex items-center gap-2 text-xs text-pearl-steel sm:mt-6 ${
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
             }`}
           >

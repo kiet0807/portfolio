@@ -384,15 +384,15 @@ export default function KaiAssistantPanel({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="font-display text-sm font-bold text-pearl-ink">Kai</p>
-            <span className="vision-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-pearl-cyan">
+            <span className="vision-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-pearl-cyan">
               <Sparkles className="h-2.5 w-2.5" />
-              {ai ? 'GEMINI AI' : lang === 'en' ? 'GUIDE' : 'TRỢ LÝ'}
+              {ai ? 'Gemini AI' : lang === 'en' ? 'Guide' : 'Trợ lý'}
             </span>
-            <span className="hidden rounded-md bg-pearl-indigo/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-pearl-steel sm:inline">
+            <span className="hidden rounded-md bg-pearl-indigo/15 px-1.5 py-0.5 font-mono text-xs font-medium text-pearl-steel sm:inline">
               #{activeSection}
             </span>
           </div>
-          <p className="mt-0.5 truncate text-[11px] text-pearl-steel">
+          <p className="mt-0.5 truncate text-xs text-pearl-steel">
             {lang === 'en' ? "Kiet's spatial portfolio assistant" : 'Trợ lý hồ sơ của Kiệt Nguyễn'}
           </p>
         </div>
@@ -439,7 +439,7 @@ export default function KaiAssistantPanel({
                   type="button"
                   data-no-hold="true"
                   onClick={() => handleJump(entry.section!)}
-                  className="mt-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-pearl-cyan transition-colors hover:underline"
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-pearl-cyan transition-colors hover:underline"
                 >
                   <span>{lang === 'en' ? 'Take me there' : 'Đưa tôi tới đó'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -536,7 +536,7 @@ export default function KaiAssistantPanel({
           </form>
         ) : null}
 
-        <p className="mt-2.5 text-[11px] leading-snug text-pearl-steel">
+        <p className="mt-2.5 text-xs leading-snug text-pearl-steel">
           {ai
             ? lang === 'en'
               ? 'Typed questions are answered by Google Gemini using this portfolio. Avoid sharing private info.'

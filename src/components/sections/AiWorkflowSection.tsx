@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CheckCircle2, Cpu, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
-import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
@@ -13,8 +12,6 @@ gsap.registerPlugin(ScrollTrigger);
 export function AiWorkflowSection() {
   const lang = useLabStore((s) => s.lang);
   const ai = PORTFOLIO_DATA[lang].about.aiWorkflow;
-  const isCompact = useIsCompactViewport();
-  const sectionNum = getSectionIndex('ai', isCompact);
 
   const sectionRef = useRef<HTMLElement>(null);
   const tracePathRef = useRef<SVGPathElement>(null);
@@ -67,7 +64,7 @@ export function AiWorkflowSection() {
         <div className="pointer-events-auto max-w-3xl">
           <span className="status-pill">
             <Workflow className="h-3.5 w-3.5 text-pearl-cyan" />
-            {sectionNum} · {ai.eyebrow}
+            {ai.eyebrow}
           </span>
           <div className="mt-3 overflow-hidden py-1 sm:mt-4">
             <h2
@@ -107,7 +104,7 @@ export function AiWorkflowSection() {
                 <div className="metric-accent break-words font-display text-base font-bold leading-tight tracking-[-0.03em] tabular-nums sm:text-3xl lg:text-5xl">
                   {m.value}
                 </div>
-                <p className="mt-1 text-[11px] font-medium leading-snug text-pearl-body sm:mt-2 sm:text-sm">
+                <p className="mt-1 text-xs font-medium leading-snug text-pearl-body sm:mt-2 sm:text-sm">
                   {m.label}
                 </p>
               </div>
@@ -255,7 +252,7 @@ export function AiWorkflowSection() {
               />
               <div className="flex items-center gap-2">
                 <Cpu className="h-4 w-4 text-pearl-cyan" />
-                <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+                <h3 className="font-display text-sm font-bold text-pearl-cyan">
                   {ai.toolkitLabel}
                 </h3>
               </div>
@@ -264,7 +261,7 @@ export function AiWorkflowSection() {
                 {ai.toolkit.map((tool) => (
                   <span
                     key={tool}
-                    className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan sm:px-3.5 sm:py-2 sm:text-xs"
+                    className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan sm:px-3.5 sm:py-2"
                   >
                     <Sparkles className="h-3 w-3 text-pearl-cyan" />
                     {tool}
@@ -277,7 +274,7 @@ export function AiWorkflowSection() {
           <div className="lg:col-span-7">
             <div className="mb-2.5 flex items-center gap-2 px-1 sm:mb-3">
               <ShieldCheck className="h-4 w-4 text-pearl-cyan" />
-              <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+              <h3 className="font-display text-sm font-bold text-pearl-cyan">
                 {ai.guardrailsLabel}
               </h3>
             </div>

@@ -272,7 +272,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
       location: 'Ho Chi Minh City, Vietnam',
       availability: 'Open to collaboration',
       tagline: 'I build the web apps that keep e-commerce orders moving.',
-      focusLabel: 'CURRENT FOCUS',
+      focusLabel: 'Current focus',
       focusPhrases: [
         'AI-assisted development with guardrails',
         'multi-agent AI workflow',
@@ -313,7 +313,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
     },
     about: {
       index: '02',
-      eyebrow: 'PROFILE & ARCHITECTURE',
+      eyebrow: 'Profile & architecture',
       heading: 'About & Experience',
       roleLabel: 'Role',
       basedInLabel: 'Based in',
@@ -324,7 +324,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
         "I like codebases that explain themselves: typed data layers, rules enforced by lint instead of by memory, and documentation that both people and coding agents can follow. That is what lets me work AI-first: most of the code I ship starts with an AI coding agent, and I plan, review and own all of it. When a feature needs it, I'm comfortable on the backend too, with NestJS, Strapi and SQL.",
       ],
       aiWorkflow: {
-        eyebrow: 'HOW I WORK WITH AI',
+        eyebrow: 'How I work with AI',
         heading: 'AI-assisted development, with guardrails',
         intro:
           'I no longer work with one AI agent but with a small team of them. One plans and reviews, others write code and test it in parallel, and UI goes to an agent built for design. What makes it safe to ship is everything around them: a written brief, rules they cannot skip, and me reading every change.',
@@ -411,7 +411,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
             'One accurate guide per repository, so a new teammate and an AI agent follow the same rules.',
         },
       ],
-      experienceEyebrow: 'CAREER TIMELINE',
+      experienceEyebrow: 'Career timeline',
       experienceHeading: 'Experience',
       experience: [
         {
@@ -488,7 +488,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           stack: ['Next.js', 'TypeScript', 'Theme UI', 'Strapi', 'MongoDB'],
         },
       ],
-      credentialsHeading: 'Education & Recognition',
+      credentialsHeading: 'Education & recognition',
       credentials: [
         {
           period: '2015 – 2020',
@@ -509,14 +509,14 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
     },
     works: {
       index: '03',
-      eyebrow: 'LIVE PRODUCTS & PRODUCTION SYSTEMS',
+      eyebrow: 'Live products & production systems',
       heading: 'Selected Works',
       subtitle:
         'Products I build and run myself, the company platforms I work on every day, and open-source AI tooling. Hover any featured project to shift the 3D refraction spectrum.',
-      featuredLabel: 'Featured Case Studies',
-      archiveLabel: 'More Work & Archive',
+      featuredLabel: 'Featured case studies',
+      archiveLabel: 'More work & archive',
       archiveSubtitle: 'Smaller live tools, enterprise platforms, internal tools and 3D experiments.',
-      hoverPrompt: 'HOVER TO REFRACT',
+      hoverPrompt: 'Hover to refract',
       roleLabel: 'Role',
       featured: [
         {
@@ -547,7 +547,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'prism',
           accentHex: '#F5B544',
-          previewTag: '3D GAME · EN · 中文 · VI · LEADERBOARD',
+          previewTag: '3D game, EN / 中文 / VI, leaderboard',
         },
         {
           id: 'onflow-oms',
@@ -585,7 +585,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'cyan',
           accentHex: '#38BDF8',
-          previewTag: 'FEATURE MODULES · STRICT TS · REDESIGN',
+          previewTag: 'Feature modules, strict TypeScript, redesign',
         },
         {
           id: 'song-duyen',
@@ -615,7 +615,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'coral',
           accentHex: '#FB7185',
-          previewTag: '3D INVITATIONS · STUDIO · EDGE',
+          previewTag: '3D invitations, studio, edge',
         },
         {
           id: 'onflow-connect',
@@ -653,7 +653,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'lavender',
           accentHex: '#A78BFA',
-          previewTag: 'FROM EMPTY REPO · FEATURE FLAGS',
+          previewTag: 'From empty repo, feature flags',
         },
         {
           id: 'miniclass',
@@ -683,7 +683,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'cyan',
           accentHex: '#34D399',
-          previewTag: 'LMS · PHOTO HOMEWORK · GRADEBOOK',
+          previewTag: 'LMS, photo homework, gradebook',
         },
         {
           id: 'taiga-mcp',
@@ -721,7 +721,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'lavender',
           accentHex: '#8B6CFF',
-          previewTag: 'MCP · OAUTH 2.1 · OPEN SOURCE',
+          previewTag: 'MCP, OAuth 2.1, open source',
         },
       ],
       archive: [
@@ -825,7 +825,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
       heading: 'Skills, Writing & Shader Lab',
       subtitle:
         'Six years of production React & TypeScript craft paired with AI agent engineering — plus live optical controls driving the glass sculpture behind this page.',
-      skillsHeading: 'Technical Matrix',
+      skillsHeading: 'Technical matrix',
       exploringLabel: 'Currently exploring',
       categories: [
         {
@@ -958,8 +958,8 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
         dispersion: 'Chromatic Aberration',
         distortion: 'Fluid Distortion',
         roughness: 'Surface Roughness',
-        presets: 'Refraction Spectrum',
-        reset: 'Reset Defaults',
+        presets: 'Refraction spectrum',
+        reset: 'Reset defaults',
       },
     },
     contact: {
@@ -1027,7 +1027,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
       availability: 'Sẵn sàng hợp tác',
       tagline:
         'Tôi xây dựng những ứng dụng web giữ cho dòng đơn hàng thương mại điện tử luôn thông suốt.',
-      focusLabel: 'TRỌNG TÂM HIỆN TẠI',
+      focusLabel: 'Trọng tâm hiện tại',
       focusPhrases: [
         'phát triển cùng AI có kiểm soát',
         'quy trình nhiều AI agent',
@@ -1068,7 +1068,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
     },
     about: {
       index: '02',
-      eyebrow: 'HỒ SƠ & KIẾN TRÚC',
+      eyebrow: 'Hồ sơ & kiến trúc',
       heading: 'Giới thiệu & Kinh nghiệm',
       roleLabel: 'Vai trò',
       basedInLabel: 'Địa điểm',
@@ -1079,7 +1079,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
         'Tôi thích những codebase tự giải thích được chính nó: data layer có type, quy tắc do lint kiểm tra thay vì dựa vào trí nhớ, và tài liệu mà cả con người lẫn AI coding agent đều làm theo được. Đó cũng là nền để tôi làm việc theo hướng AI-first: phần lớn code tôi đưa lên production bắt đầu từ AI coding agent, còn tôi lên kế hoạch, review và chịu trách nhiệm cho toàn bộ. Khi tính năng cần, tôi cũng làm được backend với NestJS, Strapi và SQL.',
       ],
       aiWorkflow: {
-        eyebrow: 'CÁCH TÔI LÀM VIỆC VỚI AI',
+        eyebrow: 'Cách tôi làm việc với AI',
         heading: 'Phát triển cùng AI, có kiểm soát',
         intro:
           'Giờ tôi không làm với một AI agent nữa mà với cả một nhóm nhỏ. Một agent lo lên kế hoạch và review, vài agent khác viết code và test song song, còn phần UI giao cho agent chuyên thiết kế. Điều giúp nó đủ an toàn để đưa lên production là mọi thứ xung quanh: brief viết rõ ràng, quy tắc agent không thể bỏ qua, và chính tôi đọc từng thay đổi.',
@@ -1166,7 +1166,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
             'Mỗi repository có một bản hướng dẫn chính xác, để đồng nghiệp mới và AI agent cùng làm theo một bộ quy tắc.',
         },
       ],
-      experienceEyebrow: 'HÀNH TRÌNH NGHỀ NGHIỆP',
+      experienceEyebrow: 'Hành trình nghề nghiệp',
       experienceHeading: 'Kinh nghiệm làm việc',
       experience: [
         {
@@ -1243,7 +1243,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           stack: ['Next.js', 'TypeScript', 'Theme UI', 'Strapi', 'MongoDB'],
         },
       ],
-      credentialsHeading: 'Học vấn & Ghi nhận',
+      credentialsHeading: 'Học vấn & ghi nhận',
       credentials: [
         {
           period: '2015 – 2020',
@@ -1264,14 +1264,14 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
     },
     works: {
       index: '03',
-      eyebrow: 'SẢN PHẨM ĐANG CHẠY & HỆ THỐNG PRODUCTION',
+      eyebrow: 'Sản phẩm đang chạy & hệ thống production',
       heading: 'Dự án tiêu biểu',
       subtitle:
         'Những sản phẩm tôi tự làm và tự vận hành, các nền tảng công ty tôi làm mỗi ngày, cùng công cụ AI mã nguồn mở. Di chuột qua từng dự án để đổi phổ khúc xạ 3D.',
       featuredLabel: 'Dự án trọng điểm',
       archiveLabel: 'Dự án khác',
       archiveSubtitle: 'Công cụ nhỏ đang chạy, hệ thống doanh nghiệp, công cụ nội bộ và thử nghiệm 3D.',
-      hoverPrompt: 'DI CHUỘT ĐỂ KHÚC XẠ',
+      hoverPrompt: 'Di chuột để khúc xạ',
       roleLabel: 'Vai trò',
       featured: [
         {
@@ -1302,7 +1302,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'prism',
           accentHex: '#F5B544',
-          previewTag: 'GAME 3D · EN · 中文 · VI · BẢNG XẾP HẠNG',
+          previewTag: 'Game 3D, EN / 中文 / VI, bảng xếp hạng',
         },
         {
           id: 'onflow-oms',
@@ -1340,7 +1340,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'cyan',
           accentHex: '#38BDF8',
-          previewTag: 'MODULE FEATURE-BASED · TS STRICT · UI MỚI',
+          previewTag: 'Module feature-based, TypeScript strict, giao diện mới',
         },
         {
           id: 'song-duyen',
@@ -1370,7 +1370,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'coral',
           accentHex: '#FB7185',
-          previewTag: 'THIỆP 3D · STUDIO · EDGE',
+          previewTag: 'Thiệp 3D, studio, edge',
         },
         {
           id: 'onflow-connect',
@@ -1408,7 +1408,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'lavender',
           accentHex: '#A78BFA',
-          previewTag: 'TỪ REPO TRỐNG · FEATURE FLAG',
+          previewTag: 'Từ repo trống, feature flag',
         },
         {
           id: 'miniclass',
@@ -1438,7 +1438,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'cyan',
           accentHex: '#34D399',
-          previewTag: 'LMS · NỘP BÀI BẰNG ẢNH · SỔ ĐIỂM',
+          previewTag: 'LMS, nộp bài bằng ảnh, sổ điểm',
         },
         {
           id: 'taiga-mcp',
@@ -1476,7 +1476,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           },
           colorPreset: 'lavender',
           accentHex: '#8B6CFF',
-          previewTag: 'MCP · OAUTH 2.1 · MÃ NGUỒN MỞ',
+          previewTag: 'MCP, OAuth 2.1, mã nguồn mở',
         },
       ],
       archive: [

@@ -161,15 +161,15 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
 
   const audioStatusLabel = !audioEnabled
     ? lang === 'en'
-      ? 'MUTED'
-      : 'ĐÃ TẮT'
+      ? 'Muted'
+      : 'Đã tắt'
     : audioStatus === 'awaiting-gesture'
       ? lang === 'en'
-        ? 'READY · TAP'
-        : 'CHẠM ĐỂ PHÁT'
+        ? 'Ready to play'
+        : 'Chạm để phát'
       : lang === 'en'
-        ? 'OCEAN ON'
-        : 'ĐANG PHÁT';
+        ? 'Ocean on'
+        : 'Đang phát';
 
   const handleReplayIntro = () => {
     audioEngine.playClickChime(880);
@@ -194,10 +194,11 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
 
   return (
     <>
-      {/* Desktop Top-Right Minimal Spatial Telemetry Bar */}
+      {/* Desktop Top-Right Minimal Spatial Telemetry Bar (anchored at top of Hero so it never overlaps cards on scroll; Command Palette remains globally available via ⌘K / Ctrl+K and both buttons stay keyboard-focusable) */}
       <div
         data-no-hold="true"
-        className={`pointer-events-auto fixed right-6 top-5 z-30 hidden items-center gap-2 transition-[transform,opacity] duration-700 ease-out lg:flex ${
+        data-top-hud="true"
+        className={`pointer-events-auto absolute right-6 top-5 z-30 hidden items-center gap-2 transition-[transform,opacity] duration-700 ease-out lg:flex ${
           navRevealed ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0'
         }`}
       >
@@ -207,30 +208,25 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
             type="button"
             data-no-hold="true"
             onClick={() => oceanAmbience.unlockAndPlay(1.2)}
-            className="vision-glass-fixed inline-flex items-center gap-2 rounded-full border-pearl-cyan/40 px-3.5 py-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-cyan shadow-[0_0_20px_-6px_var(--accent-glow-strong)] transition-[transform,border-color] hover:scale-[1.02] hover:border-pearl-cyan/70"
+            className="vision-glass-fixed inline-flex items-center gap-2 rounded-full border-pearl-cyan/40 px-3.5 py-2 text-xs font-medium text-pearl-cyan shadow-[0_0_20px_-6px_var(--accent-glow-strong)] transition-[transform,border-color] hover:scale-[1.02] hover:border-pearl-cyan/70"
           >
-            <Volume2 className="h-3 w-3 animate-pulse-soft" />
+            <Volume2 className="h-3.5 w-3.5 animate-pulse-soft" />
             <span>
-              {lang === 'en' ? 'TAP ANYWHERE · SOUND READY' : 'CHẠM ĐỂ BẬT NHẠC NỀN'}
+              {lang === 'en' ? 'Tap anywhere to enable sound' : 'Chạm để bật nhạc nền'}
             </span>
           </button>
         )}
 
-        <div className="vision-glass-fixed inline-flex items-center gap-3 rounded-full px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-pearl-body">
+        <div className="vision-glass-fixed inline-flex items-center gap-3 rounded-full px-4 py-2 text-xs font-medium text-pearl-body">
           <span className="inline-flex items-center gap-1.5 text-pearl-ink tabular-nums">
             <Clock className="h-3 w-3 text-pearl-cyan" />
-            <span>HO CHI MINH CITY ·</span>
-            <span>
+            <span className="text-pearl-body">
+              {lang === 'en' ? 'Ho Chi Minh City' : 'TP. Hồ Chí Minh'}
+            </span>
+            <span className="h-3 w-px bg-pearl-indigo/25" aria-hidden="true" />
+            <span className="font-mono text-xs font-semibold tracking-[0.02em] text-pearl-ink tabular-nums">
               <LiveHcmClock /> GMT+7
             </span>
-          </span>
-          <span className="h-3 w-px bg-pearl-indigo/25" />
-          <span
-            className="inline-flex items-center gap-1.5"
-            style={{ color: 'var(--collab-ink)' }}
-          >
-            <span className="collab-dot h-1.5 w-1.5 animate-pulse-soft rounded-full" />
-            {lang === 'en' ? 'OPEN TO COLLABORATION' : 'SẴN SÀNG HỢP TÁC'}
           </span>
         </div>
 
@@ -242,9 +238,10 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
               audioEngine.playClickChime(700);
               onOpenPalette();
             }}
+            aria-keyshortcuts="Meta+K Control+K"
             aria-label={lang === 'en' ? 'Open Command Palette (Cmd+K)' : 'Mở bảng lệnh (Cmd+K)'}
             title={lang === 'en' ? 'Command Palette (⌘K / Ctrl+K)' : 'Bảng lệnh nhanh (⌘K / Ctrl+K)'}
-            className="vision-glass-fixed inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-ink transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+            className="vision-glass-fixed inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-mono text-xs font-semibold tracking-[0.1em] text-pearl-ink transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan"
           >
             <Command className="h-3 w-3 text-pearl-cyan" />
             <span>K</span>
@@ -257,10 +254,10 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
           onClick={handleReplayIntro}
           aria-label={lang === 'en' ? 'Replay Cinematic Intro' : 'Xem lại đoạn mở màn'}
           title={lang === 'en' ? 'Replay Cinematic Intro' : 'Xem lại đoạn mở màn'}
-          className="vision-glass-fixed inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-pearl-steel transition-colors hover:text-pearl-cyan"
+          className="vision-glass-fixed inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-pearl-steel transition-colors hover:text-pearl-cyan"
         >
           <RotateCcw className="h-3 w-3" />
-          <span>INTRO</span>
+          <span>Intro</span>
         </button>
       </div>
 
@@ -335,7 +332,8 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
               {DESKTOP_SECTIONS.map((sec, idx) => {
                 const isActive = idx === activeIndex;
                 const isNodeHovered = hoveredIdx === idx;
-                const labelText = `${sec.index} ${lang === 'en' ? sec.en : sec.vi}`;
+                const sectionName = lang === 'en' ? sec.en : sec.vi;
+                const labelText = `${sec.index} ${sectionName}`;
 
                 return (
                   <div key={sec.id} className="relative flex items-center">
@@ -349,7 +347,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                       }}
                       onClick={() => handleJump(sec.id, idx)}
                       style={isActive ? { color: 'var(--nav-active-ink)' } : undefined}
-                      className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full font-mono text-[11px] font-bold tracking-[0.04em] transition-colors ${
+                      className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full font-mono text-xs font-bold tracking-[0.04em] transition-colors ${
                         isActive
                           ? ''
                           : 'text-pearl-steel hover:text-pearl-ink'
@@ -364,7 +362,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                       tabIndex={-1}
                       data-no-hold="true"
                       onClick={() => handleJump(sec.id, idx)}
-                      className={`absolute left-12 z-30 whitespace-nowrap rounded-full border border-pearl-cyan/35 bg-pearl-bg/95 px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-200 ${
+                      className={`absolute left-12 z-30 whitespace-nowrap rounded-full border border-pearl-cyan/35 bg-pearl-bg/95 px-3.5 py-1.5 text-xs font-semibold shadow-[0_12px_28px_-6px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-200 ${
                         isNodeHovered
                           ? 'pointer-events-auto translate-x-0 opacity-100'
                           : 'pointer-events-none -translate-x-2 opacity-0'
@@ -372,7 +370,10 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                         isActive ? 'text-pearl-cyan' : 'text-pearl-ink'
                       }`}
                     >
-                      <ScramblePillLabel text={labelText} active={isNodeHovered} />
+                      <span>
+                        <span className="font-mono">{sec.index}</span>{' '}
+                        <ScramblePillLabel text={sectionName} active={isNodeHovered} />
+                      </span>
                     </button>
                   </div>
                 );
@@ -411,7 +412,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
               onClick={handleToggleLang}
               aria-label={lang === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
               title={lang === 'en' ? 'Switch to Vietnamese (VI)' : 'Switch to English (EN)'}
-              className="vision-chip flex h-9 w-9 items-center justify-center rounded-xl font-mono text-[10px] font-bold tracking-[0.06em] text-pearl-ink transition-[transform,border-color,color] hover:scale-105 hover:border-pearl-cyan/60 hover:text-pearl-cyan"
+              className="vision-chip flex h-9 w-9 items-center justify-center rounded-xl font-mono text-xs font-bold tracking-[0.06em] text-pearl-ink transition-[transform,border-color,color] hover:scale-105 hover:border-pearl-cyan/60 hover:text-pearl-cyan"
             >
               {lang.toUpperCase()}
             </button>
@@ -488,12 +489,12 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                 }`}
               >
                 <div className="flex w-44 flex-col gap-2 rounded-2xl border border-pearl-cyan/35 bg-pearl-bg/95 px-3.5 py-2.5 shadow-[0_16px_36px_-8px_rgba(0,0,0,0.6)]">
-                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.12em]">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                     <span className="inline-flex items-center gap-1.5 text-pearl-cyan">
                       <Volume2 className="h-3 w-3" />
                       {audioStatusLabel}
                     </span>
-                    <span className="text-pearl-steel tabular-nums">
+                    <span className="font-mono text-pearl-steel tabular-nums">
                       {audioEnabled ? `${Math.round(audioVolume * 100)}%` : '0%'}
                     </span>
                   </div>
@@ -541,13 +542,13 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                   type="button"
                   data-no-hold="true"
                   onClick={() => handleJump(sec.id, idx)}
-                  className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold transition-colors ${
+                  className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
                     isActive
                       ? 'bg-pearl-indigo/20 text-pearl-cyan'
                       : 'text-pearl-body hover:bg-pearl-indigo/10 hover:text-pearl-ink'
                   }`}
                 >
-                  <span className="opacity-70">{sec.index}</span>
+                  <span className="font-mono opacity-70">{sec.index}</span>
                   <span className="truncate">{lang === 'en' ? sec.en : sec.vi}</span>
                 </button>
               );
@@ -556,7 +557,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
             <div className="vision-divider col-span-2 mt-1 grid grid-cols-2 gap-1.5 border-t pt-2">
               <MotionToggle
                 showLabel
-                className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold text-pearl-body transition-colors hover:bg-pearl-indigo/10 hover:text-pearl-ink"
+                className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-pearl-body transition-colors hover:bg-pearl-indigo/10 hover:text-pearl-ink"
                 iconClassName="h-3.5 w-3.5 shrink-0"
               />
               <button
@@ -575,7 +576,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                       : 'Bật nhạc nền đại dương'
                 }
                 title={audioStatusLabel}
-                className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold transition-colors ${
+                className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
                   audioEnabled && audioStatus === 'playing'
                     ? 'bg-pearl-indigo/20 text-pearl-cyan'
                     : 'text-pearl-body hover:bg-pearl-indigo/10 hover:text-pearl-ink'
@@ -619,11 +620,13 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-label={lang === 'en' ? 'Toggle section menu' : 'Mở danh sách mục'}
-            className="vision-chip inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-pearl-ink sm:flex-initial sm:px-3.5"
+            className="vision-chip inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-pearl-ink sm:flex-initial sm:px-3.5"
           >
             <Layers className="h-3.5 w-3.5 shrink-0 text-pearl-cyan" />
             <span className="truncate">
-              {compactSections[compactActiveIndex]?.index}{' '}
+              <span className="font-mono text-pearl-cyan">
+                {compactSections[compactActiveIndex]?.index}
+              </span>{' '}
               {lang === 'en'
                 ? compactSections[compactActiveIndex]?.en
                 : compactSections[compactActiveIndex]?.vi}
@@ -653,7 +656,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
               data-no-hold="true"
               onClick={handleToggleLang}
               aria-label={lang === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
-              className="vision-chip flex h-11 w-11 items-center justify-center rounded-full font-mono text-[11px] font-bold text-pearl-ink"
+              className="vision-chip flex h-11 w-11 items-center justify-center rounded-full font-mono text-xs font-bold text-pearl-ink"
             >
               {lang.toUpperCase()}
             </button>

@@ -148,7 +148,7 @@ html[data-theme='dark'] {
   --focus-phrase-ink: #f8fafc;
 
   --scrollbar-track: #050a18;
-  --heading-leading: 1.04;
+  --heading-leading: 1.1;
   color-scheme: dark;
 }
 
@@ -259,6 +259,7 @@ html[data-theme='light'] {
   --focus-phrase-ink: #0b1730;
 
   --scrollbar-track: #f1f5ff;
+  --heading-leading: 1.1;
   color-scheme: light;
 }
 
@@ -338,8 +339,17 @@ html[lang='vi'],
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--c-cyan));
-    outline-offset: 3px;
+    outline: 2px solid rgb(var(--c-cyan) / 0.9);
+    outline-offset: 2px;
+  }
+
+  html[data-theme='light'] :focus-visible {
+    outline-color: rgb(var(--c-cyan) / 0.85);
+  }
+
+  section[id],
+  #works article[id] {
+    scroll-margin-top: 2.5rem;
   }
 
   html.lenis,
@@ -426,6 +436,53 @@ html[lang='vi'],
     html[data-theme='light'] .hero-mobile-glass::before {
       display: none;
       content: none;
+    }
+  }
+
+  /* Desktop Hero (>= 1024px): soft ocean-matched radial backdrop behind copy & CTA controls so
+     the giant 3D background typography never collides with foreground buttons while keeping the
+     jellyfish on the right completely unobstructed. */
+  @media (min-width: 1024px) {
+    #hero .hero-mobile-glass {
+      position: relative;
+      isolation: isolate;
+    }
+
+    #hero .hero-mobile-glass > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    #hero .hero-mobile-glass::before {
+      content: '';
+      position: absolute;
+      inset: -12px 11% -72px -44px;
+      z-index: 0;
+      pointer-events: none;
+      border-radius: 48px;
+      background:
+        radial-gradient(
+          60% 58% at 40% 66%,
+          rgba(0, 9, 32, 0.96) 0%,
+          rgba(0, 10, 34, 0.92) 48%,
+          rgba(0, 12, 38, 0.62) 74%,
+          rgba(0, 14, 42, 0) 100%
+        ),
+        radial-gradient(
+          56% 44% at 34% 34%,
+          rgba(0, 8, 30, 0.68) 0%,
+          rgba(0, 10, 34, 0.3) 58%,
+          rgba(0, 12, 38, 0) 100%
+        );
+    }
+
+    html[data-theme='light'] #hero .hero-mobile-glass::before {
+      background: radial-gradient(
+        60% 58% at 40% 66%,
+        rgba(248, 250, 255, 0.94) 0%,
+        rgba(248, 250, 255, 0.8) 52%,
+        rgba(248, 250, 255, 0) 100%
+      );
     }
   }
 
@@ -648,16 +705,17 @@ html[lang='vi'],
     align-items: center;
     gap: 0.45rem;
     border-radius: 9999px;
-    padding: 0.36rem 0.88rem;
+    padding: 0.38rem 0.9rem;
     background: var(--pill-bg);
     border: 1px solid var(--pill-border);
     box-shadow: var(--pill-shadow);
     color: var(--pill-color);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    line-height: 1.35;
+    text-transform: none;
   }
 
   .collab-pill {
@@ -665,6 +723,11 @@ html[lang='vi'],
     border: 1px solid var(--collab-border);
     box-shadow: var(--pill-shadow);
     color: var(--collab-ink);
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    line-height: 1.35;
   }
 
   .collab-dot {
@@ -1391,10 +1454,8 @@ html[data-theme='light'] ::-webkit-scrollbar-thumb {
 
 .prose-table-wrap th {
   text-align: left;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+  font-weight: 600;
   color: rgb(var(--c-cyan));
   padding: 0.85rem 1rem;
   border-bottom: 1px solid var(--divider);

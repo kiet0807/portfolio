@@ -174,7 +174,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
 
             <nav
               aria-label={lang === 'en' ? 'Breadcrumb' : 'Đường dẫn'}
-              className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] font-semibold text-pearl-steel"
+              className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-pearl-steel"
             >
               <a
                 href={`/${lang}#writing`}
@@ -208,7 +208,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
               data-no-hold="true"
               onClick={onOpenPalette}
               aria-label={lang === 'en' ? 'Open command menu' : 'Mở bảng lệnh'}
-              className="vision-chip hidden items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[10px] font-semibold text-pearl-steel transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan sm:inline-flex"
+              className="vision-chip hidden items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs font-semibold text-pearl-steel transition-colors hover:border-pearl-cyan/50 hover:text-pearl-cyan sm:inline-flex"
             >
               <Command className="h-3 w-3 text-pearl-cyan" />
               <span>K</span>
@@ -232,7 +232,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
               data-no-hold="true"
               onClick={handleSwitchLang}
               aria-label={lang === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
-              className="vision-chip flex h-8 w-8 items-center justify-center rounded-full font-mono text-[10px] font-bold text-pearl-ink hover:border-pearl-cyan/60 hover:text-pearl-cyan"
+              className="vision-chip flex h-8 w-8 items-center justify-center rounded-full font-mono text-xs font-bold text-pearl-ink hover:border-pearl-cyan/60 hover:text-pearl-cyan"
             >
               {lang.toUpperCase()}
             </button>
@@ -273,19 +273,19 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="status-pill">
                   <BookOpen className="h-3.5 w-3.5 text-pearl-cyan" />
-                  {lang === 'en' ? 'Engineering Note' : 'Bài viết kỹ thuật'}
+                  {lang === 'en' ? 'Engineering note' : 'Bài viết kỹ thuật'}
                 </span>
-                <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-medium text-pearl-body">
+                <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-medium text-pearl-body tabular-nums">
                   <Calendar className="h-3 w-3 text-pearl-cyan" />
                   <time dateTime={meta.date}>{formatArticleDate(meta.date, lang)}</time>
                   {meta.updated ? (
                     <span className="text-pearl-steel">
-                      · {lang === 'en' ? 'Updated' : 'Cập nhật'}{' '}
+                      , {lang === 'en' ? 'Updated' : 'Cập nhật'}{' '}
                       <time dateTime={meta.updated}>{formatArticleDate(meta.updated, lang)}</time>
                     </span>
                   ) : null}
                 </span>
-                <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-medium text-pearl-cyan">
+                <span className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-medium text-pearl-cyan tabular-nums">
                   <Clock className="h-3 w-3" />
                   {meta.minutes[lang]} {lang === 'en' ? 'min read' : 'phút đọc'}
                 </span>
@@ -324,8 +324,8 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                     <p className="font-display text-sm font-bold text-pearl-ink transition-colors group-hover:text-pearl-cyan">
                       {data.hero.name}
                     </p>
-                    <p className="font-mono text-[11px] text-pearl-steel">
-                      {data.hero.title} · {data.hero.badge}
+                    <p className="text-xs text-pearl-steel">
+                      {data.hero.title.replace(/\s+Developer$/i, '')} &amp; {data.hero.badge}
                     </p>
                   </div>
                 </a>
@@ -337,7 +337,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                   {meta.tags.map((tag) => (
                     <li
                       key={tag}
-                      className="vision-chip rounded-full px-3 py-1 font-mono text-[11px] font-semibold text-pearl-cyan"
+                      className="vision-chip rounded-full px-3 py-1 text-xs font-medium text-pearl-cyan"
                     >
                       {tag}
                     </li>
@@ -351,7 +351,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
               {/* Mobile Collapsible TOC */}
               {toc.length > 0 ? (
                 <details className="vision-glass group rounded-2xl px-5 py-4 lg:hidden">
-                  <summary className="flex cursor-pointer list-none items-center justify-between font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between font-display text-sm font-bold text-pearl-cyan [&::-webkit-details-marker]:hidden">
                     <span className="inline-flex items-center gap-2">
                       <List className="h-3.5 w-3.5" />
                       {lang === 'en' ? 'On this page' : 'Nội dung bài viết'}
@@ -365,7 +365,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                           href={`#${entry.id}`}
                           className="flex items-start gap-2.5 rounded-lg px-2 py-1 text-sm text-pearl-body transition-colors hover:text-pearl-cyan"
                         >
-                          <span className="font-mono text-[11px] text-pearl-cyan/80">
+                          <span className="font-mono text-xs text-pearl-cyan/80">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           <span>{entry.text}</span>
@@ -404,7 +404,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                   {...cardSpotlight}
                   className="vision-glass vision-spotlight mt-8 rounded-[28px] p-6 sm:p-8"
                 >
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+                  <span className="font-display text-sm font-bold text-pearl-cyan">
                     {lang === 'en' ? 'About the author' : 'Về tác giả'}
                   </span>
                   <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -469,14 +469,14 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                 {/* Related Articles */}
                 <div className="mt-10">
                   <div className="flex items-center justify-between gap-4">
-                    <h2 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
-                      {lang === 'en' ? 'More Engineering Notes' : 'Các bài viết khác'}
+                    <h2 className="font-display text-sm font-bold text-pearl-cyan">
+                      {lang === 'en' ? 'More engineering notes' : 'Các bài viết khác'}
                     </h2>
                     <button
                       type="button"
                       data-no-hold="true"
                       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                      className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 font-mono text-[11px] font-semibold text-pearl-cyan hover:border-pearl-cyan lg:min-h-0 lg:px-3 lg:py-1"
+                      className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan lg:min-h-0 lg:px-3 lg:py-1"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                       <span>{lang === 'en' ? 'Top' : 'Lên đầu'}</span>
@@ -500,7 +500,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                         className="vision-glass vision-spotlight group flex flex-col justify-between rounded-[24px] p-5 transition-transform duration-300 hover:-translate-y-0.5"
                       >
                         <div>
-                          <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-pearl-steel">
+                          <div className="flex items-center justify-between gap-2 font-mono text-xs text-pearl-steel tabular-nums">
                             <span>{formatArticleDate(item.date, lang)}</span>
                             <span className="text-pearl-cyan">
                               {item.minutes[lang]} {lang === 'en' ? 'min' : 'phút'}
@@ -510,7 +510,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                             {item.title[lang]}
                           </h3>
                         </div>
-                        <div className="mt-4 flex items-center justify-between font-mono text-xs font-semibold text-pearl-cyan">
+                        <div className="mt-4 flex items-center justify-between text-sm font-semibold text-pearl-cyan">
                           <span>{lang === 'en' ? 'Read note' : 'Đọc bài viết'}</span>
                           <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                         </div>
@@ -527,7 +527,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                     aria-label={lang === 'en' ? 'Table of contents' : 'Mục lục bài viết'}
                     className="vision-glass rounded-[24px] p-5"
                   >
-                    <p className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-pearl-cyan">
+                    <p className="inline-flex items-center gap-2 font-display text-sm font-bold text-pearl-cyan">
                       <List className="h-3.5 w-3.5" />
                       {lang === 'en' ? 'On this page' : 'Nội dung bài viết'}
                     </p>
@@ -546,7 +546,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                               }`}
                             >
                               <span
-                                className={`font-mono text-[11px] leading-5 ${
+                                className={`font-mono text-xs leading-5 ${
                                   active ? 'text-pearl-cyan' : 'text-pearl-steel/70'
                                 }`}
                               >
