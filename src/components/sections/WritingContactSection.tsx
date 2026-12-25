@@ -15,6 +15,7 @@ import { formatArticleDate } from '../../content/articles';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
 import { audioEngine } from '../../lib/audioEngine';
 import { isInternalRouteHref, navigateTo } from '../../lib/router';
+import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
 import { scrollToTop } from '../../lib/smoothScroll';
 import { createMagneticHandlers, createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
@@ -25,6 +26,8 @@ import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
 export function WritingContactSection() {
   const lang = useLabStore((s) => s.lang);
   const { lab, contact } = PORTFOLIO_DATA[lang];
+  const isCompact = useIsCompactViewport();
+  const writingNum = getSectionIndex('writing', isCompact);
 
   const [copied, setCopied] = useState(false);
 
@@ -56,7 +59,7 @@ export function WritingContactSection() {
     <section
       id="writing"
       data-section-id="writing"
-      className="relative px-4 pt-24 sm:px-6 sm:pt-32"
+      className="relative px-4 pt-10 sm:px-6 sm:pt-14 lg:pt-32"
     >
       <div className="mx-auto w-full max-w-7xl">
         {/* Part A: 3 Engineering Writing Cards */}
@@ -65,9 +68,9 @@ export function WritingContactSection() {
             <div>
               <span className="status-pill">
                 <BookOpen className="h-3.5 w-3.5 text-pearl-cyan" />
-                07 · {lab.writingHeading}
+                {writingNum} · {lab.writingHeading}
               </span>
-              <div className="mt-4 overflow-hidden py-1">
+              <div className="mt-3 overflow-hidden py-1 sm:mt-4">
                 <h2
                   data-reveal-heading
                   className="display-title text-3xl font-bold text-pearl-ink sm:text-4xl"
@@ -78,13 +81,13 @@ export function WritingContactSection() {
               <div
                 data-reveal-rule
                 aria-hidden="true"
-                className="mt-4 h-px w-full max-w-md bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent"
+                className="mt-3 h-px w-full max-w-md bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent sm:mt-4"
               />
             </div>
             <span className="font-mono text-xs text-pearl-steel">{lab.writingSourceNote}</span>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:gap-5 lg:grid-cols-3">
             {lab.articles.map((article, idx) => {
               const internal = isInternalRouteHref(article.href);
               return (
@@ -171,7 +174,7 @@ export function WritingContactSection() {
         </div>
 
         {/* Part B: 2 Colleague Endorsements Pull-Quotes */}
-        <div className="pointer-events-auto mt-16">
+        <div className="pointer-events-auto mt-10 lg:mt-16">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <h3 className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
               <MessageSquareQuote className="h-4 w-4 text-pearl-cyan" />
@@ -218,7 +221,7 @@ export function WritingContactSection() {
     <section
       id="contact"
       data-section-id="contact"
-      className="relative px-4 pb-16 pt-20 sm:px-6 sm:pb-20"
+      className="relative px-4 pb-28 pt-10 sm:px-6 sm:pb-32 sm:pt-14 lg:pb-40 lg:pt-20"
     >
       <div className="mx-auto w-full max-w-7xl">
         {/* Part C: Grand Finale Contact Centerpiece */}
@@ -226,7 +229,7 @@ export function WritingContactSection() {
           <div
             data-no-hold="true"
             {...centerpieceSpotlight}
-            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[32px] p-8 text-center sm:p-12 lg:p-14"
+            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[26px] p-6 text-center sm:rounded-[32px] sm:p-10 lg:p-14"
           >
             <span
               aria-hidden="true"
@@ -263,13 +266,13 @@ export function WritingContactSection() {
           </div>
 
           {/* Concentric Zero-Snap Signature Email Capsule + Download CV (EN & VI) */}
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-9 sm:gap-3.5">
             <button
               type="button"
               data-no-hold="true"
               data-cursor="COPY"
               onClick={handleCopyEmail}
-              className="cta-capsule-hitbox text-sm sm:text-[15px]"
+              className="cta-capsule-hitbox min-h-[44px] text-sm sm:text-[15px]"
             >
               <span className="cta-capsule-visual">
                 <span aria-hidden="true" className="cta-capsule-halo" />
@@ -303,7 +306,7 @@ export function WritingContactSection() {
               data-no-hold="true"
               {...cvMagnetic}
               onClick={() => audioEngine.playClickChime(659.25)}
-              className="btn-secondary-spatial inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
+              className="btn-secondary-spatial inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold sm:px-6 sm:py-3.5"
             >
               <FileDown className="h-4 w-4 text-pearl-cyan" />
               <span>{contact.cvLabel}</span>
@@ -318,7 +321,7 @@ export function WritingContactSection() {
               rel="noreferrer"
               data-no-hold="true"
               onClick={() => audioEngine.playClickChime(659.25)}
-              className="btn-secondary-spatial inline-flex items-center gap-1.5 rounded-full px-4 py-3.5 font-mono text-xs font-semibold"
+              className="btn-secondary-spatial inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2.5 font-mono text-xs font-semibold sm:py-3.5"
             >
               <FileDown className="h-3.5 w-3.5 text-pearl-cyan" />
               <span>CV ({lang === 'en' ? 'VI' : 'EN'})</span>
@@ -326,7 +329,7 @@ export function WritingContactSection() {
           </div>
 
           {/* Social Links */}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:mt-7 sm:gap-3">
             {contact.socials.map((social) => (
               <a
                 key={social.href}
@@ -334,7 +337,7 @@ export function WritingContactSection() {
                 target="_blank"
                 rel="noreferrer"
                 data-no-hold="true"
-                className="vision-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+                className="vision-chip inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan"
               >
                 {social.label === 'GitHub' ? (
                   <Github className="h-3.5 w-3.5 text-pearl-cyan" />
@@ -353,7 +356,7 @@ export function WritingContactSection() {
         </ScrollViewportReveal>
 
         {/* Footer Telemetry Strip with Pure SVG KaiLogo & Live Ho Chi Minh City (GMT+7) Clock */}
-        <footer className="vision-divider pointer-events-auto mt-10 flex flex-col items-center justify-between gap-4 border-t pt-6 text-xs text-pearl-steel sm:flex-row">
+        <footer className="vision-divider pointer-events-auto mt-8 flex flex-col items-center justify-between gap-4 border-t pt-6 text-xs text-pearl-steel sm:mt-10 sm:flex-row">
           <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
             <button
               type="button"
@@ -363,7 +366,7 @@ export function WritingContactSection() {
                 scrollToTop();
               }}
               aria-label={lang === 'en' ? 'Kai — Scroll to top' : 'Kai — Cuộn lên đầu trang'}
-              className="inline-flex items-center transition-opacity hover:opacity-85"
+              className="inline-flex min-h-[44px] items-center px-1 transition-opacity hover:opacity-85"
             >
               <KaiLogo className="h-[20px] w-auto" />
             </button>
@@ -384,7 +387,7 @@ export function WritingContactSection() {
               audioEngine.playClickChime(783.99);
               scrollToTop();
             }}
-            className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[11px] font-semibold text-pearl-cyan hover:-translate-y-0.5 hover:border-pearl-cyan hover:bg-pearl-indigo/20"
+            className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 font-mono text-[11px] font-semibold text-pearl-cyan hover:-translate-y-0.5 hover:border-pearl-cyan hover:bg-pearl-indigo/20"
           >
             <ArrowUp className="h-3.5 w-3.5" />
             <span>{contact.backToTop}</span>

@@ -687,7 +687,7 @@ export function MarineSchool({ isMobile }: { isMobile: boolean }) {
     // Safe camera Z ceiling (`z <= 2.6`), right-edge cushion on Hero & top/bottom Y envelope (zero clipped fish!)
     const maxSafeZ = Math.min(2.6, camera.position.z - 2.05);
     const minSafeZ = -3.1;
-    const maxSafeY = Math.min(jellyfishLivePos.y + 1.04, camera.position.y + 1.84);
+    const maxSafeY = Math.min(jellyfishLivePos.y + 1.04, camera.position.y + (isMobile ? 2.52 : 1.84));
     const minSafeY = Math.max(jellyfishLivePos.y - 1.55, camera.position.y - 1.72);
     const maxSafeHeroX = vpHalfW - 0.48;
 

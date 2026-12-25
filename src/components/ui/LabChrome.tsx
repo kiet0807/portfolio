@@ -8,7 +8,12 @@ import {
   type CrystalPresetId,
 } from '../../store/useLabStore';
 
-export function LabChrome() {
+interface LabChromeProps {
+  /** When `true`, renders inline inside the shared bottom-right desktop dock beside the Kai trigger. */
+  inline?: boolean;
+}
+
+export function LabChrome({ inline = false }: LabChromeProps) {
   const lang = useLabStore((s) => s.lang);
   const theme = useLabStore((s) => s.theme);
   const colorPreset = useLabStore((s) => s.labParams.colorPreset);
@@ -26,9 +31,9 @@ export function LabChrome() {
   return (
     <div
       data-no-hold="true"
-      className={`vision-glass-fixed pointer-events-auto fixed bottom-5 right-5 z-30 hidden items-center gap-2.5 rounded-full px-3.5 py-2 transition-[transform,opacity] duration-700 ease-out lg:flex ${
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
-      }`}
+      className={`vision-glass-fixed pointer-events-auto items-center gap-2.5 rounded-full px-3.5 py-2 transition-[transform,opacity] duration-700 ease-out ${
+        inline ? 'flex' : 'fixed bottom-5 right-5 z-30 hidden lg:flex'
+      } ${visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}
     >
       <span className="pl-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-pearl-steel">
         {lang === 'en' ? 'Optics' : 'Quang học'}

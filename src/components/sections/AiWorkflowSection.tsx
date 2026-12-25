@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CheckCircle2, Cpu, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
+import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
@@ -12,6 +13,8 @@ gsap.registerPlugin(ScrollTrigger);
 export function AiWorkflowSection() {
   const lang = useLabStore((s) => s.lang);
   const ai = PORTFOLIO_DATA[lang].about.aiWorkflow;
+  const isCompact = useIsCompactViewport();
+  const sectionNum = getSectionIndex('ai', isCompact);
 
   const sectionRef = useRef<HTMLElement>(null);
   const tracePathRef = useRef<SVGPathElement>(null);
@@ -57,19 +60,19 @@ export function AiWorkflowSection() {
       id="ai"
       ref={sectionRef}
       data-section-id="ai"
-      className="relative px-4 py-24 sm:px-6 sm:py-32"
+      className="relative px-4 py-10 sm:px-6 sm:py-14 lg:py-32"
     >
       <div className="mx-auto w-full max-w-7xl">
         {/* Header */}
         <div className="pointer-events-auto max-w-3xl">
           <span className="status-pill">
             <Workflow className="h-3.5 w-3.5 text-pearl-cyan" />
-            03 · {ai.eyebrow}
+            {sectionNum} · {ai.eyebrow}
           </span>
-          <div className="mt-4 overflow-hidden py-1">
+          <div className="mt-3 overflow-hidden py-1 sm:mt-4">
             <h2
               data-reveal-heading
-              className="display-title text-4xl font-bold text-pearl-ink sm:text-5xl"
+              className="display-title text-3xl font-bold text-pearl-ink sm:text-4xl lg:text-5xl"
             >
               {ai.heading}
             </h2>
@@ -77,15 +80,15 @@ export function AiWorkflowSection() {
           <div
             data-reveal-rule
             aria-hidden="true"
-            className="mt-4 h-px w-full max-w-md bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent"
+            className="mt-3 h-px w-full max-w-md bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent sm:mt-4"
           />
-          <p className="mt-4 text-base leading-relaxed text-pearl-body sm:text-lg">
+          <p className="mt-3 text-sm leading-relaxed text-pearl-body sm:mt-4 sm:text-base lg:text-lg">
             {ai.intro}
           </p>
         </div>
 
-        {/* 3 Hero Metric Glass Pillars */}
-        <div className="pointer-events-auto mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* 3 Hero Metric Glass Pillars (Compact 3-col strip on Phone, Expansive Pillars on Desktop) */}
+        <div className="pointer-events-auto mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:gap-3.5 lg:mt-10 lg:gap-4">
           {ai.metrics.map((m, idx) => (
             <ScrollViewportReveal
               key={`ai-metric-${idx}`}
@@ -95,23 +98,25 @@ export function AiWorkflowSection() {
               <div
                 data-no-hold="true"
                 {...metricSpotlight}
-                className="card-inner vision-glass vision-spotlight group relative h-full rounded-2xl p-6"
+                className="card-inner vision-glass vision-spotlight group relative h-full rounded-2xl p-3 sm:p-5 lg:p-6"
               >
                 <span
                   aria-hidden="true"
                   className="card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                 />
-                <div className="metric-accent font-display text-4xl font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">
+                <div className="metric-accent break-words font-display text-base font-bold leading-tight tracking-[-0.03em] tabular-nums sm:text-3xl lg:text-5xl">
                   {m.value}
                 </div>
-                <p className="mt-2 text-sm font-medium text-pearl-body">{m.label}</p>
+                <p className="mt-1 text-[11px] font-medium leading-snug text-pearl-body sm:mt-2 sm:text-sm">
+                  {m.label}
+                </p>
               </div>
             </ScrollViewportReveal>
           ))}
         </div>
 
         {/* 4-Step Interactive Circuit Pipeline with Unobstructed Scroll-Scrubbed SVG Luminous Trace */}
-        <div className="pointer-events-auto relative mt-10">
+        <div className="pointer-events-auto relative mt-6 sm:mt-8 lg:mt-10">
           {/* Desktop Luminous Signal Bus Rail Above Step Cards */}
           <div aria-hidden="true" className="relative mb-5 hidden h-8 items-center lg:block">
             <svg
@@ -175,7 +180,7 @@ export function AiWorkflowSection() {
             </div>
           </div>
 
-          <div className="relative z-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative z-10 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {ai.steps.map((step, idx) => {
               const lit = idx <= currentFocusStep;
               const isCurrent = idx === currentFocusStep;
@@ -192,7 +197,7 @@ export function AiWorkflowSection() {
                     }}
                     onMouseLeave={() => setHoveredStep(null)}
                     {...cardSpotlight}
-                    className="card-inner vision-glass vision-spotlight group relative h-full rounded-[24px] p-6"
+                    className="card-inner vision-glass vision-spotlight group relative h-full rounded-[22px] p-4 sm:rounded-[24px] sm:p-5 lg:p-6"
                   >
                     <span
                       aria-hidden="true"
@@ -206,7 +211,7 @@ export function AiWorkflowSection() {
                     />
                     <div className="flex items-center justify-between">
                       <div
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl font-mono text-xs font-bold transition-colors duration-300 ${
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-2xl font-mono text-xs font-bold transition-colors duration-300 lg:h-10 lg:w-10 ${
                           lit
                             ? 'accent-pill-active'
                             : 'vision-chip text-pearl-steel'
@@ -223,10 +228,10 @@ export function AiWorkflowSection() {
                       />
                     </div>
 
-                    <h3 className="mt-5 font-display text-lg font-bold text-pearl-ink">
+                    <h3 className="mt-3.5 font-display text-base font-bold text-pearl-ink sm:text-lg lg:mt-5">
                       {step.title}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-pearl-body">
+                    <p className="mt-1.5 text-sm leading-relaxed text-pearl-body lg:mt-2.5">
                       {step.description}
                     </p>
                   </article>
@@ -236,13 +241,13 @@ export function AiWorkflowSection() {
           </div>
         </div>
 
-        {/* Bottom Pair: 8 Agent Toolkit Chips + 5 Interactive Guardrails Cards */}
-        <div className="pointer-events-auto mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Bottom Pair: Agent Toolkit Chips + Interactive Guardrails Cards */}
+        <div className="pointer-events-auto mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:gap-5 lg:grid-cols-12">
           <ScrollViewportReveal direction="left" className="lg:col-span-5">
             <div
               data-no-hold="true"
               {...cardSpotlight}
-              className="card-inner vision-glass vision-spotlight group relative h-full rounded-[24px] p-6 sm:p-7"
+              className="card-inner vision-glass vision-spotlight group relative h-full rounded-[22px] p-4 sm:rounded-[24px] sm:p-6 lg:p-7"
             >
               <span
                 aria-hidden="true"
@@ -255,11 +260,11 @@ export function AiWorkflowSection() {
                 </h3>
               </div>
 
-              <div className="mt-5 flex flex-wrap gap-2.5">
+              <div className="mt-3.5 flex flex-wrap gap-2 sm:mt-5 sm:gap-2.5">
                 {ai.toolkit.map((tool) => (
                   <span
                     key={tool}
-                    className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-xs font-medium text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+                    className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan sm:px-3.5 sm:py-2 sm:text-xs"
                   >
                     <Sparkles className="h-3 w-3 text-pearl-cyan" />
                     {tool}
@@ -270,14 +275,14 @@ export function AiWorkflowSection() {
           </ScrollViewportReveal>
 
           <div className="lg:col-span-7">
-            <div className="mb-3 flex items-center gap-2 px-1">
+            <div className="mb-2.5 flex items-center gap-2 px-1 sm:mb-3">
               <ShieldCheck className="h-4 w-4 text-pearl-cyan" />
               <h3 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
                 {ai.guardrailsLabel}
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
               {ai.guardrails.map((guardrail, gIdx) => (
                 <ScrollViewportReveal
                   key={gIdx}
@@ -288,7 +293,7 @@ export function AiWorkflowSection() {
                   <div
                     data-no-hold="true"
                     {...cardSpotlight}
-                    className="card-inner vision-glass vision-spotlight group relative flex h-full items-start gap-3 rounded-2xl p-4"
+                    className="card-inner vision-glass vision-spotlight group relative flex h-full items-start gap-2.5 rounded-2xl p-3.5 sm:gap-3 sm:p-4"
                   >
                     <span
                       aria-hidden="true"

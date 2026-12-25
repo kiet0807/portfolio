@@ -1,5 +1,10 @@
-import { CheckCircle2, Code2, Cpu, FileCheck2, MapPin, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, ChevronDown, Code2, Cpu, FileCheck2, MapPin, ShieldCheck } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
+import { audioEngine } from '../../lib/audioEngine';
+import { refreshScrollChoreography } from '../../lib/scrollChoreography';
+import { refreshScrollReveals } from '../../lib/scrollReveals';
+import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import { useLabStore } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
@@ -107,28 +112,43 @@ function PrincipleMicroVisual({ index }: { index: number }) {
 export function AboutBentoSection() {
   const lang = useLabStore((s) => s.lang);
   const { about, hero } = PORTFOLIO_DATA[lang];
+  const isCompact = useIsCompactViewport();
+  const [bioExpanded, setBioExpanded] = useState(false);
   const leadSpotlight = createSpotlightHandlers(2);
   const cardSpotlight = createSpotlightHandlers(3);
 
+  const sectionNum = getSectionIndex('about', isCompact);
   const topPrinciples = about.principles.slice(0, 2);
   const bottomPrinciples = about.principles.slice(2, 4);
+  const visibleParagraphs =
+    isCompact && !bioExpanded ? about.paragraphs.slice(0, 2) : about.paragraphs;
+  const hiddenParagraphCount = about.paragraphs.length - visibleParagraphs.length;
+
+  const handleToggleBio = () => {
+    audioEngine.playClickChime(640);
+    setBioExpanded((prev) => !prev);
+    window.setTimeout(() => {
+      refreshScrollChoreography();
+      refreshScrollReveals();
+    }, 60);
+  };
 
   return (
     <section
       id="about"
       data-section-id="about"
-      className="relative px-4 py-24 sm:px-6 sm:py-32"
+      className="relative px-4 py-10 sm:px-6 sm:py-14 lg:py-32"
     >
       <div className="mx-auto w-full max-w-7xl">
         {/* Section Header */}
         <div className="pointer-events-auto max-w-2xl">
           <span className="status-pill">
-            {about.index} · {about.eyebrow}
+            {sectionNum} · {about.eyebrow}
           </span>
-          <div className="mt-4 overflow-hidden py-1">
+          <div className="mt-3 overflow-hidden py-1 sm:mt-4">
             <h2
               data-reveal-heading
-              className="display-title text-4xl font-bold text-pearl-ink sm:text-5xl"
+              className="display-title text-3xl font-bold text-pearl-ink sm:text-4xl lg:text-5xl"
             >
               {about.heading}
             </h2>
@@ -136,21 +156,21 @@ export function AboutBentoSection() {
           <div
             data-reveal-rule
             aria-hidden="true"
-            className="mt-4 h-px w-full max-w-md bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent"
+            className="mt-3 h-px w-full max-w-md bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent sm:mt-4"
           />
-          <p className="mt-3 text-base text-pearl-body">
+          <p className="mt-2.5 text-sm text-pearl-body sm:mt-3 sm:text-base">
             {about.principlesHeading} — {hero.title} · {hero.badge}
           </p>
         </div>
 
         {/* 5-Cell Asymmetric VisionOS Bento Grid with Bidirectional ScrollViewportReveal */}
-        <div className="pointer-events-auto mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="pointer-events-auto mt-6 grid grid-cols-1 gap-3.5 sm:mt-8 sm:gap-5 lg:mt-10 lg:grid-cols-12">
           {/* Cell 1 (Lead Profile & Portrait — 7 cols × 2 rows) */}
           <ScrollViewportReveal direction="left" weight="large" className="lg:col-span-7 lg:row-span-2">
             <article
               data-no-hold="true"
               {...leadSpotlight}
-              className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[28px] p-6 sm:p-8"
+              className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[24px] p-5 sm:rounded-[28px] sm:p-6 lg:p-8"
             >
               <span
                 aria-hidden="true"
@@ -158,9 +178,9 @@ export function AboutBentoSection() {
               />
               <div>
                 {/* Portrait + Live Coordinates Header */}
-                <div className="vision-divider flex flex-wrap items-center justify-between gap-4 border-b pb-6">
-                  <div className="flex items-center gap-4">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-pearl-cyan/35 shadow-[0_12px_28px_-6px_var(--accent-glow-soft)] sm:h-20 sm:w-20">
+                <div className="vision-divider flex flex-wrap items-center justify-between gap-4 border-b pb-4 sm:pb-6">
+                  <div className="flex items-center gap-3.5 sm:gap-4">
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-pearl-cyan/35 shadow-[0_12px_28px_-6px_var(--accent-glow-soft)] sm:h-16 sm:w-16 lg:h-20 lg:w-20">
                       <img
                         src={hero.avatarUrl}
                         alt={hero.avatarAlt}
@@ -170,30 +190,55 @@ export function AboutBentoSection() {
                       />
                     </div>
                     <div>
-                      <h3 className="font-display text-xl font-bold text-pearl-ink sm:text-2xl">
+                      <h3 className="font-display text-lg font-bold text-pearl-ink sm:text-xl lg:text-2xl">
                         {hero.name}
                       </h3>
-                      <p className="text-sm font-medium text-pearl-cyan">
+                      <p className="text-xs font-medium text-pearl-cyan sm:text-sm">
                         {hero.title} · {hero.badge}
                       </p>
                       <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-pearl-steel">
-                        <MapPin className="h-3 w-3 text-pearl-cyan" />
-                        10.7769° N, 106.7009° E · {hero.location}
+                        <MapPin className="h-3 w-3 shrink-0 text-pearl-cyan" />
+                        <span>10.7769° N, 106.7009° E · {hero.location}</span>
                       </p>
                     </div>
                   </div>
                 </div>
 
-                {/* All 3 Real Bio Paragraphs */}
-                <div className="mt-6 space-y-4 text-[15px] leading-relaxed text-pearl-body sm:text-base sm:leading-relaxed">
-                  {about.paragraphs.map((paragraph, pIdx) => (
+                {/* Bio Paragraphs (Compact shows first 2 + expandable toggle; Desktop shows all 4) */}
+                <div className="mt-4 space-y-3 text-[14.5px] leading-relaxed text-pearl-body sm:mt-6 sm:space-y-4 sm:text-base sm:leading-relaxed">
+                  {visibleParagraphs.map((paragraph, pIdx) => (
                     <p key={pIdx}>{paragraph}</p>
                   ))}
                 </div>
+
+                {isCompact && about.paragraphs.length > 2 ? (
+                  <button
+                    type="button"
+                    data-no-hold="true"
+                    aria-expanded={bioExpanded}
+                    onClick={handleToggleBio}
+                    className="vision-chip mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 font-mono text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan/50"
+                  >
+                    <span>
+                      {bioExpanded
+                        ? lang === 'en'
+                          ? 'Show less'
+                          : 'Thu gọn'
+                        : lang === 'en'
+                          ? `Read full story (+${hiddenParagraphCount})`
+                          : `Đọc đầy đủ (+${hiddenParagraphCount} đoạn)`}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        bioExpanded ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                ) : null}
               </div>
 
               {/* Bottom Metadata Bar */}
-              <div className="vision-divider mt-8 grid grid-cols-1 gap-3 border-t pt-5 sm:grid-cols-2">
+              <div className="vision-divider mt-5 grid grid-cols-1 gap-2.5 border-t pt-4 sm:mt-8 sm:grid-cols-2 sm:gap-3 sm:pt-5">
                 <div className="vision-tile rounded-2xl px-4 py-3">
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pearl-steel">
                     {about.roleLabel}
@@ -215,13 +260,13 @@ export function AboutBentoSection() {
           </ScrollViewportReveal>
 
           {/* Cells 2 & 3 — Top Right Principles Column */}
-          <div className="grid grid-cols-1 gap-5 lg:col-span-5 lg:row-span-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:col-span-5 lg:row-span-2 lg:grid-cols-1 lg:gap-5">
             {topPrinciples.map((principle, idx) => (
               <ScrollViewportReveal key={principle.index} direction="right" weight="large" staggerIndex={idx + 1}>
                 <article
                   data-no-hold="true"
                   {...cardSpotlight}
-                  className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[24px] p-6"
+                  className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[22px] p-4 sm:rounded-[24px] sm:p-5 lg:p-6"
                 >
                   <span
                     aria-hidden="true"
@@ -236,14 +281,16 @@ export function AboutBentoSection() {
                         {about.principlesHeading}
                       </span>
                     </div>
-                    <h3 className="mt-3 font-display text-xl font-bold text-pearl-ink">
+                    <h3 className="mt-2.5 font-display text-lg font-bold text-pearl-ink lg:mt-3 lg:text-xl">
                       {principle.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-pearl-body">
+                    <p className="mt-1.5 text-sm leading-relaxed text-pearl-body lg:mt-2">
                       {principle.description}
                     </p>
                   </div>
-                  <PrincipleMicroVisual index={idx} />
+                  <div className="hidden lg:block">
+                    <PrincipleMicroVisual index={idx} />
+                  </div>
                 </article>
               </ScrollViewportReveal>
             ))}
@@ -263,7 +310,7 @@ export function AboutBentoSection() {
                 <article
                   data-no-hold="true"
                   {...cardSpotlight}
-                  className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[24px] p-6"
+                  className="card-inner vision-glass vision-spotlight group relative flex h-full flex-col justify-between rounded-[22px] p-4 sm:rounded-[24px] sm:p-5 lg:p-6"
                 >
                   <span
                     aria-hidden="true"
@@ -278,14 +325,16 @@ export function AboutBentoSection() {
                         {about.principlesHeading}
                       </span>
                     </div>
-                    <h3 className="mt-3 font-display text-xl font-bold text-pearl-ink">
+                    <h3 className="mt-2.5 font-display text-lg font-bold text-pearl-ink lg:mt-3 lg:text-xl">
                       {principle.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-pearl-body">
+                    <p className="mt-1.5 text-sm leading-relaxed text-pearl-body lg:mt-2">
                       {principle.description}
                     </p>
                   </div>
-                  <PrincipleMicroVisual index={visualIdx} />
+                  <div className="hidden lg:block">
+                    <PrincipleMicroVisual index={visualIdx} />
+                  </div>
                 </article>
               </ScrollViewportReveal>
             );

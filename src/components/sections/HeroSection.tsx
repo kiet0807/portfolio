@@ -138,29 +138,29 @@ function TelemetryStatCard({
         ref={cardRef}
         data-no-hold="true"
         {...spotlight}
-        className="card-inner vision-glass vision-spotlight group relative h-full rounded-2xl p-4 sm:p-5"
+        className="card-inner vision-glass vision-spotlight group relative h-full rounded-2xl p-3 sm:p-4 lg:p-5"
       >
         <span
           aria-hidden="true"
           className="card-hover-glaze card-hover-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         />
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pearl-steel">
             0{index + 1}
           </span>
-          <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+          <span className="card-tag-pill max-w-full truncate rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold sm:px-2.5">
             {stat.context}
           </span>
         </div>
 
         <div
           ref={metricTextRef}
-          className="metric-accent mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl"
+          className="metric-accent mt-2 font-display text-2xl font-bold tracking-[-0.03em] tabular-nums sm:mt-2.5 sm:text-3xl lg:text-4xl"
         >
           {stat.value}
         </div>
 
-        <p className="mt-1.5 text-xs leading-relaxed text-pearl-body sm:text-[13px]">
+        <p className="mt-1 text-[11.5px] leading-snug text-pearl-body sm:mt-1.5 sm:text-[13px] sm:leading-relaxed">
           {stat.label}
         </p>
       </div>
@@ -269,20 +269,33 @@ export function HeroSection() {
     <section
       id="hero"
       data-section-id="hero"
-      className="relative flex min-h-[100svh] flex-col justify-between px-4 pb-20 pt-14 sm:px-6 sm:pb-20 sm:pt-20"
+      className="relative flex flex-col justify-between px-4 pb-8 pt-3 sm:px-6 sm:pb-10 sm:pt-4 lg:min-h-[100svh] lg:pb-20 lg:pt-20"
     >
-      {/* Main Asymmetric Spatial Hero Grid — Left Copy + Right Open Crystal Jellyfish & Prismatic Swarm Window */}
-      <div className="mx-auto my-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 py-6 lg:grid-cols-12 lg:py-8">
-        <div className="pointer-events-auto lg:col-span-7">
+      {/* Dedicated Open Upper Jellyfish Stage on Compact Viewports (< 1024px):
+          Keeps the luminous 3D jellyfish unobstructed as the hero centerpiece above the glossy copy deck. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none h-[186px] w-full shrink-0 sm:h-[224px] md:h-[252px] lg:hidden"
+      />
+
+      {/* Main Asymmetric Spatial Hero Grid — Desktop: Left Copy + Right Open Jellyfish Stage;
+          Compact (< 1024px): Thick Mirror-Glazed AA-Contrast Copy Deck Seated Cleanly Below the Jellyfish */}
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 py-0 lg:my-auto lg:grid-cols-12 lg:gap-10 lg:py-8">
+        <div
+          data-no-hold="true"
+          className="hero-mobile-glass pointer-events-auto rounded-[26px] p-5 sm:p-6 lg:col-span-7 lg:rounded-none lg:p-0"
+        >
           {/* Status Pills */}
           <div
-            className={`hero-mask-reveal flex flex-wrap items-center gap-2.5 ${
+            className={`hero-mask-reveal flex flex-wrap items-center gap-2 sm:gap-2.5 ${
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0'
             }`}
           >
-            <span className="status-pill">
-              <Sparkles className="h-3.5 w-3.5" />
-              {data.title} · {data.badge}
+            <span className="status-pill max-w-full text-[10px] sm:text-[11px]">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {data.title} · {data.badge}
+              </span>
             </span>
             <span className="collab-pill inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold">
               <span className="collab-dot h-2 w-2 animate-pulse-soft rounded-full" />
@@ -293,7 +306,7 @@ export function HeroSection() {
           {/* Greeting + Location */}
           <div
             style={{ transitionDelay: '80ms' }}
-            className={`hero-mask-reveal mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-pearl-steel ${
+            className={`hero-mask-reveal mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-pearl-steel sm:mt-6 sm:gap-x-3 sm:text-sm ${
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0'
             }`}
           >
@@ -306,10 +319,10 @@ export function HeroSection() {
           </div>
 
           {/* Monumental Display Identity (`Unbounded` 700/800) with Masked Reveal */}
-          <div className="mt-2 overflow-hidden py-1">
+          <div className="mt-1.5 overflow-hidden py-1 sm:mt-2">
             <h1
               style={{ transitionDelay: '120ms' }}
-              className={`hero-name-title hero-mask-reveal text-4xl font-extrabold text-pearl-ink sm:text-6xl xl:text-[68px] ${
+              className={`hero-name-title hero-mask-reveal text-[30px] font-extrabold text-pearl-ink sm:text-5xl lg:text-6xl xl:text-[68px] ${
                 revealed ? 'translate-y-0 opacity-100' : 'translate-y-[108%] opacity-0'
               }`}
             >
@@ -318,10 +331,10 @@ export function HeroSection() {
           </div>
 
           {/* Core Tagline */}
-          <div className="mt-4 overflow-hidden">
+          <div className="mt-2.5 overflow-hidden sm:mt-4">
             <p
               style={{ transitionDelay: '210ms' }}
-              className={`hero-mask-reveal max-w-xl text-base leading-relaxed text-pearl-body sm:text-xl sm:leading-relaxed ${
+              className={`hero-mask-reveal max-w-xl text-[15px] leading-relaxed text-pearl-body sm:text-xl sm:leading-relaxed ${
                 revealed ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
               }`}
             >
@@ -333,7 +346,7 @@ export function HeroSection() {
           <div
             data-no-hold="true"
             style={{ transitionDelay: '280ms' }}
-            className={`vision-chip hero-mask-reveal mt-6 inline-flex max-w-[calc(100vw-2.5rem)] flex-col items-start gap-0.5 rounded-2xl px-3.5 py-2 sm:max-w-full sm:flex-row sm:items-center sm:gap-2.5 sm:rounded-full sm:px-4 sm:py-2.5 ${
+            className={`vision-chip hero-mask-reveal mt-4 inline-flex max-w-full flex-col items-start gap-0.5 rounded-2xl px-3.5 py-2 sm:mt-6 sm:flex-row sm:items-center sm:gap-2.5 sm:rounded-full sm:px-4 sm:py-2.5 ${
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
             }`}
           >
@@ -347,7 +360,7 @@ export function HeroSection() {
           {/* Primary Concentric Capsule + Spatial Action CTAs */}
           <div
             style={{ transitionDelay: '350ms' }}
-            className={`hero-mask-reveal mt-8 flex flex-wrap items-center gap-3.5 ${
+            className={`hero-mask-reveal mt-5 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-3.5 ${
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
             }`}
           >
@@ -359,7 +372,7 @@ export function HeroSection() {
                 audioEngine.playClickChime(659.25);
                 scrollToSection('works');
               }}
-              className="cta-capsule-hitbox text-sm"
+              className="cta-capsule-hitbox min-h-[44px] text-sm"
             >
               <span className="cta-capsule-visual">
                 <span aria-hidden="true" className="cta-capsule-halo" />
@@ -388,7 +401,7 @@ export function HeroSection() {
                 audioEngine.playClickChime(587.33);
                 scrollToSection('contact');
               }}
-              className="btn-secondary-spatial inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
+              className="btn-secondary-spatial inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold sm:px-6 sm:py-3.5"
             >
               {data.ctaSecondary}
             </button>
@@ -400,7 +413,7 @@ export function HeroSection() {
               data-no-hold="true"
               {...magneticCv}
               onClick={() => audioEngine.playClickChime(659.25)}
-              className="btn-secondary-spatial inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-medium"
+              className="btn-secondary-spatial inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium sm:px-5 sm:py-3.5"
             >
               <FileDown className="h-4 w-4 text-pearl-cyan" />
               <span>{data.ctaCv}</span>
@@ -410,12 +423,12 @@ export function HeroSection() {
           {/* Interactive 3D Liquid Glass & Shockwave Hint */}
           <p
             style={{ transitionDelay: '410ms' }}
-            className={`hero-mask-reveal mt-6 flex items-center gap-2 font-mono text-[11px] tracking-[0.04em] text-pearl-steel ${
+            className={`hero-mask-reveal mt-4 flex items-center gap-2 font-mono text-[11px] tracking-[0.04em] text-pearl-steel sm:mt-6 ${
               revealed ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
             }`}
           >
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-pearl-cyan" />
-            {data.holdCta}
+            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-pearl-cyan" />
+            <span>{data.holdCta}</span>
           </p>
         </div>
 
@@ -423,9 +436,9 @@ export function HeroSection() {
         <div className="pointer-events-none hidden min-h-[340px] lg:col-span-5 lg:block" />
       </div>
 
-      {/* Bottom Realtime Count-Up VisionOS Telemetry Bar */}
-      <div ref={statsBarRef} className="pointer-events-auto mx-auto mt-6 w-full max-w-7xl">
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+      {/* Bottom Realtime Count-Up VisionOS Telemetry Bar (Compact 2×2 on Phone, 4-Column on Desktop) */}
+      <div ref={statsBarRef} className="pointer-events-auto mx-auto mt-4 w-full max-w-7xl sm:mt-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4 lg:gap-4">
           {data.stats.map((stat, idx) => (
             <ScrollViewportReveal
               key={`hero-stat-${idx}`}

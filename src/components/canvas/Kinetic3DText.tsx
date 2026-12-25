@@ -298,7 +298,7 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
     if (upperMeshRef.current) {
       upperMeshRef.current.position.set(
         splitDist - smoothMouseXRef.current * 0.16,
-        (isMobile ? 0.34 : 0.28) - smoothMouseYRef.current * 0.08,
+        (isMobile ? 1.2 : 0.28) - smoothMouseYRef.current * 0.08,
         -2.4
       );
       upperMeshRef.current.rotation.set(0, heroT * 0.18, heroT * 0.025);
@@ -307,25 +307,30 @@ export function Kinetic3DText({ isMobile }: { isMobile: boolean }) {
     if (lowerMeshRef.current) {
       lowerMeshRef.current.position.set(
         -splitDist - smoothMouseXRef.current * 0.2,
-        (isMobile ? -0.58 : -0.82) - smoothMouseYRef.current * 0.08,
+        (isMobile ? 0.35 : -0.82) - smoothMouseYRef.current * 0.08,
         -2.75
       );
       lowerMeshRef.current.rotation.set(0, -heroT * 0.18, -heroT * 0.022);
     }
 
     const ctaCalm = isMobile ? 0.45 : 1 - heroT;
+    const mobileWatermarkDim = isMobile ? 0.58 : 1.0;
     (upperMat.uniforms.uColor.value as THREE.Color).copy(_targetUpperCol);
     (upperMat.uniforms.uHighlightColor.value as THREE.Color).copy(_targetHiCol);
     (upperMat.uniforms.uJellyXY.value as THREE.Vector2).set(jellyfishLivePos.x, jellyfishLivePos.y);
-    upperMat.uniforms.uBaseOpacity.value = THREE.MathUtils.lerp(0.26, 0.11, dark) * fadeOut;
-    upperMat.uniforms.uRefractBoost.value = THREE.MathUtils.lerp(0.24, 0.34, dark) * fadeOut;
+    upperMat.uniforms.uBaseOpacity.value =
+      THREE.MathUtils.lerp(0.26, 0.11, dark) * fadeOut * mobileWatermarkDim;
+    upperMat.uniforms.uRefractBoost.value =
+      THREE.MathUtils.lerp(0.24, 0.34, dark) * fadeOut * mobileWatermarkDim;
     upperMat.uniforms.uHeroCtaCalm.value = ctaCalm;
 
     (lowerMat.uniforms.uColor.value as THREE.Color).copy(_targetLowerCol);
     (lowerMat.uniforms.uHighlightColor.value as THREE.Color).copy(_targetHiCol);
     (lowerMat.uniforms.uJellyXY.value as THREE.Vector2).set(jellyfishLivePos.x, jellyfishLivePos.y);
-    lowerMat.uniforms.uBaseOpacity.value = THREE.MathUtils.lerp(0.18, 0.08, dark) * fadeOut;
-    lowerMat.uniforms.uRefractBoost.value = THREE.MathUtils.lerp(0.14, 0.24, dark) * fadeOut;
+    lowerMat.uniforms.uBaseOpacity.value =
+      THREE.MathUtils.lerp(0.18, 0.08, dark) * fadeOut * mobileWatermarkDim;
+    lowerMat.uniforms.uRefractBoost.value =
+      THREE.MathUtils.lerp(0.14, 0.24, dark) * fadeOut * mobileWatermarkDim;
     lowerMat.uniforms.uHeroCtaCalm.value = ctaCalm;
   });
 

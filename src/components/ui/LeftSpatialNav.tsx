@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock, Command, Layers, Moon, RotateCcw, Sun, Volume2, VolumeX } from 'lucide-react';
+import { Clock, Command, Layers, Moon, RotateCcw, Sun, Volume2, VolumeX, X } from 'lucide-react';
 import { oceanAmbience } from '../../audio/oceanAmbience';
 import { audioEngine } from '../../lib/audioEngine';
+import { DESKTOP_SECTIONS, getOrderedSections, useIsCompactViewport } from '../../lib/sections';
 import { scrollToSection, scrollToTop } from '../../lib/smoothScroll';
 import {
   subscribeScrollProgress,
@@ -9,27 +10,10 @@ import {
   type Language,
   type SectionId,
 } from '../../store/useLabStore';
+import { KAI_PANEL_DOM_ID, KaiOrbEmblem } from './KaiAssistant';
 import { KaiLogo } from './KaiLogo';
 import { LiveHcmClock } from './LiveHcmClock';
 import { MotionToggle } from './MotionToggle';
-
-interface SpatialNavSpec {
-  id: SectionId;
-  index: string;
-  en: string;
-  vi: string;
-}
-
-const SPATIAL_SECTIONS: SpatialNavSpec[] = [
-  { id: 'hero', index: '01', en: 'HERO', vi: 'MỞ ĐẦU' },
-  { id: 'about', index: '02', en: 'ABOUT', vi: 'HỒ SƠ' },
-  { id: 'ai', index: '03', en: 'AI FLOW', vi: 'QUY TRÌNH AI' },
-  { id: 'works', index: '04', en: 'WORKS', vi: 'DỰ ÁN' },
-  { id: 'studio', index: '05', en: 'OCEAN LAB', vi: 'LAB ĐẠI DƯƠNG' },
-  { id: 'career', index: '06', en: 'CAREER', vi: 'KINH NGHIỆM' },
-  { id: 'writing', index: '07', en: 'WRITING', vi: 'BÀI VIẾT' },
-  { id: 'contact', index: '08', en: 'CONTACT', vi: 'LIÊN HỆ' },
-];
 
 const SCRAMBLE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/';
 
@@ -90,12 +74,18 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
   const audioStatus = useLabStore((s) => s.audioStatus);
   const audioVolume = useLabStore((s) => s.audioVolume);
   const introPhase = useLabStore((s) => s.introPhase);
+  const kaiOpen = useLabStore((s) => s.kaiOpen);
+  const kaiThinking = useLabStore((s) => s.kaiThinking);
 
   const toggleLang = useLabStore((s) => s.toggleLang);
   const toggleTheme = useLabStore((s) => s.toggleTheme);
   const setAudioEnabled = useLabStore((s) => s.setAudioEnabled);
   const setAudioVolume = useLabStore((s) => s.setAudioVolume);
   const replayIntro = useLabStore((s) => s.replayIntro);
+  const toggleKaiOpen = useLabStore((s) => s.toggleKaiOpen);
+
+  const isCompact = useIsCompactViewport();
+  const compactSections = getOrderedSections(isCompact);
 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [audioPopoverOpen, setAudioPopoverOpen] = useState(false);
@@ -103,6 +93,10 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
 
   const holdTimerRef = useRef<number | null>(null);
   const laserBeamRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (kaiOpen) setMobileMenuOpen(false);
+  }, [kaiOpen]);
 
   // Zero-React-re-render GPU scaleY update for the vertical scroll progress laser beam
   useEffect(() => {
@@ -119,7 +113,11 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
   const normalizedActive: SectionId = activeSection === 'lab' ? 'studio' : activeSection;
   const activeIndex = Math.max(
     0,
-    SPATIAL_SECTIONS.findIndex((s) => s.id === normalizedActive)
+    DESKTOP_SECTIONS.findIndex((s) => s.id === normalizedActive)
+  );
+  const compactActiveIndex = Math.max(
+    0,
+    compactSections.findIndex((s) => s.id === normalizedActive)
   );
   const navRevealed = introPhase === 'dolly' || introPhase === 'done';
 
@@ -334,7 +332,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
                 }}
               />
 
-              {SPATIAL_SECTIONS.map((sec, idx) => {
+              {DESKTOP_SECTIONS.map((sec, idx) => {
                 const isActive = idx === activeIndex;
                 const isNodeHovered = hoveredIdx === idx;
                 const labelText = `${sec.index} ${lang === 'en' ? sec.en : sec.vi}`;
@@ -523,10 +521,10 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
         </div>
       </aside>
 
-      {/* Mobile / Tablet Floating Glass Bottom Bar (< 1024px) */}
+      {/* Mobile / Tablet Floating Glass Bottom Bar (< 1024px) — Kai AI docked cleanly in bar, all touch targets >= 44px */}
       <div
         data-no-hold="true"
-        className={`pointer-events-auto fixed inset-x-3 bottom-3 z-40 transition-[transform,opacity] duration-500 lg:hidden ${
+        className={`pointer-events-auto fixed inset-x-2 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl transition-[transform,opacity] duration-500 sm:inset-x-3 lg:hidden ${
           navRevealed ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
         }`}
       >
@@ -535,42 +533,84 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
             aria-label="Mobile section navigation"
             className="vision-glass mb-2.5 grid grid-cols-2 gap-1.5 rounded-2xl p-2.5"
           >
-            {SPATIAL_SECTIONS.map((sec, idx) => {
-              const isActive = idx === activeIndex;
+            {compactSections.map((sec, idx) => {
+              const isActive = idx === compactActiveIndex;
               return (
                 <button
                   key={sec.id}
                   type="button"
                   data-no-hold="true"
                   onClick={() => handleJump(sec.id, idx)}
-                  className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold transition-colors ${
+                  className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold transition-colors ${
                     isActive
                       ? 'bg-pearl-indigo/20 text-pearl-cyan'
                       : 'text-pearl-body hover:bg-pearl-indigo/10 hover:text-pearl-ink'
                   }`}
                 >
                   <span className="opacity-70">{sec.index}</span>
-                  <span>{lang === 'en' ? sec.en : sec.vi}</span>
+                  <span className="truncate">{lang === 'en' ? sec.en : sec.vi}</span>
                 </button>
               );
             })}
-            <MotionToggle
-              showLabel
-              className="col-span-2 flex items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold text-pearl-body transition-colors hover:bg-pearl-indigo/10 hover:text-pearl-ink"
-              iconClassName="h-3.5 w-3.5"
-            />
+
+            <div className="vision-divider col-span-2 mt-1 grid grid-cols-2 gap-1.5 border-t pt-2">
+              <MotionToggle
+                showLabel
+                className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold text-pearl-body transition-colors hover:bg-pearl-indigo/10 hover:text-pearl-ink"
+                iconClassName="h-3.5 w-3.5 shrink-0"
+              />
+              <button
+                type="button"
+                data-no-hold="true"
+                data-audio-toggle="true"
+                onClick={handleToggleAudio}
+                aria-pressed={audioEnabled}
+                aria-label={
+                  audioEnabled
+                    ? lang === 'en'
+                      ? 'Mute deep ocean soundscape'
+                      : 'Tắt nhạc nền đại dương'
+                    : lang === 'en'
+                      ? 'Enable deep ocean soundscape'
+                      : 'Bật nhạc nền đại dương'
+                }
+                title={audioStatusLabel}
+                className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left font-mono text-[11px] font-semibold transition-colors ${
+                  audioEnabled && audioStatus === 'playing'
+                    ? 'bg-pearl-indigo/20 text-pearl-cyan'
+                    : 'text-pearl-body hover:bg-pearl-indigo/10 hover:text-pearl-ink'
+                }`}
+              >
+                {audioEnabled ? (
+                  audioStatus === 'playing' ? (
+                    <span className="flex h-3.5 shrink-0 items-center gap-[2px]">
+                      <span className="h-2.5 w-[2px] animate-sound-bar rounded-full bg-pearl-cyan" />
+                      <span
+                        className="h-3.5 w-[2px] animate-sound-bar rounded-full bg-pearl-indigo"
+                        style={{ animationDelay: '160ms' }}
+                      />
+                    </span>
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 shrink-0 text-pearl-cyan" />
+                  )
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span className="truncate">{audioStatusLabel}</span>
+              </button>
+            </div>
           </nav>
         )}
 
-        <div className="vision-glass-fixed flex items-center justify-between gap-2 rounded-full px-3.5 py-2">
+        <div className="vision-glass-fixed flex items-center justify-between gap-1.5 rounded-full px-2 py-1.5 sm:gap-2 sm:px-2.5">
           <button
             type="button"
             data-no-hold="true"
             onClick={() => scrollToTop()}
             aria-label={lang === 'en' ? 'Kai — Scroll to top' : 'Kai — Cuộn lên đầu trang'}
-            className="inline-flex items-center px-1.5"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full px-1.5"
           >
-            <KaiLogo className="h-[19px] w-auto" />
+            <KaiLogo className="h-[18px] w-auto" />
           </button>
 
           <button
@@ -579,68 +619,84 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-label={lang === 'en' ? 'Toggle section menu' : 'Mở danh sách mục'}
-            className="vision-chip inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-pearl-ink"
+            className="vision-chip inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-pearl-ink sm:flex-initial sm:px-3.5"
           >
-            <Layers className="h-3.5 w-3.5 text-pearl-cyan" />
-            <span>
-              {SPATIAL_SECTIONS[activeIndex]?.index}{' '}
+            <Layers className="h-3.5 w-3.5 shrink-0 text-pearl-cyan" />
+            <span className="truncate">
+              {compactSections[compactActiveIndex]?.index}{' '}
               {lang === 'en'
-                ? SPATIAL_SECTIONS[activeIndex]?.en
-                : SPATIAL_SECTIONS[activeIndex]?.vi}
+                ? compactSections[compactActiveIndex]?.en
+                : compactSections[compactActiveIndex]?.vi}
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               data-no-hold="true"
               onClick={handleToggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="vision-chip flex h-8 w-8 items-center justify-center rounded-full text-pearl-cyan"
+              aria-label={
+                theme === 'dark'
+                  ? lang === 'en'
+                    ? 'Switch to Light Mode'
+                    : 'Chuyển giao diện Sáng'
+                  : lang === 'en'
+                    ? 'Switch to Dark Mode'
+                    : 'Chuyển giao diện Tối'
+              }
+              className="vision-chip flex h-11 w-11 items-center justify-center rounded-full text-pearl-cyan"
             >
-              {theme === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+              {theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
             <button
               type="button"
               data-no-hold="true"
               onClick={handleToggleLang}
               aria-label={lang === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
-              className="vision-chip flex h-8 w-8 items-center justify-center rounded-full font-mono text-[10px] font-bold text-pearl-ink"
+              className="vision-chip flex h-11 w-11 items-center justify-center rounded-full font-mono text-[11px] font-bold text-pearl-ink"
             >
               {lang.toUpperCase()}
             </button>
             <button
               type="button"
               data-no-hold="true"
-              data-audio-toggle="true"
-              onClick={handleToggleAudio}
-              aria-pressed={audioEnabled}
-              aria-label={audioEnabled ? 'Mute soundscape' : 'Enable soundscape'}
-              title={audioStatusLabel}
-              className={`vision-chip flex h-8 w-8 items-center justify-center rounded-full ${
-                audioEnabled && audioStatus === 'playing'
-                  ? 'border-pearl-cyan/50 text-pearl-cyan'
-                  : 'text-pearl-steel'
+              data-kai-trigger="true"
+              data-kai-docked="true"
+              aria-expanded={kaiOpen}
+              aria-controls={kaiOpen ? KAI_PANEL_DOM_ID : undefined}
+              aria-label={
+                kaiOpen
+                  ? lang === 'en'
+                    ? 'Close Kai Assistant'
+                    : 'Đóng trợ lý Kai'
+                  : lang === 'en'
+                    ? 'Ask Kai AI'
+                    : 'Hỏi trợ lý Kai'
+              }
+              onClick={() => {
+                audioEngine.playClickChime(kaiOpen ? 523.25 : 783.99);
+                setMobileMenuOpen(false);
+                toggleKaiOpen();
+              }}
+              className={`vision-chip relative flex h-11 w-11 items-center justify-center rounded-full transition-[border-color,box-shadow] ${
+                kaiThinking
+                  ? 'border-pearl-cyan shadow-[0_0_18px_-3px_var(--accent-glow-strong)] ring-2 ring-pearl-cyan/40'
+                  : kaiOpen
+                    ? 'border-pearl-cyan/75 shadow-[0_0_16px_-3px_var(--accent-glow-strong)]'
+                    : 'border-pearl-cyan/40'
               }`}
             >
-              {audioEnabled ? (
-                audioStatus === 'playing' ? (
-                  <span className="flex h-3 items-center gap-[2px]">
-                    <span className="h-2.5 w-[2px] animate-sound-bar rounded-full bg-pearl-cyan" />
-                    <span
-                      className="h-3 w-[2px] animate-sound-bar rounded-full bg-pearl-indigo"
-                      style={{ animationDelay: '160ms' }}
-                    />
-                  </span>
-                ) : (
-                  <span className="flex h-3 items-center gap-[2px]">
-                    <span className="h-[5px] w-[2px] rounded-full bg-pearl-steel/75" />
-                    <span className="h-[5px] w-[2px] rounded-full bg-pearl-steel/75" />
-                  </span>
-                )
+              {kaiOpen ? (
+                <X className="h-4 w-4 text-pearl-cyan" />
               ) : (
-                <VolumeX className="h-3.5 w-3.5" />
+                <KaiOrbEmblem className="h-7 w-7" />
               )}
+              <span
+                aria-hidden="true"
+                className="kai-ai-badge absolute -bottom-0.5 -right-0.5 flex h-[15px] min-w-[17px] items-center justify-center rounded px-0.5 font-mono text-[8px] font-bold leading-none"
+              >
+                AI
+              </span>
             </button>
           </div>
         </div>

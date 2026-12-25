@@ -265,7 +265,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
         </div>
       </header>
 
-      <main className="mx-auto mt-8 max-w-6xl px-4 sm:mt-12 sm:px-6">
+      <main className="mx-auto mt-8 max-w-6xl px-4 pb-24 sm:mt-12 sm:px-6 lg:pb-12">
         {meta ? (
           <article aria-labelledby="article-title" data-no-hold="true">
             {/* Hero Article Header Card */}
@@ -476,7 +476,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                       type="button"
                       data-no-hold="true"
                       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                      className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-semibold text-pearl-cyan hover:border-pearl-cyan"
+                      className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 font-mono text-[11px] font-semibold text-pearl-cyan hover:border-pearl-cyan lg:min-h-0 lg:px-3 lg:py-1"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                       <span>{lang === 'en' ? 'Top' : 'Lên đầu'}</span>

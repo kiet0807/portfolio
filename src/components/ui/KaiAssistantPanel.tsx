@@ -217,6 +217,7 @@ export default function KaiAssistantPanel({
       if (!(target instanceof Node)) return;
       if (rootRef.current?.contains(target)) return;
       if (triggerRef?.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[data-kai-trigger="true"]')) return;
       onClose(false);
     };
     document.addEventListener('keydown', onKeyDown);
@@ -370,8 +371,8 @@ export default function KaiAssistantPanel({
         data-no-hold="true"
         data-lenis-prevent
         style={mobileVvStyle ?? undefined}
-        className={`vision-glass animate-phrase-in pointer-events-auto fixed inset-x-3 bottom-3 z-[60] flex max-h-[85dvh] flex-col overflow-hidden rounded-[26px] border-pearl-cyan/35 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.68),0_0_28px_-8px_var(--accent-glow-soft)] md:inset-x-auto md:right-5 md:max-h-[min(35rem,calc(100dvh-9.5rem))] md:w-[24rem] md:rounded-[28px] ${
-          liftAboveOptics ? 'md:bottom-[142px]' : 'md:bottom-[92px]'
+        className={`vision-glass animate-phrase-in pointer-events-auto fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] flex max-h-[85dvh] flex-col overflow-hidden rounded-[26px] border-pearl-cyan/35 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.68),0_0_28px_-8px_var(--accent-glow-soft)] md:inset-x-auto md:right-5 md:max-h-[min(35rem,calc(100dvh-7.5rem))] md:w-[24rem] md:rounded-[28px] ${
+          liftAboveOptics ? 'md:bottom-[84px] lg:bottom-[80px]' : 'md:bottom-[92px]'
         }`}
       >
         {/* Top VisionOS Glass Header (`shrink-0` — always pinned & reachable above keyboard!) */}
@@ -401,7 +402,7 @@ export default function KaiAssistantPanel({
           data-no-hold="true"
           onClick={() => onClose(true)}
           aria-label={lang === 'en' ? 'Close Kai' : 'Đóng Kai'}
-          className="vision-chip flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-pearl-steel hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+          className="vision-chip flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-pearl-steel hover:border-pearl-cyan/50 hover:text-pearl-cyan md:h-9 md:w-9"
         >
           <X className="h-4 w-4" />
         </button>
@@ -500,7 +501,7 @@ export default function KaiAssistantPanel({
                 type="button"
                 data-no-hold="true"
                 onClick={() => askTopic(topic)}
-                className="vision-chip rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap text-pearl-ink hover:border-pearl-cyan/60 hover:text-pearl-cyan"
+                className="vision-chip inline-flex min-h-[44px] items-center rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap text-pearl-ink hover:border-pearl-cyan/60 hover:text-pearl-cyan md:min-h-0 md:px-3 md:py-1.5"
               >
                 {topic.question[lang]}
               </button>
@@ -522,13 +523,13 @@ export default function KaiAssistantPanel({
               autoComplete="off"
               enterKeyHint="send"
               placeholder={lang === 'en' ? 'Ask Kai about Kiet…' : 'Hỏi Kai về Kiệt…'}
-              className="vision-tile h-10 min-w-0 flex-1 rounded-full px-4 text-[16px] text-pearl-ink outline-none placeholder:text-pearl-steel focus:border-pearl-cyan/60 sm:text-sm"
+              className="vision-tile h-11 min-w-0 flex-1 rounded-full px-4 text-[16px] text-pearl-ink outline-none placeholder:text-pearl-steel focus:border-pearl-cyan/60 md:h-10 md:text-sm"
             />
             <button
               type="submit"
               disabled={pending || draft.trim() === ''}
               aria-label={lang === 'en' ? 'Send message' : 'Gửi câu hỏi'}
-              className="cta-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-45"
+              className="cta-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-45 md:h-10 md:w-10"
             >
               <Send className="h-4 w-4" />
             </button>

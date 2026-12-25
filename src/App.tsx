@@ -27,6 +27,7 @@ import {
 } from './lib/router';
 import { refreshScrollChoreography } from './lib/scrollChoreography';
 import { initScrollReveals, refreshScrollReveals } from './lib/scrollReveals';
+import { useIsCompactViewport } from './lib/sections';
 import { subscribeMotion } from './lib/motion';
 import { initSmoothScroll, scrollToSection } from './lib/smoothScroll';
 import { useLabStore, type Language, type SectionId } from './store/useLabStore';
@@ -53,6 +54,7 @@ export function App() {
   const lang = useLabStore((s) => s.lang);
   const setLang = useLabStore((s) => s.setLang);
   const introPhase = useLabStore((s) => s.introPhase);
+  const isCompact = useIsCompactViewport();
 
   const [route, setRoute] = useState<AppRoute>(() => {
     const initial = resolveRoute(
@@ -120,7 +122,7 @@ export function App() {
     return subscribeMotion(refreshScrollReveals);
   }, [route.kind]);
 
-  // Refresh home ScrollTriggers whenever language changes on the home route
+  // Refresh home ScrollTriggers whenever language or compact layout order changes on the home route
   useEffect(() => {
     if (route.kind !== 'home') return;
     const id = window.requestAnimationFrame(() => {
@@ -128,7 +130,7 @@ export function App() {
       refreshScrollReveals();
     });
     return () => window.cancelAnimationFrame(id);
-  }, [lang, route.kind]);
+  }, [lang, isCompact, route.kind]);
 
   // Mount Lenis + GSAP ScrollReveals ONLY on the 7-section home route (and honor pending hash jumps)
   useEffect(() => {
@@ -181,7 +183,8 @@ export function App() {
       const enData = PORTFOLIO_DATA.en;
       if (enData.hero.avatarUrl) imageUrls.add(enData.hero.avatarUrl);
       for (const project of enData.works.featured) {
-        if (project.thumbnail) imageUrls.add(project.thumbnail);
+        const picture = project.productShot.src || project.thumbnail;
+        if (picture) imageUrls.add(picture);
       }
 
       const decodeTasks: Array<Promise<unknown>> = [];
@@ -403,16 +406,28 @@ export function App() {
             onOpenPalette={() => setPaletteOpen(true)}
             onSwitchLang={handleSwitchLang}
           />
-          <LabChrome />
 
-          <main className="pointer-events-none relative z-10 pb-20 lg:pb-0 lg:pl-24 xl:pl-28">
+          <main className="pointer-events-none relative z-10 pb-24 lg:pb-0 lg:pl-24 xl:pl-28">
             <HeroSection />
-            <AboutBentoSection />
-            <AiWorkflowSection />
-            <WorksShowcaseSection />
-            <PhysicsStudioSection />
-            <CareerMatrixSection />
-            <WritingContactSection />
+            {isCompact ? (
+              <>
+                <WorksShowcaseSection />
+                <CareerMatrixSection />
+                <AiWorkflowSection />
+                <AboutBentoSection />
+                <PhysicsStudioSection />
+                <WritingContactSection />
+              </>
+            ) : (
+              <>
+                <AboutBentoSection />
+                <AiWorkflowSection />
+                <WorksShowcaseSection />
+                <PhysicsStudioSection />
+                <CareerMatrixSection />
+                <WritingContactSection />
+              </>
+            )}
           </main>
         </>
       ) : route.kind === 'article' ? (
@@ -435,8 +450,12 @@ export function App() {
         <NotFoundView lang={route.lang} />
       )}
 
-      {/* Ask Kai AI Assistant — VisionOS Glass Orb FAB & Chat Panel (lifted cleanly above Optics pill on home) */}
-      <KaiAssistant liftAboveOptics={isHome} onJumpSection={handleAssistantJump} />
+      {/* Ask Kai AI Assistant — Docks in mobile bottom bar (<1024px) & inline beside Optics on desktop (>=1024px) */}
+      <KaiAssistant
+        liftAboveOptics={isHome}
+        desktopDockRight={isHome ? <LabChrome inline /> : undefined}
+        onJumpSection={handleAssistantJump}
+      />
 
       {/* Spotlight Command Palette (⌘K / Ctrl+K) */}
       {paletteOpen ? (

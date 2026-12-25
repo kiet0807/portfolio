@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FileText,
   Globe,
+  Image as ImageIcon,
   Layers,
   Lock,
   Sparkles,
@@ -20,16 +21,20 @@ import { audioEngine } from '../../lib/audioEngine';
 import { isInternalRouteHref, navigateTo } from '../../lib/router';
 import { refreshScrollChoreography } from '../../lib/scrollChoreography';
 import { refreshScrollReveals } from '../../lib/scrollReveals';
+import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
 import { createSpotlightHandlers } from '../../lib/spotlight';
 import {
   CRYSTAL_PRESETS,
   getActivePresetPalette,
   resolveCrystalPresetId,
   useLabStore,
+  type Language,
 } from '../../store/useLabStore';
 import { ScrollViewportReveal } from '../ui/ScrollViewportReveal';
 
 type ArchiveFilter = 'all' | 'onflow' | 'fintech' | 'web';
+
+const COMPACT_ARCHIVE_LIMIT = 4;
 
 function getArchiveGroup(id: string): ArchiveFilter {
   if (id === 'onflow-ops' || id === 'inbound-booking' || id === 'taiga-sheets') return 'onflow';
@@ -51,62 +56,156 @@ function LinkIcon({ kind }: { kind: ProjectLink['kind'] }) {
 }
 
 const PREVIEW_WIDTH = 1200;
-const PREVIEW_HEIGHT = 630;
+const PREVIEW_HEIGHT = 750;
+const THUMBNAIL_HEIGHT = 630;
 
-function ProjectVisualPreview({ project }: { project: FeaturedProject }) {
+/**
+ * Reserved real-product screenshot frame (P1-04):
+ * - Renders the real screenshot automatically as soon as `project.productShot.src` is supplied by the owner.
+ * - Until then the project keeps its current picture (`project.thumbnail`), in that picture's own proportions.
+ * - With neither (or when the picture fails to load), displays a high-tech mirror-glazed optical capture frame
+ *   describing the real workflow screen — with zero fabricated mockups and locked 16:10 geometry (0 CLS).
+ */
+function ProjectVisualPreview({
+  project,
+  lang,
+}: {
+  project: FeaturedProject;
+  lang: Language;
+}) {
+  const shot = project.productShot;
+  const shotSrc = shot.src.trim();
+  const rawSrc = shotSrc || (project.thumbnail ?? '');
+  const height = shotSrc ? PREVIEW_HEIGHT : THUMBNAIL_HEIGHT;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const hasPicture = rawSrc.length > 0 && failedSrc !== rawSrc;
+
   return (
-    <div className="vision-tile relative overflow-hidden rounded-2xl shadow-lg">
-      <div className="vision-divider flex items-center justify-between gap-3 border-b px-3.5 py-2">
+    <figure
+      data-product-shot-slot={project.id}
+      data-shot-state={hasPicture ? (shotSrc ? 'ready' : 'thumbnail') : 'awaiting-capture'}
+      className="vision-tile relative overflow-hidden rounded-2xl shadow-lg"
+    >
+      {/* Top Spatial Viewport Bezel */}
+      <div className="vision-divider flex items-center justify-between gap-2.5 border-b px-3.5 py-2">
         <div className="flex shrink-0 items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-pearl-indigo/80" />
           <span className="h-2.5 w-2.5 rounded-full bg-pearl-violet/80" />
           <span className="h-2.5 w-2.5 rounded-full bg-pearl-cyan/90" />
         </div>
-        <span className="min-w-0 truncate font-mono text-[10px] font-semibold tracking-[0.12em] text-pearl-cyan">
+        <span className="min-w-0 truncate font-mono text-[10px] font-semibold tracking-[0.1em] text-pearl-cyan">
           {project.previewTag}
         </span>
+        {!hasPicture ? (
+          <span className="hidden shrink-0 rounded-full border border-pearl-cyan/25 bg-pearl-indigo/15 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-pearl-steel sm:inline-flex">
+            {lang === 'en' ? '16:10 · Screen slot' : '16:10 · Khung ảnh thật'}
+          </span>
+        ) : null}
       </div>
+
+      {/* Locked 16:10 Media Stage (zero layout shift when real screenshot drops in) */}
       <div
-        className="relative w-full overflow-hidden bg-[#050A18]"
-        style={{ aspectRatio: `${PREVIEW_WIDTH} / ${PREVIEW_HEIGHT}` }}
+        className="project-shot-stage relative w-full overflow-hidden"
+        style={{ aspectRatio: `${PREVIEW_WIDTH} / ${hasPicture ? height : PREVIEW_HEIGHT}` }}
       >
-        {project.thumbnail ? (
+        {hasPicture ? (
           <img
-            src={project.thumbnail}
-            alt={project.thumbnailAlt ?? project.name}
+            src={rawSrc}
+            alt={shotSrc ? shot.alt : (project.thumbnailAlt ?? project.name)}
             width={PREVIEW_WIDTH}
-            height={PREVIEW_HEIGHT}
+            height={height}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            onError={() => setFailedSrc(rawSrc)}
+            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
           />
         ) : (
-          // No screenshot available: a static tile in the project accent, same box as an image (no layout shift).
-          <div
-            aria-hidden="true"
-            className="flex h-full w-full items-center justify-center"
-            style={{
-              background: `radial-gradient(ellipse at 70% 20%, ${project.accentHex}55, transparent 60%), linear-gradient(180deg, #060C1C, #0A1530)`,
-            }}
-          >
-            <span className="px-6 text-center font-display text-3xl font-bold tracking-[-0.02em] text-white sm:text-5xl">
-              {project.name}
-            </span>
+          <div className="relative flex h-full w-full flex-col items-center justify-center px-5 py-4 text-center sm:px-8">
+            {/* Project-tinted bioluminescent radial aura */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background: `radial-gradient(ellipse 68% 60% at 50% 24%, ${project.accentHex}30, transparent 72%)`,
+              }}
+            />
+
+            {/* Precision Optical Corner Reticle Brackets */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-3 h-3.5 w-3.5 border-l-2 border-t-2 border-pearl-cyan/45"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 border-r-2 border-t-2 border-pearl-cyan/45"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-3 left-3 h-3.5 w-3.5 border-b-2 border-l-2 border-pearl-indigo/50"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-3 right-3 h-3.5 w-3.5 border-b-2 border-r-2 border-pearl-indigo/50"
+            />
+
+            {/* Center Lens Medallion + Real View Specification (NO fake product UI) */}
+            <div className="relative z-10 flex max-w-md flex-col items-center">
+              <span
+                aria-hidden="true"
+                className="vision-chip flex h-10 w-10 items-center justify-center rounded-2xl sm:h-11 sm:w-11"
+                style={{
+                  borderColor: `${project.accentHex}66`,
+                  boxShadow: `0 0 22px -6px ${project.accentHex}80`,
+                }}
+              >
+                <ImageIcon className="h-4 w-4 text-pearl-cyan sm:h-5 sm:w-5" />
+              </span>
+
+              <p className="mt-2.5 font-display text-lg font-bold tracking-[-0.02em] text-pearl-ink sm:mt-3 sm:text-2xl">
+                {project.name}
+              </p>
+
+              <p className="mt-1 text-xs font-medium leading-snug text-pearl-body sm:text-sm">
+                {shot.sceneLabel}
+              </p>
+
+              <span className="vision-chip mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.06em] text-pearl-cyan sm:text-[11px]">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: project.accentHex }}
+                />
+                <span>
+                  {lang === 'en'
+                    ? 'Real product screenshot · coming soon'
+                    : 'Ảnh sản phẩm thực tế · đang cập nhật'}
+                </span>
+              </span>
+            </div>
           </div>
         )}
       </div>
-    </div>
+
+      {/* The caption describes the real screenshot, so it only comes with it */}
+      {shotSrc ? (
+        <figcaption className="vision-divider flex items-center justify-between gap-3 border-t px-3.5 py-2 text-[11.5px] leading-snug text-pearl-steel sm:text-xs">
+          <span className="min-w-0">{shot.caption}</span>
+        </figcaption>
+      ) : null}
+    </figure>
   );
 }
 
 function FeaturedProjectCard({
   project,
   roleLabel,
+  lang,
   isFocused,
   onFocusCard,
 }: {
   project: FeaturedProject;
   roleLabel: string;
+  lang: Language;
   isFocused: boolean;
   onFocusCard: (index: number) => void;
 }) {
@@ -148,7 +247,7 @@ function FeaturedProjectCard({
       }}
       onMouseLeave={() => setHoveredProject(null, null)}
       {...spotlight}
-      className="card-inner vision-glass vision-spotlight group relative rounded-[28px] p-6 sm:p-8"
+      className="card-inner vision-glass vision-spotlight group relative rounded-[24px] p-4 sm:rounded-[26px] sm:p-6 lg:rounded-[28px] lg:p-8"
     >
       <span
         aria-hidden="true"
@@ -160,7 +259,7 @@ function FeaturedProjectCard({
           isFocused ? 'opacity-100' : 'opacity-0'
         }`}
       />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="card-tag-pill rounded-full px-2.5 py-0.5 font-mono text-xs font-bold">
             {project.index}
@@ -177,52 +276,53 @@ function FeaturedProjectCard({
         </span>
       </div>
 
-      <div className="mt-4">
-        <h3 className="font-display text-2xl font-bold tracking-[-0.02em] text-pearl-ink sm:text-3xl">
+      <div className="mt-3 sm:mt-4">
+        <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-pearl-ink sm:text-2xl lg:text-3xl">
           {project.name}
         </h3>
-        <p className="mt-1 text-sm font-medium text-pearl-cyan">
+        <p className="mt-1 text-xs font-medium text-pearl-cyan sm:text-sm">
           {roleLabel}: {project.role}
         </p>
       </div>
 
-      <div className="mt-5">
-        <ProjectVisualPreview project={project} />
+      <div className="mt-4 sm:mt-5">
+        <ProjectVisualPreview project={project} lang={lang} />
       </div>
 
-      <p className="mt-5 text-[15px] leading-relaxed text-pearl-body sm:text-base">
+      <p className="mt-4 text-[14.5px] leading-relaxed text-pearl-body sm:mt-5 sm:text-base">
         {project.description}
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* Metrics: compact unified 3-row strip on phones (< 640px, zero cramping at 360px) -> 3-column grid on >= 640px */}
+      <div className="mt-4 max-sm:vision-tile max-sm:overflow-hidden max-sm:rounded-2xl sm:mt-6 sm:grid sm:grid-cols-3 sm:gap-3">
         {project.metrics.map((metric, idx) => (
           <div
             key={idx}
-            className="vision-tile flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-2xl px-3.5 py-3 sm:block"
+            className="flex min-w-0 items-baseline justify-between gap-3 px-3.5 py-2.5 max-sm:vision-divider max-sm:border-t max-sm:first:border-t-0 sm:vision-tile sm:block sm:rounded-2xl sm:px-3.5 sm:py-3"
           >
-            <div className="metric-accent break-words font-display text-xl font-bold leading-tight tabular-nums sm:text-xl xl:text-2xl">
+            <div className="metric-accent shrink-0 font-display text-base font-bold leading-tight tabular-nums sm:text-xl xl:text-2xl">
               {metric.value}
             </div>
-            <p className="min-w-0 text-[12px] leading-snug text-pearl-steel sm:mt-0.5 sm:text-xs">
+            <p className="min-w-0 text-right text-[11.5px] leading-snug text-pearl-steel sm:mt-0.5 sm:text-left sm:text-xs">
               {metric.label}
             </p>
           </div>
         ))}
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-1.5 sm:mt-5 sm:gap-2">
         {project.stack.map((tech) => (
           <span
             key={tech}
-            className="card-tag-pill rounded-full px-3 py-1 font-mono text-[11px] font-semibold"
+            className="card-tag-pill rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold sm:px-3"
           >
             {tech}
           </span>
         ))}
       </div>
 
-      <div className="vision-divider mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="vision-divider mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t pt-4 sm:mt-6 sm:gap-3 sm:pt-5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {project.links.map((link) => {
             const internal = isInternalRouteHref(link.href);
             return (
@@ -246,7 +346,7 @@ function FeaturedProjectCard({
                     navigateTo(link.href);
                   }
                 }}
-                className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+                className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-pearl-ink hover:-translate-y-0.5 hover:border-pearl-cyan/50 hover:text-pearl-cyan lg:min-h-0 lg:py-1.5"
               >
                 <LinkIcon kind={link.kind} />
                 <span>{link.label}</span>
@@ -295,13 +395,13 @@ function ArchiveAccordionRow({
         data-no-hold="true"
         aria-expanded={expanded}
         onClick={onToggle}
-        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6"
+        className="flex min-h-[52px] w-full items-center justify-between gap-4 px-4 py-3.5 text-left sm:px-6 sm:py-4"
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4">
           <span className="font-mono text-xs font-semibold text-pearl-cyan tabular-nums">
             {item.year}
           </span>
-          <span className="font-display text-base font-bold text-pearl-ink sm:text-lg">
+          <span className="font-display text-sm font-bold text-pearl-ink sm:text-base lg:text-lg">
             {item.name}
           </span>
         </div>
@@ -328,12 +428,13 @@ function ArchiveAccordionRow({
       </button>
 
       <div
+        aria-hidden={!expanded}
         className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
           expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         }`}
       >
         <div className="overflow-hidden">
-          <div className="vision-divider border-t px-5 pb-5 pt-4 sm:px-6">
+          <div className="vision-divider border-t px-4 pb-4 pt-3.5 sm:px-6 sm:pb-5 sm:pt-4">
             <p className="text-sm leading-relaxed text-pearl-body sm:text-[15px]">
               {item.description}
             </p>
@@ -355,8 +456,9 @@ function ArchiveAccordionRow({
                   href={item.href}
                   target="_blank"
                   rel="noreferrer"
+                  tabIndex={expanded ? undefined : -1}
                   data-no-hold="true"
-                  className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan hover:bg-pearl-indigo/20"
+                  className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan hover:bg-pearl-indigo/20 lg:min-h-0 lg:py-1.5"
                 >
                   <span>{lang === 'en' ? 'Visit project' : 'Xem dự án'}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -374,15 +476,24 @@ export function WorksShowcaseSection() {
   const lang = useLabStore((s) => s.lang);
   const theme = useLabStore((s) => s.theme);
   const works = PORTFOLIO_DATA[lang].works;
+  const isCompact = useIsCompactViewport();
+  const sectionNum = getSectionIndex('works', isCompact);
 
   const [focusedIdx, setFocusedIdx] = useState(0);
   const [filter, setFilter] = useState<ArchiveFilter>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [showAllArchiveCompact, setShowAllArchiveCompact] = useState(false);
 
   const filteredArchive = useMemo(() => {
     if (filter === 'all') return works.archive;
     return works.archive.filter((item) => getArchiveGroup(item.id) === filter);
   }, [filter, works.archive]);
+
+  const visibleArchive =
+    isCompact && !showAllArchiveCompact
+      ? filteredArchive.slice(0, COMPACT_ARCHIVE_LIMIT)
+      : filteredArchive;
+  const hiddenArchiveCount = filteredArchive.length - visibleArchive.length;
 
   const filterOptions: Array<{ id: ArchiveFilter; label: string }> = [
     {
@@ -406,10 +517,20 @@ export function WorksShowcaseSection() {
   const handleFilterChange = (nextFilter: ArchiveFilter) => {
     audioEngine.playClickChime(620);
     setFilter(nextFilter);
+    setShowAllArchiveCompact(false);
     window.requestAnimationFrame(() => {
       refreshScrollChoreography();
       refreshScrollReveals();
     });
+  };
+
+  const handleToggleShowAllArchive = () => {
+    audioEngine.playClickChime(640);
+    setShowAllArchiveCompact((prev) => !prev);
+    window.setTimeout(() => {
+      refreshScrollChoreography();
+      refreshScrollReveals();
+    }, 80);
   };
 
   const activeFeatured = works.featured[focusedIdx] ?? works.featured[0];
@@ -422,21 +543,21 @@ export function WorksShowcaseSection() {
     <section
       id="works"
       data-section-id="works"
-      className="relative px-4 py-24 sm:px-6 sm:py-32"
+      className="relative px-4 py-10 sm:px-6 sm:py-14 lg:py-32"
     >
       <div className="mx-auto w-full max-w-7xl">
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="grid grid-cols-1 items-start gap-5 sm:gap-6 lg:grid-cols-12 lg:gap-10">
           {/* Left Sticky Index Rail */}
           <div className="pointer-events-auto lg:sticky lg:top-20 lg:col-span-4">
             <span className="status-pill">
               <Layers className="h-3.5 w-3.5 text-pearl-cyan" />
-              04 · {works.eyebrow}
+              {sectionNum} · {works.eyebrow}
             </span>
 
-            <div className="mt-4 overflow-hidden py-1">
+            <div className="mt-3 overflow-hidden py-1 sm:mt-4">
               <h2
                 data-reveal-heading
-                className="display-title text-4xl font-bold text-pearl-ink sm:text-5xl"
+                className="display-title text-3xl font-bold text-pearl-ink sm:text-4xl lg:text-5xl"
               >
                 {works.heading}
               </h2>
@@ -445,14 +566,49 @@ export function WorksShowcaseSection() {
             <div
               data-reveal-rule
               aria-hidden="true"
-              className="mt-4 h-px w-full max-w-xs bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent"
+              className="mt-3 h-px w-full max-w-xs bg-gradient-to-r from-pearl-cyan/60 via-pearl-indigo/40 to-transparent sm:mt-4"
             />
 
-            <p className="mt-4 text-sm leading-relaxed text-pearl-body sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-pearl-body sm:mt-4 sm:text-base">
               {works.subtitle}
             </p>
 
-            <div data-no-hold="true" className="vision-glass mt-7 rounded-[24px] p-5">
+            {/* Compact Horizontal Quick-Jump Pill Rail (< 1024px) — keeps first project card high above fold */}
+            <div
+              data-no-hold="true"
+              aria-label={works.featuredLabel}
+              className="mt-4 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] lg:hidden"
+            >
+              {works.featured.map((proj, idx) => {
+                const preset = CRYSTAL_PRESETS[resolveCrystalPresetId(proj.colorPreset)];
+                const isCurrent = idx === focusedIdx;
+                return (
+                  <button
+                    key={proj.id}
+                    type="button"
+                    data-no-hold="true"
+                    onClick={() => {
+                      audioEngine.playClickChime(620 + idx * 55);
+                      setFocusedIdx(idx);
+                      const el = document.getElementById(`project-${proj.id}`);
+                      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      isCurrent
+                        ? 'accent-pill-active'
+                        : 'vision-chip text-pearl-body hover:border-pearl-cyan/45 hover:text-pearl-ink'
+                    }`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${preset.swatchClass}`} />
+                    <span className="font-mono text-[10px] opacity-75">{proj.index}</span>
+                    <span className="whitespace-nowrap">{proj.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop Full Vertical Sticky Index Card (>= 1024px) */}
+            <div data-no-hold="true" className="vision-glass mt-7 hidden rounded-[24px] p-5 lg:block">
               <div className="vision-divider flex items-center justify-between border-b pb-3.5">
                 <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-pearl-cyan">
                   {works.featuredLabel}
@@ -462,7 +618,7 @@ export function WorksShowcaseSection() {
                 </span>
               </div>
 
-              <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="mt-3 grid grid-cols-1 gap-1.5">
                 {works.featured.map((proj, idx) => {
                   const preset = CRYSTAL_PRESETS[resolveCrystalPresetId(proj.colorPreset)];
                   const isCurrent = idx === focusedIdx;
@@ -504,12 +660,13 @@ export function WorksShowcaseSection() {
           </div>
 
           {/* Right Stacked 3D Perspective Tilt Case Study Cards (`weight="large"` scrub 1.75) */}
-          <div className="pointer-events-auto space-y-6 lg:col-span-8">
+          <div className="pointer-events-auto space-y-4 sm:space-y-5 lg:col-span-8 lg:space-y-6">
             {works.featured.map((project, idx) => (
               <ScrollViewportReveal key={project.id} direction="right" weight="large" staggerIndex={idx % 2}>
                 <FeaturedProjectCard
                   project={project}
                   roleLabel={works.roleLabel}
+                  lang={lang}
                   isFocused={idx === focusedIdx}
                   onFocusCard={setFocusedIdx}
                 />
@@ -519,28 +676,31 @@ export function WorksShowcaseSection() {
         </div>
 
         {/* Expandable project archive */}
-        <div className="pointer-events-auto mt-20 sm:mt-24">
+        <div className="pointer-events-auto mt-12 sm:mt-16 lg:mt-24">
           <ScrollViewportReveal direction="center">
-            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div>
                 <span className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-pearl-cyan">
                   {works.archiveLabel}
                 </span>
-                <p className="mt-1.5 text-base text-pearl-body">{works.archiveSubtitle}</p>
+                <p className="mt-1.5 text-sm text-pearl-body sm:text-base">{works.archiveSubtitle}</p>
               </div>
 
-              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Archive categories">
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label={lang === 'en' ? 'Archive categories' : 'Lọc nhóm dự án lưu trữ'}
+              >
                 {filterOptions.map((opt) => {
                   const active = filter === opt.id;
                   return (
                     <button
                       key={opt.id}
                       type="button"
-                      role="tab"
-                      aria-selected={active}
+                      aria-pressed={active}
                       data-no-hold="true"
                       onClick={() => handleFilterChange(opt.id)}
-                      className={`rounded-full px-4 py-2 font-mono text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 font-mono text-xs font-semibold transition-colors lg:min-h-0 ${
                         active
                           ? 'accent-pill-active'
                           : 'vision-chip text-pearl-body hover:border-pearl-cyan/45 hover:text-pearl-cyan'
@@ -554,8 +714,8 @@ export function WorksShowcaseSection() {
             </div>
           </ScrollViewportReveal>
 
-          <div className="mt-6 space-y-3">
-            {filteredArchive.map((item, idx) => (
+          <div className="mt-5 space-y-2.5 sm:mt-6 sm:space-y-3">
+            {visibleArchive.map((item, idx) => (
               <ScrollViewportReveal
                 key={item.id}
                 direction={idx % 2 === 0 ? 'left' : 'right'}
@@ -570,6 +730,33 @@ export function WorksShowcaseSection() {
               </ScrollViewportReveal>
             ))}
           </div>
+
+          {isCompact && filteredArchive.length > COMPACT_ARCHIVE_LIMIT ? (
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                data-no-hold="true"
+                aria-expanded={showAllArchiveCompact}
+                onClick={handleToggleShowAllArchive}
+                className="vision-chip inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs font-semibold text-pearl-cyan hover:border-pearl-cyan/50"
+              >
+                <span>
+                  {showAllArchiveCompact
+                    ? lang === 'en'
+                      ? 'Show fewer archived projects'
+                      : 'Thu gọn danh sách lưu trữ'
+                    : lang === 'en'
+                      ? `Show ${hiddenArchiveCount} more archived projects`
+                      : `Xem thêm ${hiddenArchiveCount} dự án lưu trữ`}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-200 ${
+                    showAllArchiveCompact ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { RotateCcw, Sliders, Sparkles, Waves } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolioData';
 import { audioEngine } from '../../lib/audioEngine';
+import { getSectionIndex, useIsCompactViewport } from '../../lib/sections';
 import { createMagneticHandlers, createSpotlightHandlers } from '../../lib/spotlight';
 import {
   CRYSTAL_PRESET_LIST,
@@ -66,6 +67,8 @@ export function PhysicsStudioSection() {
   const resetLabParams = useLabStore((s) => s.resetLabParams);
 
   const controls = PORTFOLIO_DATA[lang].lab.controls;
+  const isCompact = useIsCompactViewport();
+  const sectionNum = getSectionIndex('studio', isCompact);
   const panelSpotlight = createSpotlightHandlers(1.5);
   const surgeMagnetic = createMagneticHandlers(8);
 
@@ -84,15 +87,18 @@ export function PhysicsStudioSection() {
     <section
       id="studio"
       data-section-id="studio"
-      className="relative flex min-h-[104svh] flex-col justify-start px-4 pb-[44svh] pt-24 sm:px-6 sm:pt-28"
+      className="relative flex flex-col justify-start px-4 py-10 sm:px-6 sm:py-14 lg:min-h-[104svh] lg:pb-[44svh] lg:pt-28"
     >
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-8 lg:grid-cols-12">
+      {/* Compact open water sightline on phones/tablets so visitors see the live 3D jellyfish react above the panel */}
+      <div aria-hidden="true" className="pointer-events-none h-[108px] w-full shrink-0 sm:h-[132px] lg:hidden" />
+
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-5 sm:gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left Spatial Intro Card — High-Contrast Glass Framing Keeping Lower Aquatic Stage Wide Open */}
         <ScrollViewportReveal direction="left" className="lg:col-span-5">
           <div
             data-no-hold="true"
             {...panelSpotlight}
-            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[28px] p-6 sm:p-7"
+            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[24px] p-5 sm:rounded-[28px] sm:p-6 lg:p-7"
           >
             <span
               aria-hidden="true"
@@ -101,8 +107,8 @@ export function PhysicsStudioSection() {
             <span className="status-pill">
               <Sliders className="h-3.5 w-3.5 text-pearl-cyan" />
               {lang === 'en'
-                ? '05 · ABYSSAL SHOAL & OPTICAL LAB'
-                : '05 · PHÒNG LAB ĐÀN CÁ & QUANG HỌC ĐẠI DƯƠNG'}
+                ? `${sectionNum} · ABYSSAL SHOAL & OPTICAL LAB`
+                : `${sectionNum} · PHÒNG LAB ĐÀN CÁ & QUANG HỌC ĐẠI DƯƠNG`}
             </span>
 
             <div className="mt-4 overflow-hidden py-1">
@@ -151,7 +157,7 @@ export function PhysicsStudioSection() {
           <div
             data-no-hold="true"
             {...panelSpotlight}
-            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[28px] p-6 sm:p-7"
+            className="card-inner vision-glass vision-spotlight group pointer-events-auto relative rounded-[24px] p-5 sm:rounded-[28px] sm:p-6 lg:p-7"
           >
             <span
               aria-hidden="true"
@@ -176,7 +182,7 @@ export function PhysicsStudioSection() {
                 audioEngine.playClickChime(523.25);
                 resetLabParams();
               }}
-              className="vision-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold text-pearl-body hover:border-pearl-cyan/50 hover:text-pearl-cyan"
+              className="vision-chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-[11px] font-semibold text-pearl-body hover:border-pearl-cyan/50 hover:text-pearl-cyan lg:min-h-0 lg:px-3 lg:py-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{controls.reset}</span>
@@ -286,7 +292,7 @@ export function PhysicsStudioSection() {
               data-cursor="SURGE"
               {...surgeMagnetic}
               onClick={handleCurrentSurge}
-              className="cta-primary inline-flex items-center gap-2.5 rounded-full px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.1em]"
+              className="cta-primary inline-flex min-h-[44px] items-center gap-2.5 rounded-full px-5 py-3 font-mono text-xs font-bold uppercase tracking-[0.1em] sm:px-6"
             >
               <Waves className="h-4 w-4" />
               <span>

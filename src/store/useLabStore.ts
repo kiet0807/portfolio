@@ -249,6 +249,8 @@ interface LabStoreState {
   manualColorPreset: CrystalPresetId | null;
   shockwaveTick: number;
   labParams: LabParams;
+  kaiOpen: boolean;
+  kaiThinking: boolean;
 
   setLang: (lang: Language) => void;
   toggleLang: () => void;
@@ -272,6 +274,9 @@ interface LabStoreState {
   setColorPreset: (preset: CrystalPresetId) => void;
   triggerShockwave: () => void;
   resetLabParams: () => void;
+  setKaiOpen: (open: boolean) => void;
+  toggleKaiOpen: () => void;
+  setKaiThinking: (thinking: boolean) => void;
 }
 
 function syncDocumentLanguage(lang: Language) {
@@ -354,6 +359,8 @@ export const useLabStore = create<LabStoreState>((set, get) => ({
   manualColorPreset: null,
   shockwaveTick: 0,
   labParams: { ...DEFAULT_LAB_PARAMS },
+  kaiOpen: false,
+  kaiThinking: false,
 
   setLang: (lang) => {
     syncDocumentLanguage(lang);
@@ -503,6 +510,11 @@ export const useLabStore = create<LabStoreState>((set, get) => ({
         colorPreset: SECTION_AUTO_PRESET[state.activeSection],
       },
     })),
+
+  setKaiOpen: (kaiOpen) => set({ kaiOpen }),
+  toggleKaiOpen: () => set((state) => ({ kaiOpen: !state.kaiOpen })),
+  setKaiThinking: (kaiThinking) =>
+    set((state) => (state.kaiThinking === kaiThinking ? state : { kaiThinking })),
 }));
 
 function numberOfZero(): number {

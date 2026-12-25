@@ -24,6 +24,7 @@ import { audioEngine } from '../../lib/audioEngine';
 import { setMotionPaused, useMotionPaused } from '../../lib/motion';
 import { navigateTo } from '../../lib/router';
 import { matchesQuery } from '../../lib/search';
+import { getOrderedSections, useIsCompactViewport } from '../../lib/sections';
 import { scrollToSection, scrollToTop } from '../../lib/smoothScroll';
 import {
   CRYSTAL_PRESET_LIST,
@@ -115,6 +116,7 @@ export default function CommandPalette({
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const [copied, setCopied] = useState(false);
+  const isCompact = useIsCompactViewport();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -150,16 +152,26 @@ export default function CommandPalette({
 
   const commands = useMemo<PaletteCommand[]>(() => {
     const otherLang: Language = lang === 'en' ? 'vi' : 'en';
-    const sections: Array<{ id: SectionId; num: string; en: string; vi: string; kw: string }> = [
-      { id: 'hero', num: '01', en: 'Hero & Overview', vi: 'Mở đầu & Tổng quan', kw: 'home top hero' },
-      { id: 'about', num: '02', en: 'About & Principles', vi: 'Hồ sơ & Nguyên tắc', kw: 'about bio principles' },
-      { id: 'ai', num: '03', en: 'AI-First Workflow', vi: 'Quy trình AI', kw: 'ai workflow claude agents' },
-      { id: 'works', num: '04', en: 'Selected Works & Archive', vi: 'Dự án tiêu biểu & Lưu trữ', kw: 'projects works onflow taiga seek miniclass song duyen oms connect' },
-      { id: 'studio', num: '05', en: 'Interactive Ocean Lab', vi: 'Phòng Lab Đại Dương 3D', kw: '3d lab optics shader studio' },
-      { id: 'career', num: '06', en: 'Career Timeline & Skills', vi: 'Kinh nghiệm & Kỹ năng', kw: 'experience career skills resume' },
-      { id: 'writing', num: '07', en: 'Writing & Endorsements', vi: 'Bài viết & Nhận xét', kw: 'writing blog article notes' },
-      { id: 'contact', num: '08', en: 'Contact', vi: 'Liên hệ', kw: 'contact email cv hire' },
-    ];
+    const sectionMeta: Record<SectionId, { en: string; vi: string; kw: string }> = {
+      hero: { en: 'Hero & Overview', vi: 'Mở đầu & Tổng quan', kw: 'home top hero' },
+      about: { en: 'About & Principles', vi: 'Hồ sơ & Nguyên tắc', kw: 'about bio principles' },
+      ai: { en: 'AI-First Workflow', vi: 'Quy trình AI', kw: 'ai workflow claude agents' },
+      works: {
+        en: 'Selected Works & Archive',
+        vi: 'Dự án tiêu biểu & Lưu trữ',
+        kw: 'projects works onflow taiga seek miniclass song duyen oms connect',
+      },
+      studio: { en: 'Interactive Ocean Lab', vi: 'Phòng Lab Đại Dương 3D', kw: '3d lab optics shader studio' },
+      lab: { en: 'Interactive Ocean Lab', vi: 'Phòng Lab Đại Dương 3D', kw: '3d lab optics shader studio' },
+      career: { en: 'Career Timeline & Skills', vi: 'Kinh nghiệm & Kỹ năng', kw: 'experience career skills resume' },
+      writing: { en: 'Writing & Endorsements', vi: 'Bài viết & Nhận xét', kw: 'writing blog article notes' },
+      contact: { en: 'Contact', vi: 'Liên hệ', kw: 'contact email cv hire' },
+    };
+    const sections = getOrderedSections(isCompact).map((sec) => ({
+      id: sec.id,
+      num: sec.index,
+      ...sectionMeta[sec.id],
+    }));
 
     return [
       ...sections.map(
@@ -372,6 +384,7 @@ export default function CommandPalette({
     activePreset,
     copied,
     isOnHome,
+    isCompact,
     data,
     setColorPreset,
     setAudioEnabled,

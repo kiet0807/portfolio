@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, type ReactNode } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { audioEngine } from '../../lib/audioEngine';
 import { useLabStore, type SectionId } from '../../store/useLabStore';
@@ -6,6 +6,7 @@ import { useLabStore, type SectionId } from '../../store/useLabStore';
 const KaiAssistantPanel = lazy(() => import('./KaiAssistantPanel'));
 
 export const OPEN_KAI_EVENT = 'kai:open-assistant';
+export const KAI_PANEL_DOM_ID = 'kai-assistant-panel';
 
 // eslint-disable-next-line react-refresh/only-export-components -- Keep the shared event dispatcher beside its listener.
 export function dispatchOpenKaiAssistant(): void {
@@ -76,20 +77,28 @@ export function KaiOrbEmblem({ className = 'h-7 w-7' }: { className?: string }) 
 }
 
 interface KaiAssistantProps {
-  /** When `true` (home page with bottom-right Optics pill), lifts FAB cleanly above it. */
+  /** When `true` (home page with bottom-right Optics pill & mobile bottom nav), docks Kai into the mobile bar below `lg` and sits inline beside Optics on desktop (`>= 1024px`) so it never touches Card 04. */
   liftAboveOptics?: boolean;
+  /** Optional inline companion rendered to the right of the desktop Kai button on the same bottom-right row (e.g. `<LabChrome inline />`). */
+  desktopDockRight?: ReactNode;
   /** Optional custom jump callback so articles/404 navigate back to home + section cleanly. */
   onJumpSection?: (sectionId: SectionId) => void;
 }
 
-export function KaiAssistant({ liftAboveOptics = true, onJumpSection }: KaiAssistantProps) {
+export function KaiAssistant({
+  liftAboveOptics = true,
+  desktopDockRight,
+  onJumpSection,
+}: KaiAssistantProps) {
   const lang = useLabStore((s) => s.lang);
   const introPhase = useLabStore((s) => s.introPhase);
   const activeSection = useLabStore((s) => s.activeSection);
+  const open = useLabStore((s) => s.kaiOpen);
+  const thinking = useLabStore((s) => s.kaiThinking);
+  const setKaiOpen = useLabStore((s) => s.setKaiOpen);
+  const toggleKaiOpen = useLabStore((s) => s.toggleKaiOpen);
+  const setKaiThinking = useLabStore((s) => s.setKaiThinking);
 
-  const [open, setOpen] = useState(false);
-  const [thinking, setThinking] = useState(false);
-  const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const visible = !liftAboveOptics || introPhase === 'dolly' || introPhase === 'done';
@@ -97,16 +106,26 @@ export function KaiAssistant({ liftAboveOptics = true, onJumpSection }: KaiAssis
   useEffect(() => {
     const onOpen = () => {
       audioEngine.playClickChime(784);
-      setOpen(true);
+      setKaiOpen(true);
     };
     window.addEventListener(OPEN_KAI_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_KAI_EVENT, onOpen);
-  }, []);
+  }, [setKaiOpen]);
 
-  const close = useCallback((restoreFocus: boolean) => {
-    setOpen(false);
-    if (restoreFocus) buttonRef.current?.focus();
-  }, []);
+  const close = useCallback(
+    (restoreFocus: boolean) => {
+      setKaiOpen(false);
+      if (restoreFocus) {
+        if (buttonRef.current && buttonRef.current.offsetParent !== null) {
+          buttonRef.current.focus();
+        } else {
+          const docked = document.querySelector<HTMLButtonElement>('[data-kai-docked="true"]');
+          docked?.focus();
+        }
+      }
+    },
+    [setKaiOpen]
+  );
 
   const label = open
     ? lang === 'en'
@@ -118,24 +137,34 @@ export function KaiAssistant({ liftAboveOptics = true, onJumpSection }: KaiAssis
 
   return (
     <>
+      {/* On the home route:
+          - Compact (< 1024px): Kai docks inside the mobile bottom glass bar (`LeftSpatialNav`).
+          - Desktop (>= 1024px): Kai sits on the same `bottom-5` row immediately to the left of the
+            OPTICS pill (`gap-3`), clearing Card 04 cleanly at 1024/1280/1440/1920 in both EN and VI.
+          On non-home routes (`liftAboveOptics = false`), Kai renders as a standalone bottom-right FAB. */}
       <div
         data-no-hold="true"
-        className={`pointer-events-auto fixed right-4 z-40 transition-[transform,opacity] duration-700 ease-out sm:right-5 ${
-          liftAboveOptics ? 'bottom-[74px] lg:bottom-[76px]' : 'bottom-6'
+        className={`pointer-events-auto fixed right-4 z-40 items-center gap-3 transition-[transform,opacity] duration-700 ease-out sm:right-5 ${
+          liftAboveOptics
+            ? 'hidden lg:bottom-5 lg:flex'
+            : 'flex bottom-[max(1rem,env(safe-area-inset-bottom))] lg:bottom-6'
         } ${visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0'}`}
       >
         <button
           ref={buttonRef}
           type="button"
           data-no-hold="true"
+          data-kai-trigger="true"
           aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
+          aria-controls={open ? KAI_PANEL_DOM_ID : undefined}
           aria-label={label}
           onClick={() => {
             audioEngine.playClickChime(open ? 523.25 : 783.99);
-            setOpen((prev) => !prev);
+            toggleKaiOpen();
           }}
-          className={`vision-glass group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 sm:h-[52px] sm:w-[52px] ${
+          className={`vision-glass group relative flex items-center justify-center rounded-2xl transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 ${
+            liftAboveOptics ? 'h-11 w-11' : 'h-12 w-12 sm:h-[52px] sm:w-[52px]'
+          } ${
             thinking
               ? 'border-pearl-cyan shadow-[0_0_26px_-4px_var(--accent-glow-strong)] ring-2 ring-pearl-cyan/40'
               : open
@@ -163,29 +192,31 @@ export function KaiAssistant({ liftAboveOptics = true, onJumpSection }: KaiAssis
           {open ? (
             <X className="h-5 w-5 text-pearl-cyan" />
           ) : (
-            <KaiOrbEmblem className="h-8 w-8 sm:h-9 sm:w-9" />
+            <KaiOrbEmblem className={liftAboveOptics ? 'h-7 w-7' : 'h-8 w-8 sm:h-9 sm:w-9'} />
           )}
 
           {/* Luminous AI Badge */}
           <span
             aria-hidden="true"
-            className="kai-ai-badge absolute -bottom-1 -right-1 flex h-[18px] min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-[9px] font-bold tracking-[0.04em]"
+            className="kai-ai-badge absolute -bottom-1 -right-1 flex h-[17px] min-w-[19px] items-center justify-center rounded-md px-1 font-mono text-[8.5px] font-bold tracking-[0.04em]"
           >
             AI
           </span>
         </button>
+
+        {liftAboveOptics ? desktopDockRight : null}
       </div>
 
       {/* Rendered outside transformed FAB wrapper so `position: fixed` binds directly to the true viewport! */}
       {open ? (
         <Suspense fallback={null}>
           <KaiAssistantPanel
-            id={panelId}
+            id={KAI_PANEL_DOM_ID}
             activeSection={activeSection}
             liftAboveOptics={liftAboveOptics}
             triggerRef={buttonRef}
             onClose={close}
-            onThinkingChange={setThinking}
+            onThinkingChange={setKaiThinking}
             onJumpSection={onJumpSection}
           />
         </Suspense>

@@ -1484,7 +1484,13 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
     };
   }, [veinAtlas, manubriumGeo, manubriumMat, subUmbrellaGeo, subUmbrellaMat, canopyGeo, oralArms, filaments]);
 
-  const creaturePos = useRef(new THREE.Vector3(1.78, 0.82, 0.0));
+  const creaturePos = useRef(
+    new THREE.Vector3(
+      scrollChoreography.anchorX,
+      scrollChoreography.anchorY,
+      scrollChoreography.anchorZ
+    )
+  );
   const creatureVel = useRef(new THREE.Vector3(0.01, 0.03, 0));
   const currentHeading = useRef(new THREE.Vector3(-0.14, 0.99, 0.04).normalize());
   const currentQuat = useRef(new THREE.Quaternion());
@@ -1513,7 +1519,7 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
   const smoothDispersion = useRef(0.34);
   const smoothDistortion = useRef(0.34);
   const smoothRoughness = useRef(0.05);
-  const smoothChoreoScale = useRef(0.96);
+  const smoothChoreoScale = useRef(scrollChoreography.scale);
 
   const cPrimary = useRef(new THREE.Color('#38BDF8'));
   const cSecondary = useRef(new THREE.Color('#818CF8'));
@@ -1584,7 +1590,7 @@ export function FlowCreature({ isMobile, lowQuality = false }: FlowCreatureProps
     );
     const activeClosureThrust = THREE.MathUtils.clamp(Math.max(0, contractRate) * 0.72, 0, 1.35);
 
-    const stageX = scrollChoreography.anchorX * (isMobile ? 0.35 : 1.0);
+    const stageX = scrollChoreography.anchorX;
     const stageY = scrollChoreography.anchorY;
     const stageZ = scrollChoreography.anchorZ;
 

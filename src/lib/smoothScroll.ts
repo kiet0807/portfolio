@@ -130,6 +130,14 @@ export function initSmoothScroll(): () => void {
     gsap.ticker.lagSmoothing(0);
   }
 
+  const syncSceneFocus = (id: SectionId) => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.sceneFocus =
+      id === 'hero' || id === 'studio' ? 'stage' : 'content';
+  };
+
+  syncSceneFocus('hero');
+
   const sectionTriggers: ScrollTrigger[] = [];
 
   for (const id of TRACKED_SECTIONS) {
@@ -140,8 +148,14 @@ export function initSmoothScroll(): () => void {
       trigger: el,
       start: 'top 52%',
       end: 'bottom 48%',
-      onEnter: () => useLabStore.getState().setActiveSection(id),
-      onEnterBack: () => useLabStore.getState().setActiveSection(id),
+      onEnter: () => {
+        useLabStore.getState().setActiveSection(id);
+        syncSceneFocus(id);
+      },
+      onEnterBack: () => {
+        useLabStore.getState().setActiveSection(id);
+        syncSceneFocus(id);
+      },
     });
     sectionTriggers.push(st);
 
@@ -169,6 +183,7 @@ export function initSmoothScroll(): () => void {
     }
     if (typeof document !== 'undefined') {
       document.documentElement.classList.remove('is-scrolling');
+      delete document.documentElement.dataset.sceneFocus;
     }
     sectionTriggers.forEach((st) => st.kill());
     destroyChoreography();
