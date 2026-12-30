@@ -663,7 +663,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Own product',
           role: 'Solo builder',
           description:
-            'A lightweight LMS for Vietnamese secondary and high-school teachers and their students. Several teachers can run their own subjects and classes side by side, and a student joins every class with one account. Students hand in handwritten work as photos: the browser rotates, stitches and compresses the pages before upload, so it works on a weak connection. Teachers grade visually and export the gradebook to Excel or CSV. Real teachers use it in their classes.',
+            'A lightweight shared LMS for Vietnamese secondary and high-school teachers and their students. Several teachers can run their own subjects and classes side by side, and a student joins every class with one account. Students hand in handwritten work as photos: the browser rotates, stitches and compresses the pages before upload, so it works on a weak connection. Teachers grade visually and export the gradebook to Excel or CSV. Real teachers use it in their classes.',
           metrics: [
             { value: 'Multi', label: 'teachers, subjects and classes' },
             { value: 'In-browser', label: 'photo stitching and compression' },
@@ -686,8 +686,35 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           previewTag: 'LMS, photo homework, gradebook',
         },
         {
-          id: 'taiga-mcp',
+          id: 'teacher-site',
           index: '06',
+          name: 'Classroom Websites for Teachers',
+          year: '2026',
+          category: 'Made to order',
+          role: 'Solo builder',
+          description:
+            'A classroom website of their own for one teacher. MiniClass is the shared platform; this is the version I build to order, with the teacher\'s name, subject, colours and address. It opens with a ready set of sample material that AI drafts from the textbooks: lessons, practice questions, illustrations and short clips. The teacher edits what they need instead of starting from an empty page, and the teaching and the feedback stay in their hands. The example here is a high-school history class.',
+          metrics: [
+            { value: 'One teacher', label: 'own name, look and address' },
+            { value: 'Ready to edit', label: 'sample lessons AI drafts from the textbooks' },
+            { value: 'EN + VI', label: 'or both side by side' },
+          ],
+          stack: ['Next.js', 'React', 'Supabase', 'Tailwind CSS', 'Playwright'],
+          links: [{ label: 'See an example site', href: 'https://phuctran.kaidev.io.vn', kind: 'demo' }],
+          productShot: {
+            src: '/projects/shots/teacher-site.webp',
+            alt: 'Example classroom website for a high-school history class, in Vietnamese: the class name, the teacher portrait and motto on the left, the sign-in card on the right, in warm paper and red tones.',
+            sceneLabel: 'Example site for a history class',
+            caption: 'An example made for one history class. Each teacher gets their own look.',
+            suggestedPath: '/projects/shots/teacher-site.webp',
+          },
+          colorPreset: 'coral',
+          accentHex: '#F97362',
+          previewTag: 'Own brand, sample lessons, practice',
+        },
+        {
+          id: 'taiga-mcp',
+          index: '07',
           name: 'Taiga MCP',
           year: '2026',
           category: 'Open source',
@@ -1418,7 +1445,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Sản phẩm cá nhân',
           role: 'Tự làm toàn bộ',
           description:
-            'LMS gọn nhẹ cho giáo viên và học sinh THCS, THPT. Nhiều giáo viên cùng mở lớp theo môn của mình, học sinh chỉ cần một tài khoản để vào lớp của mọi thầy cô. Học sinh nộp bài viết tay bằng ảnh chụp: trình duyệt tự xoay, ghép trang và nén ảnh trước khi tải lên, nên mạng yếu vẫn nộp được. Giáo viên chấm bài trực quan và xuất sổ điểm ra Excel hoặc CSV. Thầy cô đang dùng thật trong lớp của mình.',
+            'LMS dùng chung, gọn nhẹ cho giáo viên và học sinh THCS, THPT. Nhiều giáo viên cùng mở lớp theo môn của mình, học sinh chỉ cần một tài khoản để vào lớp của mọi thầy cô. Học sinh nộp bài viết tay bằng ảnh chụp: trình duyệt tự xoay, ghép trang và nén ảnh trước khi tải lên, nên mạng yếu vẫn nộp được. Giáo viên chấm bài trực quan và xuất sổ điểm ra Excel hoặc CSV. Thầy cô đang dùng thật trong lớp của mình.',
           metrics: [
             { value: 'Nhiều lớp', label: 'nhiều giáo viên, nhiều môn' },
             { value: 'Trên máy', label: 'ghép và nén ảnh ngay trong trình duyệt' },
@@ -1441,8 +1468,35 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           previewTag: 'LMS, nộp bài bằng ảnh, sổ điểm',
         },
         {
-          id: 'taiga-mcp',
+          id: 'teacher-site',
           index: '06',
+          name: 'Website lớp học riêng cho giáo viên',
+          year: '2026',
+          category: 'Nhận làm theo yêu cầu',
+          role: 'Tự làm toàn bộ',
+          description:
+            'Trang web lớp học riêng cho từng giáo viên. MiniClass là nền tảng dùng chung, còn đây là bản tôi nhận làm riêng, mang tên, môn dạy, màu sắc và địa chỉ web của chính thầy cô. Trang có sẵn bộ dữ liệu mẫu do AI soạn theo SGK: bài giảng, câu hỏi luyện tập, hình minh họa và clip ngắn. Thầy cô chỉ cần chỉnh lại theo ý mình, không phải bắt đầu từ trang trắng, còn việc dạy và nhận xét học sinh vẫn do thầy cô làm. Trang mẫu ở đây là một lớp Lịch sử THPT.',
+          metrics: [
+            { value: 'Riêng một lớp', label: 'tên, giao diện và địa chỉ web riêng' },
+            { value: 'Có sẵn bài', label: 'dữ liệu mẫu AI soạn theo SGK' },
+            { value: 'Việt + Anh', label: 'hoặc song ngữ' },
+          ],
+          stack: ['Next.js', 'React', 'Supabase', 'Tailwind CSS', 'Playwright'],
+          links: [{ label: 'Xem trang mẫu', href: 'https://phuctran.kaidev.io.vn', kind: 'demo' }],
+          productShot: {
+            src: '/projects/shots/teacher-site.webp',
+            alt: 'Trang mẫu của một lớp Lịch sử THPT: tên lớp, ảnh giáo viên và phương châm ở bên trái, khung đăng nhập ở bên phải, tông màu giấy ấm và đỏ.',
+            sceneLabel: 'Trang mẫu cho lớp Lịch sử',
+            caption: 'Trang mẫu làm cho một lớp Lịch sử. Mỗi thầy cô có một giao diện riêng.',
+            suggestedPath: '/projects/shots/teacher-site.webp',
+          },
+          colorPreset: 'coral',
+          accentHex: '#F97362',
+          previewTag: 'Thương hiệu riêng, bài mẫu, luyện đề',
+        },
+        {
+          id: 'taiga-mcp',
+          index: '07',
           name: 'Taiga MCP',
           year: '2026',
           category: 'Mã nguồn mở',

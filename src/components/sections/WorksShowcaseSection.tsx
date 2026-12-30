@@ -492,7 +492,7 @@ export function WorksShowcaseSection() {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [showAllArchiveCompact, setShowAllArchiveCompact] = useState(false);
 
-  // Keep the sticky index anchored at 01 / 06 (Seek to Know) whenever the visitor is above Selected Works
+  // Keep the sticky index anchored at the first project (Seek to Know) whenever the visitor is above Selected Works
   useEffect(() => {
     if (
       activeSection === 'hero' ||

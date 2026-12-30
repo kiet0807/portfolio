@@ -120,9 +120,9 @@ describe('P1-06 mobile hero 3D framing & AA contrast', () => {
 const SHOT_FILES = Object.keys(import.meta.glob('../../public/projects/shots/*.webp'));
 
 describe('P1-04 real product screenshot slots', () => {
-  it.each(['en', 'vi'] as const)('gives all 6 featured projects a real screenshot in %s', (lang) => {
+  it.each(['en', 'vi'] as const)('gives all 7 featured projects a real screenshot in %s', (lang) => {
     const featured = PORTFOLIO_DATA[lang].works.featured;
-    expect(featured).toHaveLength(6);
+    expect(featured).toHaveLength(7);
 
     for (const project of featured) {
       expect(project.productShot).toBeDefined();
