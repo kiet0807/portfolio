@@ -539,10 +539,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Seek to Know start screen: a choose-your-language step in front of a bright, soft 3D landscape with a small house, a market stall and trees.',
           productShot: {
-            src: '',
-            alt: 'Seek to Know in-game 3D world with an active vocabulary search task and interactive prompt.',
-            sceneLabel: 'Live 3D walk-and-find gameplay',
-            caption: 'In-game 3D scene: walking the map, finding target objects and answering tasks.',
+            src: '/projects/shots/seek-to-know.webp',
+            alt: 'Seek to Know start screen: choosing your own language and the one to learn, in front of a soft 3D landscape with a house, a market stall and four characters.',
+            sceneLabel: 'Start screen with language choice',
+            caption: 'The first screen: pick your language and the one you want to learn.',
             suggestedPath: '/projects/shots/seek-to-know.webp',
           },
           colorPreset: 'prism',
@@ -577,10 +577,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Abstract diagram for Onflow OMS: three channel boxes feed one central order panel, which passes orders on to two outputs. Caption: Multichannel order management.',
           productShot: {
-            src: '',
-            alt: 'Onflow OMS multichannel order management workspace showing unified orders, stock sync and fulfillment handoff.',
-            sceneLabel: 'Multichannel order & inventory workspace',
-            caption: 'Unified order table, channel filters and warehouse handoff flow (sanitized demo data).',
+            src: '/projects/shots/onflow-oms.webp',
+            alt: 'Onflow OMS sign-in page in Vietnamese: a short product introduction on the left and the email and password form on the right.',
+            sceneLabel: 'Onflow OMS sign-in page',
+            caption: 'The live sign-in page. Order screens hold customer data, so they are not shown here.',
             suggestedPath: '/projects/shots/onflow-oms.webp',
           },
           colorPreset: 'cyan',
@@ -607,10 +607,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Abstract card for Song Duyên: a stack of invitation cards with two interlocked rings. Caption: Online wedding invitations.',
           productShot: {
-            src: '',
-            alt: 'Song Duyên interactive 3D wedding invitation studio and personalized guest invitation view on mobile.',
-            sceneLabel: '3D wedding card & live canvas studio',
-            caption: 'Interactive 3D invitation opening on a phone alongside the canvas editor.',
+            src: '/projects/shots/song-duyen.webp',
+            alt: 'Song Duyên home page in Vietnamese: a gallery of wedding invitation designs, each with sample names, a date and a guest greeting.',
+            sceneLabel: 'Invitation gallery',
+            caption: 'The home page: invitation designs to open and try, with sample names.',
             suggestedPath: '/projects/shots/song-duyen.webp',
           },
           colorPreset: 'coral',
@@ -645,10 +645,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Abstract diagram for Onflow Fulfillment Connect: an existing system on the left joined by a bridge to the Onflow fulfillment panel on the right. Caption: Plug Onflow fulfillment into the OMS or ERP you already run.',
           productShot: {
-            src: '',
-            alt: 'Onflow Fulfillment Connect console showing shipment tracking, inbound orders and inventory status.',
-            sceneLabel: 'Fulfillment shipments, returns & inbound console',
-            caption: 'Shipment creation, inbound tracking and inventory overview for external OMS/ERP teams.',
+            src: '/projects/shots/onflow-connect.webp',
+            alt: 'Onflow Fulfillment Connect sign-in page in Vietnamese: a short product introduction on the left and the email and password form on the right.',
+            sceneLabel: 'Fulfillment Connect sign-in page',
+            caption: 'The live sign-in page. Shipment screens hold customer data, so they are not shown here.',
             suggestedPath: '/projects/shots/onflow-connect.webp',
           },
           colorPreset: 'lavender',
@@ -675,10 +675,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'MiniClass start screen in Vietnamese on a dark blue background: a headline about a light, standard digital classroom, three feature points on the left and the sign-in card on the right.',
           productShot: {
-            src: '',
-            alt: 'MiniClass visual grading screen showing stitched handwritten homework photos and exportable gradebook.',
-            sceneLabel: 'Photo homework grading & class gradebook',
-            caption: 'Visual grading view for stitched handwritten submissions and Excel gradebook export.',
+            src: '/projects/shots/miniclass.webp',
+            alt: 'MiniClass sign-in page in Vietnamese: a short product introduction on the left and the email and password form with a demo teacher account on the right.',
+            sceneLabel: 'MiniClass sign-in page',
+            caption: 'The live sign-in page, with a demo teacher account to try.',
             suggestedPath: '/projects/shots/miniclass.webp',
           },
           colorPreset: 'cyan',
@@ -713,10 +713,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'taiga-mcp: Taiga for AI assistants. Ask Claude about your projects, sprints, user stories, tasks and issues, in plain words.',
           productShot: {
-            src: '',
-            alt: 'Claude connected to Taiga via taiga-mcp reading live sprint progress and user stories over OAuth 2.1.',
-            sceneLabel: 'Claude querying a live Taiga sprint via MCP',
-            caption: 'Real tool-call session: Claude reading sprint stories and tasks with opt-in write guards.',
+            src: '/projects/shots/taiga-mcp.webp',
+            alt: 'Taiga MCP home page: what the connector does, three notes on permissions and privacy, and the steps to connect it to Claude.',
+            sceneLabel: 'Connector home page',
+            caption: 'The public page: what it can do and how to connect it to Claude.',
             suggestedPath: '/projects/shots/taiga-mcp.webp',
           },
           colorPreset: 'lavender',
@@ -1294,10 +1294,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Màn hình bắt đầu của Seek to Know: bước chọn ngôn ngữ muốn học, đặt trên phong cảnh 3D mềm, sáng với ngôi nhà nhỏ, quầy chợ và cây cối.',
           productShot: {
-            src: '',
-            alt: 'Màn chơi 3D thực tế của Seek to Know với nhiệm vụ tìm đồ vật và khung trả lời trực tiếp.',
-            sceneLabel: 'Màn chơi đi tìm đồ vật trong thế giới 3D',
-            caption: 'Cảnh chơi thật trong game 3D: di chuyển, tìm đúng vật thể và trả lời nhiệm vụ.',
+            src: '/projects/shots/seek-to-know.webp',
+            alt: 'Màn hình bắt đầu của Seek to Know: chọn ngôn ngữ của bạn và ngôn ngữ muốn học, phía sau là khung cảnh 3D có ngôi nhà, quầy hàng và bốn nhân vật.',
+            sceneLabel: 'Màn hình bắt đầu, chọn ngôn ngữ',
+            caption: 'Màn hình đầu tiên: chọn ngôn ngữ của bạn và ngôn ngữ muốn học.',
             suggestedPath: '/projects/shots/seek-to-know.webp',
           },
           colorPreset: 'prism',
@@ -1332,10 +1332,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Sơ đồ minh họa Onflow OMS: ba kênh bán hàng nối vào một bảng đơn hàng ở giữa, rồi chuyển tiếp ra hai đầu ra. Chú thích: Multichannel order management.',
           productShot: {
-            src: '',
-            alt: 'Giao diện quản lý đơn hàng đa kênh của Onflow OMS với danh sách đơn, đồng bộ tồn kho và đẩy kho xử lý.',
-            sceneLabel: 'Màn hình quản lý đơn hàng & tồn kho đa kênh',
-            caption: 'Bảng đơn hàng đa kênh, bộ lọc sàn và luồng chuyển kho fulfillment (dữ liệu mẫu).',
+            src: '/projects/shots/onflow-oms.webp',
+            alt: 'Trang đăng nhập Onflow OMS: phần giới thiệu ngắn bên trái, khung nhập email và mật khẩu bên phải.',
+            sceneLabel: 'Trang đăng nhập Onflow OMS',
+            caption: 'Trang đăng nhập đang chạy thật. Màn hình đơn hàng có dữ liệu khách nên không đưa lên đây.',
             suggestedPath: '/projects/shots/onflow-oms.webp',
           },
           colorPreset: 'cyan',
@@ -1362,10 +1362,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Thẻ minh họa Song Duyên: chồng thiệp cưới với hai chiếc nhẫn lồng vào nhau. Chú thích: Online wedding invitations.',
           productShot: {
-            src: '',
-            alt: 'Giao diện thiệp cưới 3D tương tác và trình chỉnh sửa trực tiếp trên canvas của Song Duyên.',
-            sceneLabel: 'Thiệp cưới 3D mở trực tiếp & studio chỉnh sửa',
-            caption: 'Tấm thiệp 3D mang tên từng khách mở trên điện thoại cùng studio chỉnh sửa.',
+            src: '/projects/shots/song-duyen.webp',
+            alt: 'Trang chủ Song Duyên với bộ sưu tập mẫu thiệp cưới, mỗi mẫu có tên cô dâu chú rể, ngày cưới và lời mời minh họa.',
+            sceneLabel: 'Bộ sưu tập mẫu thiệp',
+            caption: 'Trang chủ: các mẫu thiệp có thể mở xem thử, tên trên thiệp là tên minh họa.',
             suggestedPath: '/projects/shots/song-duyen.webp',
           },
           colorPreset: 'coral',
@@ -1400,10 +1400,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Sơ đồ minh họa Onflow Fulfillment Connect: hệ thống sẵn có ở bên trái nối qua một cầu nối tới bảng fulfillment của Onflow ở bên phải. Chú thích: Plug Onflow fulfillment into the OMS or ERP you already run.',
           productShot: {
-            src: '',
-            alt: 'Giao diện Onflow Fulfillment Connect với danh sách vận đơn, đơn nhập kho và tình trạng tồn kho.',
-            sceneLabel: 'Bảng điều khiển vận đơn, nhập kho & hoàn trả',
-            caption: 'Màn tạo vận đơn, theo dõi nhập kho và tồn kho cho doanh nghiệp dùng OMS/ERP riêng.',
+            src: '/projects/shots/onflow-connect.webp',
+            alt: 'Trang đăng nhập Onflow Fulfillment Connect: phần giới thiệu ngắn bên trái, khung nhập email và mật khẩu bên phải.',
+            sceneLabel: 'Trang đăng nhập Fulfillment Connect',
+            caption: 'Trang đăng nhập đang chạy thật. Màn hình vận đơn có dữ liệu khách nên không đưa lên đây.',
             suggestedPath: '/projects/shots/onflow-connect.webp',
           },
           colorPreset: 'lavender',
@@ -1430,10 +1430,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'Màn hình đầu của MiniClass trên nền xanh đậm: tiêu đề về không gian lớp học số gọn nhẹ và chuẩn mực, ba ý chính ở bên trái và khung đăng nhập ở bên phải.',
           productShot: {
-            src: '',
-            alt: 'Màn hình chấm bài trực quan của MiniClass với bài viết tay đã ghép trang và sổ điểm lớp học.',
-            sceneLabel: 'Màn chấm bài ảnh chụp & sổ điểm lớp học',
-            caption: 'Giao diện giáo viên chấm bài viết tay đã ghép trang và xuất sổ điểm Excel.',
+            src: '/projects/shots/miniclass.webp',
+            alt: 'Trang đăng nhập MiniClass: phần giới thiệu ngắn bên trái, khung nhập email, mật khẩu và tài khoản giáo viên dùng thử bên phải.',
+            sceneLabel: 'Trang đăng nhập MiniClass',
+            caption: 'Trang đăng nhập đang chạy thật, có tài khoản giáo viên để dùng thử.',
             suggestedPath: '/projects/shots/miniclass.webp',
           },
           colorPreset: 'cyan',
@@ -1468,10 +1468,10 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           thumbnailAlt:
             'taiga-mcp: Taiga cho trợ lý AI. Hỏi Claude về project, sprint, user story, task và issue bằng lời bình thường.',
           productShot: {
-            src: '',
-            alt: 'Phiên làm việc thực tế của Claude kết nối Taiga qua taiga-mcp đọc tiến độ sprint và user story.',
-            sceneLabel: 'Claude đọc tiến độ sprint Taiga trực tiếp qua MCP',
-            caption: 'Phiên gọi tool thực tế: đọc sprint, user story và ghi có xác nhận qua OAuth 2.1.',
+            src: '/projects/shots/taiga-mcp.webp',
+            alt: 'Trang chủ Taiga MCP bằng tiếng Anh: công dụng, ba lưu ý về quyền và riêng tư, cùng các bước kết nối với Claude.',
+            sceneLabel: 'Trang giới thiệu connector',
+            caption: 'Trang công khai: làm được gì và cách kết nối với Claude.',
             suggestedPath: '/projects/shots/taiga-mcp.webp',
           },
           colorPreset: 'lavender',

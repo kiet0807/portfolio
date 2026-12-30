@@ -116,14 +116,18 @@ describe('P1-06 mobile hero 3D framing & AA contrast', () => {
   });
 });
 
+// Only the file names are used: the pictures themselves are never loaded.
+const SHOT_FILES = Object.keys(import.meta.glob('../../public/projects/shots/*.webp'));
+
 describe('P1-04 real product screenshot slots', () => {
-  it.each(['en', 'vi'] as const)('reserves a clean real-screenshot slot for all 6 featured projects in %s', (lang) => {
+  it.each(['en', 'vi'] as const)('gives all 6 featured projects a real screenshot in %s', (lang) => {
     const featured = PORTFOLIO_DATA[lang].works.featured;
     expect(featured).toHaveLength(6);
 
     for (const project of featured) {
       expect(project.productShot).toBeDefined();
-      expect(project.productShot.src).toBe('');
+      expect(project.productShot.src).toBe(project.productShot.suggestedPath);
+      expect(SHOT_FILES).toContain(`../../public${project.productShot.src}`);
       expect(project.productShot.alt.trim().length).toBeGreaterThan(10);
       expect(project.productShot.sceneLabel.trim().length).toBeGreaterThan(6);
       expect(project.productShot.caption.trim().length).toBeGreaterThan(10);
