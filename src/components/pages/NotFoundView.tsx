@@ -27,7 +27,15 @@ export function NotFoundView({ lang }: { lang: Language }) {
             audioEngine.playClickChime(theme === 'dark' ? 784 : 523.25);
             toggleTheme();
           }}
-          aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label={
+            lang === 'en'
+              ? theme === 'dark'
+                ? 'Switch to Light Mode'
+                : 'Switch to Dark Mode'
+              : theme === 'dark'
+                ? 'Chuyển giao diện Sáng'
+                : 'Chuyển giao diện Tối'
+          }
           className="vision-glass flex h-9 w-9 items-center justify-center rounded-full text-pearl-cyan"
         >
           {theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
@@ -43,8 +51,10 @@ export function NotFoundView({ lang }: { lang: Language }) {
       </div>
 
       <main
+        id="main"
+        tabIndex={-1}
         data-no-hold="true"
-        className="vision-glass mx-auto w-full max-w-2xl rounded-[32px] p-8 text-center sm:p-12"
+        className="vision-glass mx-auto w-full max-w-2xl outline-none rounded-[32px] p-8 text-center sm:p-12"
       >
         <div className="flex justify-center">
           <KaiLogo className="h-7 w-auto" />

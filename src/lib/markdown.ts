@@ -69,7 +69,9 @@ function tableCells(line: string): string[] {
   return cells;
 }
 
-function findClosing(source: string, marker: '**' | '*', from: number): number {
+const WORD = /[\p{L}\p{N}_]/u;
+
+function findClosing(source: string, marker: '**' | '*' | '_', from: number): number {
   for (let i = from; i < source.length; i++) {
     const ch = source[i];
     if (ch === '\\') {
@@ -85,6 +87,8 @@ function findClosing(source: string, marker: '**' | '*', from: number): number {
       i++;
       continue;
     }
+    // snake_case is a word, not emphasis
+    if (marker === '_' && WORD.test(source[i + 1] ?? '')) continue;
     if (source.startsWith(marker, i) && source[i - 1] !== ' ') return i;
   }
   return -1;
@@ -128,8 +132,10 @@ export function parseInline(source: string): Inline[] {
         continue;
       }
     }
-    if (ch === '*' && next !== '*' && !/\s/.test(next || ' ')) {
-      const end = findClosing(source, '*', i + 1);
+    const opensEmphasis =
+      (ch === '*' && next !== '*') || (ch === '_' && !WORD.test(source[i - 1] ?? '') && next !== '_');
+    if (opensEmphasis && !/\s/.test(next || ' ')) {
+      const end = findClosing(source, ch === '_' ? '_' : '*', i + 1);
       if (end > i + 1) {
         flush();
         out.push({ kind: 'em', children: parseInline(source.slice(i + 1, end)) });

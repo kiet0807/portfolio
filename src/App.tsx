@@ -13,6 +13,7 @@ import { WritingContactSection } from './components/sections/WritingContactSecti
 import { CinematicIntro } from './components/ui/CinematicIntro';
 import { KaiAssistant } from './components/ui/KaiAssistant';
 import { LabChrome } from './components/ui/LabChrome';
+import { SkipLink } from './components/ui/SkipLink';
 import { LabCursor } from './components/ui/LabCursor';
 import { LeftSpatialNav } from './components/ui/LeftSpatialNav';
 import { PORTFOLIO_DATA } from './data/portfolioData';
@@ -391,6 +392,8 @@ export function App() {
 
   return (
     <div className="relative min-h-[100svh] w-full overflow-x-clip text-pearl-ink">
+      <SkipLink lang={route.kind === 'home' ? lang : route.lang} />
+
       {/* 3-Phase Cinematic Spatial Intro (home route only) */}
       {isHome ? <CinematicIntro /> : null}
 
@@ -407,7 +410,11 @@ export function App() {
             onSwitchLang={handleSwitchLang}
           />
 
-          <main className="pointer-events-none relative z-10 pb-24 lg:pb-0 lg:pl-24 xl:pl-28">
+          <main
+            id="main"
+            tabIndex={-1}
+            className="pointer-events-none relative z-10 pb-24 outline-none lg:pb-0 lg:pl-24 xl:pl-28"
+          >
             <HeroSection />
             {isCompact ? (
               <>

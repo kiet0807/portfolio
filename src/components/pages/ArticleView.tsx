@@ -221,7 +221,15 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
                 audioEngine.playClickChime(theme === 'dark' ? 784 : 523.25);
                 toggleTheme();
               }}
-              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={
+                lang === 'en'
+                  ? theme === 'dark'
+                    ? 'Switch to Light Mode'
+                    : 'Switch to Dark Mode'
+                  : theme === 'dark'
+                    ? 'Chuyển giao diện Sáng'
+                    : 'Chuyển giao diện Tối'
+              }
               className="vision-chip flex h-8 w-8 items-center justify-center rounded-full text-pearl-cyan hover:border-pearl-cyan/60"
             >
               {theme === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
@@ -265,7 +273,7 @@ export default function ArticleView({ slug, lang, onOpenPalette }: ArticleViewPr
         </div>
       </header>
 
-      <main className="mx-auto mt-8 max-w-6xl px-4 pb-24 sm:mt-12 sm:px-6 lg:pb-12">
+      <main id="main" tabIndex={-1} className="mx-auto outline-none mt-8 max-w-6xl px-4 pb-24 sm:mt-12 sm:px-6 lg:pb-12">
         {meta ? (
           <article aria-labelledby="article-title" data-no-hold="true">
             {/* Hero Article Header Card */}

@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document, window, getComputedStyle */
 /**
  * Opens the built site in a real browser, served the way the host serves it (the headers of
  * vercel.json, 404.html with status 404), and checks what unit tests cannot see.
@@ -166,6 +166,19 @@ try {
     check('with "reduce motion" the page is still, without the intro', await isStill(page));
     check('no errors with "reduce motion"', seen.errors.length === 0, seen.errors.join(' | '));
     await shoot(page, 'home-reduced');
+
+    await page.keyboard.press('Tab');
+    await shoot(page, 'skip-link');
+    const first = await page.evaluate(() => document.activeElement?.textContent);
+    await page.keyboard.press('Enter');
+    const landed = await page.evaluate(() => document.activeElement?.id);
+    check('the first Tab stop skips to the content', first === 'Bỏ qua, tới nội dung' && landed === 'main', `${first}, ${landed}`);
+    const outline = await page.evaluate(() => {
+      const slider = document.querySelector('#lab .pearl-slider, main .pearl-slider');
+      slider.focus();
+      return getComputedStyle(slider).outlineStyle;
+    });
+    check('a focused slider shows its outline', outline === 'solid', outline);
     await close();
   }
   {
@@ -185,6 +198,8 @@ try {
     await wait(600);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check('the home page fits a phone', overflow <= 0, `${overflow}px too wide`);
+    const touch = await page.evaluate(() => getComputedStyle(document.body).touchAction);
+    check('a phone can pinch to zoom', touch.includes('pinch-zoom'), touch);
     await pressLabel(page, 'Toggle section menu');
     await wait(200);
     await shoot(page, 'menu-phone');

@@ -39,7 +39,7 @@ export function LabChrome({ inline = false }: LabChromeProps) {
         {lang === 'en' ? 'Optics' : 'Quang học'}
       </span>
 
-      <div className="flex items-center gap-1.5" role="group" aria-label="Crystal preset selector">
+      <div className="flex items-center gap-1.5" role="group" aria-label={lang === 'en' ? 'Crystal preset selector' : 'Chọn màu tinh thể'}>
         {CRYSTAL_PRESET_LIST.map((preset, idx) => {
           const active = colorPreset === preset.id;
           const pal = getActivePresetPalette(preset, theme);

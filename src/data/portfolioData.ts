@@ -238,6 +238,7 @@ export interface PortfolioLocaleData {
     socials: Array<{ label: string; handle: string; href: string }>;
     footerLocation: string;
     footerCopyright: string;
+    musicCredit: { title: string; by: string; license: string; changes: string };
     backToTop: string;
   };
 }
@@ -1021,6 +1022,12 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
       ],
       footerLocation: 'Ho Chi Minh City, VN (GMT+7)',
       footerCopyright: '© Kiet Nguyen. All rights reserved.',
+      musicCredit: {
+        title: 'Music: Meditation Impromptu 01',
+        by: 'by Kevin MacLeod',
+        license: 'CC BY 3.0',
+        changes: 'filtered and looped',
+      },
       backToTop: 'Back to top',
     },
   },
@@ -1803,6 +1810,12 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
       ],
       footerLocation: 'Ho Chi Minh City, VN (GMT+7)',
       footerCopyright: '© Kiệt Nguyễn. Bảo lưu mọi quyền.',
+      musicCredit: {
+        title: 'Nhạc: Meditation Impromptu 01',
+        by: 'của Kevin MacLeod',
+        license: 'CC BY 3.0',
+        changes: 'đã lọc âm và ghép lặp',
+      },
       backToTop: 'Về đầu trang',
     },
   },

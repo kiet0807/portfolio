@@ -28,6 +28,21 @@ it('accepts HTTPS, internal paths and fragment links', () => {
   }
 });
 
+it('reads _underscores_ as emphasis and leaves snake_case alone', () => {
+  expect(parseInline('checked _before_ anything')).toEqual([
+    { kind: 'text', text: 'checked ' },
+    { kind: 'em', children: [{ kind: 'text', text: 'before' }] },
+    { kind: 'text', text: ' anything' },
+  ]);
+  expect(parseInline('_"Còn gì?"_, rồi')[0]).toEqual({
+    kind: 'em',
+    children: [{ kind: 'text', text: '"Còn gì?"' }],
+  });
+  for (const plain of ['user_story_id', '_private', 'a _ b', '_open snake_case']) {
+    expect(parseInline(plain)).toEqual([{ kind: 'text', text: plain }]);
+  }
+});
+
 it('normalizes Vietnamese heading IDs and keeps them unique when a suffix is already taken', () => {
   const blocks = parseMarkdown('## Đổi mới\r\n### Đổi mới 2\r\n## Đổi *mới*\r\n## Đổi mới');
   expect(blocks).toMatchObject([

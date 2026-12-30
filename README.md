@@ -50,3 +50,7 @@ Copy `.env.example` to `.env.local` (or configure in Vercel Project → Settings
 - `VITE_SITE_URL` — Canonical site URL (defaults to `https://kietnguyen.io.vn` on production builds).
 - `GEMINI_API_KEY` *(optional)* — Enables live Gemini AI replies in `/api/chat`. Without it, Ask Kai uses its built-in instant topic guide.
 - `GEMINI_MODEL` *(optional)* — Defaults to `gemini-flash-lite-latest`.
+
+## Credits
+
+Background music: "Meditation Impromptu 01" by Kevin MacLeod ([incompetech.com](https://incompetech.com/)), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), filtered and looped.

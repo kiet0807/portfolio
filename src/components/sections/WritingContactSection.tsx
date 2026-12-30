@@ -371,7 +371,33 @@ export function WritingContactSection() {
             <span>{contact.footerLocation}</span>
           </div>
 
-          <p>{contact.footerCopyright}</p>
+          <div className="text-center">
+            <p>{contact.footerCopyright}</p>
+            {/* CC BY asks for the title, the author, the licence and what was changed */}
+            <p className="mt-1">
+              {contact.musicCredit.title}{' '}
+              <a
+                href="https://incompetech.com/"
+                target="_blank"
+                rel="noreferrer"
+                data-no-hold="true"
+                className="underline underline-offset-2 hover:text-pearl-cyan"
+              >
+                {contact.musicCredit.by}
+              </a>
+              ,{' '}
+              <a
+                href="https://creativecommons.org/licenses/by/3.0/"
+                target="_blank"
+                rel="noreferrer"
+                data-no-hold="true"
+                className="underline underline-offset-2 hover:text-pearl-cyan"
+              >
+                {contact.musicCredit.license}
+              </a>
+              , {contact.musicCredit.changes}
+            </p>
+          </div>
 
           <button
             type="button"

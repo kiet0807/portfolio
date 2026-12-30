@@ -263,7 +263,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
 
       {/* Desktop Left Vertical Spatial Glass Dock (>= 1024px) */}
       <aside
-        aria-label="Primary spatial navigation"
+        aria-label={lang === 'en' ? 'Primary spatial navigation' : 'Điều hướng chính'}
         data-no-hold="true"
         onMouseLeave={() => {
           setHoveredIdx(null);
@@ -390,7 +390,15 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
               type="button"
               data-no-hold="true"
               onClick={handleToggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={
+                lang === 'en'
+                  ? theme === 'dark'
+                    ? 'Switch to Light Mode'
+                    : 'Switch to Dark Mode'
+                  : theme === 'dark'
+                    ? 'Chuyển giao diện Sáng'
+                    : 'Chuyển giao diện Tối'
+              }
               title={
                 theme === 'dark'
                   ? lang === 'en'
@@ -411,7 +419,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
               data-no-hold="true"
               onClick={handleToggleLang}
               aria-label={lang === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
-              title={lang === 'en' ? 'Switch to Vietnamese (VI)' : 'Switch to English (EN)'}
+              title={lang === 'en' ? 'Switch to Vietnamese (VI)' : 'Chuyển sang tiếng Anh (EN)'}
               className="vision-chip flex h-9 w-9 items-center justify-center rounded-xl font-mono text-xs font-bold tracking-[0.06em] text-pearl-ink transition-[transform,border-color,color] hover:scale-105 hover:border-pearl-cyan/60 hover:text-pearl-cyan"
             >
               {lang.toUpperCase()}
@@ -531,7 +539,7 @@ export function LeftSpatialNav({ onOpenPalette, onSwitchLang }: LeftSpatialNavPr
       >
         {mobileMenuOpen && (
           <nav
-            aria-label="Mobile section navigation"
+            aria-label={lang === 'en' ? 'Mobile section navigation' : 'Các mục trên trang'}
             className="vision-glass mb-2.5 grid grid-cols-2 gap-1.5 rounded-2xl p-2.5"
           >
             {compactSections.map((sec, idx) => {
