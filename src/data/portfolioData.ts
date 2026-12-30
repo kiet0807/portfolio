@@ -528,7 +528,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Own product',
           role: 'Solo builder: design, code, 3D and content',
           description:
-            'A 3D web game for learning English, Chinese or Vietnamese. You walk through a small 3D world, find the objects, people and actions a task names, then answer by typing, speaking, writing or in a short dialogue. Every level has its own leaderboard. It runs in the browser on a phone or a laptop, installs as an app, and real learners play it.',
+            'A 3D web game for children and adults who would rather play than study word lists, in English, Chinese or Vietnamese. You walk through a small 3D world, find the objects, people and actions a task names, then answer by typing, speaking, writing or in a short dialogue. Every level has its own leaderboard. It runs in the browser on a phone or a laptop, installs as an app, and real learners play it.',
           metrics: [
             { value: 'EN · 中文 · VI', label: 'three languages to learn' },
             { value: '3D', label: 'walk-and-find world' },
@@ -596,7 +596,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Own product',
           role: 'Solo builder',
           description:
-            'An online wedding invitation platform for Vietnamese couples, with 3D and modern templates. Couples pick a template in the storefront, edit it right on the canvas in the invitation studio, send every guest an invitation with their own name, and follow replies in a guest list. An owner admin runs the business side, and the whole app, invitations included, runs on Cloudflare Workers, so they open fast on any phone.',
+            'Online wedding invitations for Vietnamese couples whose guests live far away: every guest still gets a card with their own name, in 3D or modern templates. Couples pick a template in the storefront, edit it right on the canvas in the invitation studio, send each guest their own link, and follow replies in a guest list. An owner admin runs the business side, and the whole app, invitations included, runs on Cloudflare Workers, so they open fast on any phone.',
           metrics: [
             { value: '3D', label: 'and modern templates' },
             { value: 'Per guest', label: 'an invitation with each name' },
@@ -664,7 +664,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Own product',
           role: 'Solo builder',
           description:
-            'A lightweight shared LMS for Vietnamese secondary and high-school teachers and their students. Several teachers can run their own subjects and classes side by side, and a student joins every class with one account. Students hand in handwritten work as photos: the browser rotates, stitches and compresses the pages before upload, so it works on a weak connection. Teachers grade visually and export the gradebook to Excel or CSV. Real teachers use it in their classes.',
+            'A lightweight shared LMS that keeps lessons, exercises, marks and each student\'s progress in one place for Vietnamese secondary and high-school teachers. Several teachers can run their own subjects and classes side by side, and a student joins every class with one account. Students hand in handwritten work as photos: the browser rotates, stitches and compresses the pages before upload, so it works on a weak connection. Teachers grade visually and export the gradebook to Excel or CSV. Real teachers use it in their classes.',
           metrics: [
             { value: 'Multi', label: 'teachers, subjects and classes' },
             { value: 'In-browser', label: 'photo stitching and compression' },
@@ -721,7 +721,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Open source',
           role: 'Author',
           description:
-            'A Model Context Protocol server that lets Claude and other AI assistants work with Taiga. It reads sprints, stories, tasks, issues, epics, the wiki and attached files, and it creates, updates and comments only when the user allows it. It never deletes. Runs locally or as a hosted connector over OAuth 2.1, and the server never stores a password.',
+            'AI assistants can\'t see a team\'s Taiga board on their own, so this Model Context Protocol server lets Claude and others work with it. It reads sprints, stories, tasks, issues, epics, the wiki and attached files, and it creates, updates and comments only when the user allows it. It never deletes. Runs locally or as a hosted connector over OAuth 2.1, and the server never stores a password.',
           metrics: [
             { value: 'Read + write', label: 'writing is opt-in, no delete' },
             { value: 'OAuth 2.1', label: 'hosted, no password stored' },
@@ -767,7 +767,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           year: '2026',
           name: 'Tracking Guard',
           description:
-            'Free ad-pixel checker for Vietnamese shops: paste a landing page and see whether the Meta, TikTok, Google and Zalo pixels fire correctly, with fixes explained in Vietnamese. Runs on Cloudflare Workers.',
+            'For Vietnamese shops that pay for ads without knowing whether the pixel works: paste a landing page and see whether the Meta, TikTok, Google and Zalo pixels fire correctly. Fixes are explained in Vietnamese. It\'s free and runs on Cloudflare Workers.',
           stack: ['Astro', 'Hono', 'Cloudflare Workers', 'D1', 'Playwright'],
           href: 'https://pixel.kaidev.io.vn',
         },
@@ -841,7 +841,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           year: '2020',
           name: "Kai's Bakery",
           description:
-            'A cake shop in real-time 3D: design a layer cake, slice it to see the layers, watch it get boxed. Vietnamese and English, several colour sets, rebuilt in 2026.',
+            'A 3D cake shop where customers build a custom cake instead of describing it in words, slice it to see the layers and watch it get boxed. Vietnamese and English, several colour sets, rebuilt in 2026.',
           stack: ['Next.js', 'React Three Fiber', 'Tailwind CSS', 'Playwright'],
           href: 'https://bakery.kaidev.io.vn',
         },
@@ -1316,7 +1316,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Sản phẩm cá nhân',
           role: 'Tự làm toàn bộ: thiết kế, code, 3D và nội dung',
           description:
-            'Game web 3D để học tiếng Anh, tiếng Trung hoặc tiếng Việt. Người chơi đi lại trong một thế giới 3D nhỏ, tìm đúng đồ vật, con người hay hành động mà nhiệm vụ yêu cầu, rồi trả lời bằng cách gõ, nói, viết tay hoặc hội thoại ngắn. Mỗi màn có bảng xếp hạng riêng. Game chạy ngay trên trình duyệt điện thoại hay laptop, cài được như app, và đã có người học thật đang chơi.',
+            'Game web 3D cho các bé và người lớn thích chơi hơn học từ theo danh sách, có tiếng Anh, tiếng Trung và tiếng Việt. Người chơi đi lại trong một thế giới 3D nhỏ, tìm đúng đồ vật, con người hay hành động mà nhiệm vụ yêu cầu, rồi trả lời bằng cách gõ, nói, viết tay hoặc hội thoại ngắn. Mỗi màn có bảng xếp hạng riêng. Game chạy ngay trên trình duyệt điện thoại hay laptop, cài được như app, và đã có người học thật đang chơi.',
           metrics: [
             { value: 'EN · 中文 · VI', label: 'ba ngôn ngữ để học' },
             { value: '3D', label: 'thế giới đi và tìm' },
@@ -1384,7 +1384,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Sản phẩm cá nhân',
           role: 'Tự làm toàn bộ',
           description:
-            'Nền tảng thiệp cưới online cho các cặp đôi Việt, với mẫu 3D và mẫu hiện đại. Cô dâu chú rể chọn mẫu ở cửa hàng, chỉnh trực tiếp trên canvas trong studio thiệp, gửi cho từng khách một tấm thiệp mang đúng tên người đó, và theo dõi phản hồi trong danh sách khách mời. Phần quản trị giúp tôi vận hành việc kinh doanh, còn toàn bộ ứng dụng, kể cả thiệp, chạy trên Cloudflare Workers nên thiệp mở nhanh trên mọi điện thoại.',
+            'Thiệp cưới online cho các cặp đôi Việt có khách ở xa: mỗi khách nhận một tấm mang tên mình, mẫu 3D hoặc hiện đại. Cô dâu chú rể chọn mẫu ở cửa hàng, chỉnh trực tiếp trên canvas trong studio thiệp, gửi link riêng cho từng khách, và theo dõi phản hồi trong danh sách khách mời. Phần quản trị giúp tôi vận hành việc kinh doanh, còn toàn bộ ứng dụng, kể cả thiệp, chạy trên Cloudflare Workers nên thiệp mở nhanh trên mọi điện thoại.',
           metrics: [
             { value: '3D', label: 'và mẫu hiện đại' },
             { value: 'Từng khách', label: 'thiệp ghi đúng tên' },
@@ -1452,7 +1452,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Sản phẩm cá nhân',
           role: 'Tự làm toàn bộ',
           description:
-            'LMS dùng chung, gọn nhẹ cho giáo viên và học sinh THCS, THPT. Nhiều giáo viên cùng mở lớp theo môn của mình, học sinh chỉ cần một tài khoản để vào lớp của mọi thầy cô. Học sinh nộp bài viết tay bằng ảnh chụp: trình duyệt tự xoay, ghép trang và nén ảnh trước khi tải lên, nên mạng yếu vẫn nộp được. Giáo viên chấm bài trực quan và xuất sổ điểm ra Excel hoặc CSV. Thầy cô đang dùng thật trong lớp của mình.',
+            'LMS dùng chung, gọn nhẹ cho giáo viên THCS, THPT: bài giảng, bài tập, điểm và tiến bộ của từng học sinh ở một chỗ. Nhiều giáo viên cùng mở lớp theo môn của mình, học sinh chỉ cần một tài khoản để vào lớp của mọi thầy cô. Học sinh nộp bài viết tay bằng ảnh chụp: trình duyệt tự xoay, ghép trang và nén ảnh trước khi tải lên, nên mạng yếu vẫn nộp được. Giáo viên chấm bài trực quan và xuất sổ điểm ra Excel hoặc CSV. Thầy cô đang dùng thật trong lớp của mình.',
           metrics: [
             { value: 'Nhiều lớp', label: 'nhiều giáo viên, nhiều môn' },
             { value: 'Trên máy', label: 'ghép và nén ảnh ngay trong trình duyệt' },
@@ -1509,7 +1509,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           category: 'Mã nguồn mở',
           role: 'Tác giả',
           description:
-            'Server Model Context Protocol giúp Claude và các trợ lý AI khác làm việc với Taiga. Nó đọc sprint, story, task, issue, epic, wiki và file đính kèm; chỉ tạo, sửa và bình luận khi người dùng cho phép, và không bao giờ xóa. Chạy trên máy hoặc dùng bản hosted qua OAuth 2.1, server không lưu mật khẩu.',
+            'Trợ lý AI không tự thấy bảng Taiga của team, nên server MCP này giúp Claude và các trợ lý khác làm việc với Taiga. Nó đọc sprint, story, task, issue, epic, wiki và file đính kèm; chỉ tạo, sửa và bình luận khi người dùng cho phép, và không bao giờ xóa. Chạy trên máy hoặc dùng bản hosted qua OAuth 2.1, server không lưu mật khẩu.',
           metrics: [
             { value: 'Đọc + ghi', label: 'ghi phải bật, không có xóa' },
             { value: 'OAuth 2.1', label: 'bản hosted, không lưu mật khẩu' },
@@ -1555,7 +1555,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           year: '2026',
           name: 'Tracking Guard',
           description:
-            'Công cụ kiểm tra pixel quảng cáo miễn phí cho shop Việt: dán link landing page để biết pixel Meta, TikTok, Google và Zalo có bắn đúng sự kiện không, kèm cách sửa bằng tiếng Việt. Chạy trên Cloudflare Workers.',
+            'Dành cho shop Việt đang chạy quảng cáo mà không chắc pixel có hoạt động: dán link landing page là biết pixel Meta, TikTok, Google và Zalo có chạy đúng không. Kèm cách sửa bằng tiếng Việt, miễn phí, chạy trên Cloudflare Workers.',
           stack: ['Astro', 'Hono', 'Cloudflare Workers', 'D1', 'Playwright'],
           href: 'https://pixel.kaidev.io.vn',
         },
@@ -1629,7 +1629,7 @@ export const PORTFOLIO_DATA: Record<Language, PortfolioLocaleData> = {
           year: '2020',
           name: "Kai's Bakery",
           description:
-            'Web tiệm bánh dựng 3D thời gian thực: tự thiết kế bánh nhiều tầng, cắt xem ruột, xem bánh được đóng hộp. Tiếng Việt và tiếng Anh, nhiều bộ màu, làm lại năm 2026.',
+            'Tiệm bánh 3D để khách khỏi phải tả bánh bằng lời: tự làm bánh, cắt xem ruột, xem bánh được đóng hộp. Tiếng Việt và tiếng Anh, nhiều bộ màu, làm lại năm 2026.',
           stack: ['Next.js', 'React Three Fiber', 'Tailwind CSS', 'Playwright'],
           href: 'https://bakery.kaidev.io.vn',
         },
