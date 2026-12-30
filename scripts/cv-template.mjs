@@ -71,6 +71,18 @@ const leadSentences = (text, count) => {
   return sentences ? sentences.slice(0, count).join('').trim() : text;
 };
 
+/**
+ * Featured on the site, but one line under "More work" on the CV: page 2 has room for six
+ * project cards, and a seventh would push the CV to a third sheet. The line is written for
+ * the CV, because the first sentence on the site leaves out the sample lessons.
+ */
+const LINE_ONLY = {
+  'teacher-site': {
+    en: 'A website of their own for one teacher, with sample lessons that AI drafts from the textbooks.',
+    vi: 'Trang web riêng cho từng giáo viên, có sẵn bài mẫu do AI soạn theo SGK.',
+  },
+};
+
 const STYLES = /* css */ `
 @page { size: A4; margin: 10mm 0 10mm; }
 /* The header band runs to the top edge of the first sheet. */
@@ -260,6 +272,7 @@ export function renderCv({ data, lang, avatarUrl, siteUrl, phone = null }) {
     (project.links ?? []).find((link) => link.kind === 'demo') ??
     (project.links ?? []).find((link) => link.kind === 'github');
   const cards = works.featured
+    .filter((project) => !(project.id in LINE_ONLY))
     .map((project) => {
       const link = primaryLink(project);
       const title = esc(project.name);
@@ -275,15 +288,20 @@ export function renderCv({ data, lang, avatarUrl, siteUrl, phone = null }) {
     })
     .join('');
 
+  const moreLine = ({ name, year, href }, text) =>
+    `<li><b>${href ? `<a href="${esc(href)}">${esc(name)}</a>` : esc(name)}</b> (${esc(year)}): ${say(text)}</li>`;
   // On the CV, "more work" lists only public side products: company work is already in the
   // experience bullets above.
-  const archive = works.archive
-    .filter((item) => item.href && !/^(gbst|pavn|onflow|diamond)/.test(item.id))
-    .map(
-      (item) =>
-        `<li><b>${item.href ? `<a href="${esc(item.href)}">${esc(item.name)}</a>` : esc(item.name)}</b> (${esc(item.year)}): ${say(firstSentence(item.description))}</li>`,
-    )
-    .join('');
+  const archive = [
+    ...works.featured
+      .filter((project) => project.id in LINE_ONLY)
+      .map((project) =>
+        moreLine({ ...project, href: primaryLink(project)?.href }, LINE_ONLY[project.id][lang]),
+      ),
+    ...works.archive
+      .filter((item) => item.href && !/^(gbst|pavn|onflow|diamond)/.test(item.id))
+      .map((item) => moreLine(item, firstSentence(item.description))),
+  ].join('');
 
   const ai = about.aiWorkflow;
   const aiPanel = `
